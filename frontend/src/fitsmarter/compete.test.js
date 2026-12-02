@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { postOf, board, shareFrom, keepFrom, KEEP_DAYS } from './compete.js'
+import { postOf, board, shareFrom, keepFrom, KEEP_DAYS, reportUrl, blockedList, setBlocked, withoutBlocked, SUPPORT_EMAIL } from './compete.js'
 
 const MAN = { sex: 'm', weight: 80, height: 178, birthYear: 1995, unit: 'kg' }
 const now = Date.now()
@@ -56,5 +56,36 @@ describe('privacy choices', () => {
     expect(keepFrom({ at: T - 200 * DAY, past: true }, T)).toBe(T - 90 * DAY)
     expect(keepFrom({ at: T - 5 * DAY, past: false }, T)).toBe(T - 5 * DAY)
     expect(keepFrom({ at: T - 5 * DAY, past: true }, T)).toBe(T - 90 * DAY)
+  })
+})
+
+describe('report and block (Google Play user-generated content)', () => {
+  const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = String(v) } } }
+  it('a report is an email to the developer with what is needed to find the post', () => {
+    const url = reportUrl({ id: 'p1', uid: 'u2', name: 'Ana', start: Date.UTC(2026, 11, 1), title: 'Push' }, 'ABC123', 'u1')
+    expect(url.startsWith(`mailto:${SUPPORT_EMAIL}?subject=`)).toBe(true)
+    const body = decodeURIComponent(url.split('&body=')[1])
+    expect(body).toContain('group: ABC123')
+    expect(body).toContain('post: p1')
+    expect(body).toContain('author: u2 (Ana)')
+    expect(body).toContain('reported by: u1')
+  })
+  it('blocking is kept on this device, once per person, and can be undone', () => {
+    const store = mem()
+    expect(blockedList(store)).toEqual([])
+    setBlocked('u2', 'Ana', true, store)
+    setBlocked('u2', 'Ana', true, store)
+    expect(blockedList(store)).toEqual([{ uid: 'u2', name: 'Ana' }])
+    setBlocked('u2', '', false, store)
+    expect(blockedList(store)).toEqual([])
+  })
+  it('a broken stored list counts as nobody blocked', () => {
+    const store = mem(); store.setItem('fs_blocked', '{oops')
+    expect(blockedList(store)).toEqual([])
+  })
+  it('hides the posts and leaderboard rows of blocked people, never your own', () => {
+    const blocked = [{ uid: 'u2' }, { uid: 'me' }]
+    const posts = [{ uid: 'me' }, { uid: 'u2' }, { uid: 'u3' }]
+    expect(withoutBlocked(posts, blocked, 'me').map(p => p.uid)).toEqual(['me', 'u3'])
   })
 })

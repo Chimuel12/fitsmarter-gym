@@ -100,6 +100,37 @@ export async function kudos(gid, postId, uid, on) {
   await F.updateDoc(F.doc(db, 'groups', gid, 'feed', postId), { kudos: on ? F.arrayUnion(uid) : F.arrayRemove(uid) })
 }
 
+/* ---------- report and block (Google Play's user-generated content policy) ---------- */
+// A report is an email to the developer with what is needed to find the post and act on it
+// (delete it, or remove the person from FitSmarter). The address is the public one on Google Play.
+export const SUPPORT_EMAIL = '4paolobertini@gmail.com'
+export function reportUrl(post, gid, reporterUid) {
+  const body = [
+    'What is wrong with this post? (write here)', '', '',
+    '--- for the FitSmarter team ---',
+    `group: ${gid}`, `post: ${post.id}`, `author: ${post.uid} (${post.name || ''})`,
+    `when: ${new Date(post.start).toISOString()}`, `title: ${post.title || ''}`, `reported by: ${reporterUid}`,
+  ].join('\n')
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('FitSmarter report: ' + (post.name || post.uid))}&body=${encodeURIComponent(body)}`
+}
+// Blocking hides a person's posts and leaderboard row on this device. It is kept here and not in
+// Firestore, where your profile can be read by the people you share a group with.
+const BLOCK_KEY = 'fs_blocked'
+export function blockedList(store = globalThis.localStorage) {
+  try { const v = JSON.parse(store?.getItem(BLOCK_KEY) || '[]'); return Array.isArray(v) ? v.filter(x => x && x.uid) : [] } catch { return [] }
+}
+export function setBlocked(uid, name, on, store = globalThis.localStorage) {
+  const next = blockedList(store).filter(x => x.uid !== uid)
+  if (on) next.push({ uid, name: String(name || '').slice(0, 60) })
+  try { store?.setItem(BLOCK_KEY, JSON.stringify(next)) } catch { /* private mode: for this session only */ }
+  return next
+}
+/** The posts and members you see: without the people you blocked (never yourself). */
+export function withoutBlocked(list, blocked, me) {
+  const ids = new Set(blocked.map(x => x.uid)); ids.delete(me)
+  return list.filter(x => !ids.has(x.uid))
+}
+
 /* ---------- workouts → posts ---------- */
 const startOf = w => { const t = Date.parse(w?.start) || Number(w?.start) || Date.parse(w?.date); return Number.isFinite(t) ? t : 0 }
 const doneSets = e => (e.sets || []).filter(s => s && (s.done === undefined || s.done) && Number(s.r) > 0)

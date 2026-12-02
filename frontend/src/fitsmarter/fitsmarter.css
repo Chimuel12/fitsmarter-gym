@@ -268,3 +268,9 @@
 .fs-consent p{margin:8px 0}.fs-choices{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--bg-2,rgba(127,127,127,.08))}
 .fs-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;cursor:pointer}.fs-check input{margin-top:2px;width:18px;height:18px;flex:0 0 auto}
 .fs-consent .btn+.btn{margin-top:8px}.fs-privacy{display:flex;flex-direction:column;gap:10px}.fs-privacy h3{margin:0}
+/* report or block a post (Google Play: user-generated content) */
+.fs-ph>div{flex:1;min-width:0}
+.fs-more{margin-left:auto;border:0;background:none;color:inherit;opacity:.6;font-size:22px;line-height:1;padding:6px 10px;min-width:44px;min-height:44px;cursor:pointer;border-radius:12px}
+.fs-more:hover{opacity:1;background:rgba(127,127,127,.12)}
+.fs-sheet a.btn{display:block;text-align:center;text-decoration:none}
+.fs-blocked{display:flex;flex-direction:column;gap:6px;margin:8px 0}.fs-blocked .fs-brow{display:flex;align-items:center;justify-content:space-between;gap:8px}

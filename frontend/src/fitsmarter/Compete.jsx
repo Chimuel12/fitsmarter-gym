@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { TIERS, profileOf } from './tiers.js'
 import { Gem, GemDefs } from './Hub.jsx'
-import { watchUser, signInGoogle, signInEmail, signOutFs, saveProfile, profilesOf, watchGroups, createGroup, joinGroup, leaveGroup, watchFeed, kudos, syncWorkouts, METRICS, board, getConsent, giveConsent, updateChoices, exportMine, reauth, deleteAccount, PRIVACY_URL, KEEP_DAYS } from './compete.js'
+import { watchUser, signInGoogle, signInEmail, signOutFs, saveProfile, profilesOf, watchGroups, createGroup, joinGroup, leaveGroup, watchFeed, kudos, syncWorkouts, METRICS, board, getConsent, giveConsent, updateChoices, exportMine, reauth, deleteAccount, PRIVACY_URL, KEEP_DAYS, reportUrl, blockedList, setBlocked, withoutBlocked } from './compete.js'
 import { MOBILE, shareExportBlob } from '../lib/mobile.js'
 import './fitsmarter.css'
 
@@ -105,7 +105,17 @@ function deleteSheet(user, groups) {
   })
 }
 
-function Privacy({ user, consent, setConsent, groups }) {
+// Report a post or block its author (Google Play: user-generated content).
+function postSheet(p, gid, me, onBlock) {
+  useUI.getState().openSheet(close => <div className="fs-sheet"><h2>{p.name || t('This post')}</h2>
+    <p className="fs-small fs-muted">{t('Reports go to the FitSmarter team by email. We remove posts and people that break the rules.')}</p>
+    <a className="btn fs-full" href={reportUrl(p, gid, me)} onClick={() => close()}>{t('Report this post')}</a>
+    <button className="btn fs-full fs-danger" onClick={() => { close(); onBlock(p) }}>{t('Block {0}', p.name || t('this person'))}</button>
+    <p className="fs-small fs-muted">{t('Blocking hides their workouts and leaderboard row from you, in every group, on this device. They are not told.')}</p>
+    <button className="btn fs-full" onClick={close}>{t('Cancel')}</button></div>)
+}
+
+function Privacy({ user, consent, setConsent, groups, blocked, unblock }) {
   const set = patch => updateChoices(user, consent, patch).then(setConsent, () => toast(t('Could not save. Try again.')))
   return <div className="card fs-privacy">
     <h3>{t('Your privacy')}</h3>
@@ -116,6 +126,8 @@ function Privacy({ user, consent, setConsent, groups }) {
       <button className="btn" onClick={() => exportMine(user, groups).then(d => download(d, 'fitsmarter-friends-data.json'), () => toast(t('Could not download. Try again.')))}>{t('Download my data')}</button>
       <button className="btn fs-danger" onClick={() => deleteSheet(user, groups)}>{t('Delete my account')}</button>
     </div>
+    {blocked.length > 0 && <div className="fs-blocked"><small className="fs-muted">{t('Blocked')}</small>
+      {blocked.map(x => <div key={x.uid} className="fs-brow"><span>{x.name || '…'}</span><button className="btn" onClick={() => unblock(x.uid)}>{t('Unblock')}</button></div>)}</div>}
     <a className="fs-small" href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">{t('Privacy policy')}</a>
   </div>
 }
@@ -130,6 +142,8 @@ export default function Compete() {
   const [people, setPeople] = useState({})
   const [period, setPeriod] = useState('week'), [metric, setMetric] = useState('points')
   const [consent, setConsent] = useState(undefined)   // undefined: loading, null: not agreed yet
+  const [blocked, setBlockedState] = useState(() => blockedList())
+  const block = (uid, nm, on) => setBlockedState(setBlocked(uid, nm, on))
   const name = user ? (people[user.uid]?.name || user.displayName || (user.email || '').split('@')[0]) : ''
 
   useEffect(() => { let off; watchUser(u => setUser(u || null)).then(f => { off = f }).catch(() => setUser(null)); return () => off && off() }, [])
@@ -167,8 +181,9 @@ export default function Compete() {
   if (consent === undefined) return <><Head /><p className="fs-muted" style={{ margin: 16 }}>{t('Loading…')}</p></>
   if (!consent) return <><Head right={<button className="btn fs-lvlbtn" onClick={() => signOutFs()}>{t('Sign out')}</button>} />
     <Consent onYes={c => giveConsent(user, name, c).then(setConsent)} onNo={() => signOutFs()} /></>
-  const members = (g?.members || []).map(u => people[u] || { uid: u, name: '…' })
-  const b = g ? board(posts, members, period, metric) : []
+  const members = withoutBlocked((g?.members || []).map(u => people[u] || { uid: u, name: '…' }), blocked, user.uid)
+  const shown = withoutBlocked(posts, blocked, user.uid)
+  const b = g ? board(shown, members, period, metric) : []
   const top = b.slice(0, 3), m = METRICS[metric]
   const fmtV = v => (metric === 'volume' ? v.toFixed(1) : Math.round(v).toLocaleString())
   const share = async () => {
@@ -196,17 +211,18 @@ export default function Compete() {
       <div className="card fs-invite"><div><small className="fs-muted">{t('Invite code')}</small><div className="fs-code">{g.id}</div></div>
         <button className="btn" onClick={share}>{t('Invite friends')}</button>
         <button className="btn fs-danger" onClick={() => leaveGroup(user.uid, g.id).then(() => toast(t('You left the group. What you shared there is deleted.')), () => toast(t('Could not leave. Try again.')))}>{t('Leave group')}</button></div>
-      <div className="fs-feed">{posts.slice(0, 40).map(p => {
+      <div className="fs-feed">{shown.slice(0, 40).map(p => {
         const mine = (p.kudos || []).includes(user.uid)
         return <div key={p.id} className="card fs-post">
-          <div className="fs-ph"><Avatar p={p} /><div><b>{p.uid === user.uid ? name : p.name}</b><small>{ago(p.start)}{p.title ? ` · ${p.title}` : ''}</small></div></div>
+          <div className="fs-ph"><Avatar p={p} /><div><b>{p.uid === user.uid ? name : p.name}</b><small>{ago(p.start)}{p.title ? ` · ${p.title}` : ''}</small></div>
+            {p.uid !== user.uid && <button className="fs-more" aria-label={t('Report or block')} onClick={() => postSheet(p, gid, user.uid, x => { block(x.uid, x.name, true); toast(t('{0} is blocked', x.name || t('This person'))) })}>⋯</button>}</div>
           <div className="fs-st"><div><small>{t('Time')}</small><b>{fmtDur(p.durationS)}</b></div><div><small>{t('Sets')}</small><b>{p.sets}</b></div><div><small>{t('Volume')}</small><b>{Math.round(p.volume).toLocaleString()} {p.unit || 'kg'}</b></div><div><small>{t('Points')}</small><b>{p.points}</b></div></div>
           {(p.lifts || []).map(l => <div key={l.ex} className="fs-lift"><span>{l.n}</span><small>{l.w ? `${l.w} × ${l.r}` : l.r ? t('{0} reps', l.r) : ''}</small><span className="fs-chip"><Gem tier={tierById(l.tier)} size={16} />{tierById(l.tier).n}</span></div>)}
           <button className={'fs-kudo' + (mine ? ' on' : '')} disabled={p.uid === user.uid} onClick={() => kudos(gid, p.id, user.uid, !mine).catch(() => toast(t('Could not save kudos')))}>👏 {(p.kudos || []).length || ''} {p.uid === user.uid ? t('kudos') : mine ? t('Given') : t('Kudos')}</button>
         </div>
-      })}{!posts.length && <p className="fs-muted" style={{ margin: 16 }}>{t('No workouts in this group yet.')}</p>}</div>
+      })}{!shown.length && <p className="fs-muted" style={{ margin: 16 }}>{t('No workouts in this group yet.')}</p>}</div>
     </>}
-    <Privacy user={user} consent={consent} setConsent={setConsent} groups={groups} />
+    <Privacy user={user} consent={consent} setConsent={setConsent} groups={groups} blocked={blocked} unblock={uid => block(uid, '', false)} />
   </>
 }
 
