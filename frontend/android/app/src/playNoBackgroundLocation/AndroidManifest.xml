@@ -4,4 +4,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <!-- Without the gym reminder nothing starts its live-location check, so the build drops that
+         service and its foreground-service type too (no location declaration on Play).
+         GymReminder.startScan catches the refusal should anything still ask for it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+    <application>
+        <service android:name=".GymScanService" tools:node="remove" />
+    </application>
 </manifest>
