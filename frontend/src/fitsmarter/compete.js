@@ -15,6 +15,14 @@ import { rateOf, setValue, percentileOf, tierFor, tierIndex } from './tiers.js'
 
 const V = '10.14.1', CDN = `https://www.gstatic.com/firebasejs/${V}`
 let fb = null
+/** A step that must answer in time: past ms it rejects with code 'timeout' and the step's name,
+ *  so a sign-in that never comes back shows where it stopped instead of spinning forever. */
+export function within(promise, ms, step) {
+  let tm
+  const late = new Promise((_, no) => { tm = setTimeout(() => no(Object.assign(new Error(`${step}: no answer after ${Math.round(ms / 1000)} s`), { code: 'timeout', step })), ms) })
+  return Promise.race([promise, late]).finally(() => clearTimeout(tm))
+}
+const stepErr = step => e => { if (e && !e.step) { e.step = step; if (e.code !== 'cancelled') e.message = `${step}: ${e.message || e.code || e}` } throw e }
 export async function sdk() {
   if (fb) return fb
   const [{ initializeApp }, A, F] = await Promise.all([
@@ -33,13 +41,13 @@ export async function watchUser(cb) {
 // The web client of the Google provider (Firebase Auth): Android asks Google for a token for it.
 export const GOOGLE_WEB_CLIENT = '935670655430-vs349l9s67139r1h9piutif039oj647j.apps.googleusercontent.com'
 export async function signInGoogle({ scopes = [], hint = '' } = {}) {
-  const { A, auth } = await sdk(), p = new A.GoogleAuthProvider()
+  const { A, auth } = await within(sdk(), 30e3, 'Firebase load').catch(stepErr('Firebase load')), p = new A.GoogleAuthProvider()
   scopes.forEach(s => p.addScope(s))
   if (await isAndroid()) {
     // Google blocks its sign-in page inside the app's WebView: the phone's account picker signs in.
     const { registerPlugin } = await import('@capacitor/core')
-    const { idToken } = await registerPlugin('GoogleSignIn').signIn({ clientId: GOOGLE_WEB_CLIENT })
-    return A.signInWithCredential(auth, A.GoogleAuthProvider.credential(idToken))
+    const { idToken } = await within(registerPlugin('GoogleSignIn').signIn({ clientId: GOOGLE_WEB_CLIENT }), 60e3, 'Google account').catch(stepErr('Google account'))
+    return within(A.signInWithCredential(auth, A.GoogleAuthProvider.credential(idToken)), 30e3, 'Firebase').catch(stepErr('Firebase'))
   }
   // A popup, also when installed: a redirect needs the auth domain's storage, which browsers now
   // partition away from this site, so it would come back signed out.

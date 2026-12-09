@@ -13,7 +13,7 @@
 import { useStore } from '../store/useStore.js'
 import { mergeStates } from '../lib/sync-merge.js'
 import { isAndroid } from '../lib/mobile.js'
-import { signInGoogle, sdk, GOOGLE_WEB_CLIENT } from './compete.js'
+import { signInGoogle, sdk, within, GOOGLE_WEB_CLIENT } from './compete.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 
@@ -48,7 +48,8 @@ export async function driveToken({ interactive = false } = {}) {
   const c = cached()
   if (c) return c
   if (await isAndroid()) {
-    const r = await (await native()).authorize({ scopes: [DRIVE_SCOPE], interactive })
+    const r = await within((await native()).authorize({ scopes: [DRIVE_SCOPE], interactive }), interactive ? 120e3 : 30e3, 'Drive permission')
+      .catch(e => { if (e && e.code !== 'cancelled' && e.code !== 'needs-consent' && !e.step) e.message = 'Drive permission: ' + (e.message || e.code); throw e })
     if (r.email && r.email !== readCfg().email) writeCfg({ ...readCfg(), email: r.email })
     return keep(r.accessToken)
   }
@@ -140,13 +141,14 @@ const readData = async (token, id) => { const t = await (await call(token, `${AP
 /** From a tap: Google sign-in (the same account Compete uses) and access to the app's Drive files. */
 export async function connectDrive() {
   if (await isAndroid()) {
-    try { const { auth } = await sdk(); if (!auth.currentUser) await signInGoogle() } catch { /* Drive works without Compete */ }
+    // Drive works without Compete: a sign-in that fails or never answers does not stop it.
+    try { const { auth } = await within(sdk(), 30e3, 'Firebase load'); if (!auth.currentUser) await signInGoogle() } catch (e) { if (e?.code === 'cancelled') throw e }
   }
   const token = await driveToken({ interactive: true })
   let email = readCfg().email
   try { email = (await json(token, `${API}/about?fields=user(emailAddress)`)).user?.emailAddress || email } catch { /* keep */ }
   writeCfg({ ...readCfg(), on: true, email })
-  return syncNow({ interactive: true })
+  return within(syncNow({ interactive: true }), 60e3, 'Drive sync')
 }
 export function disconnectDrive() {
   mem = null
