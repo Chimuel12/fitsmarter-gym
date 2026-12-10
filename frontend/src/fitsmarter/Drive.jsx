@@ -8,13 +8,15 @@ import { IOS_APP } from './Compete.jsx'
 import { driveState, onDrive, connectDrive, disconnectDrive, chooseFolder, syncNow } from './drive.js'
 import './fitsmarter.css'
 
-const toast = m => { try { useUI.getState().toast?.(m) } catch { /* */ } }
+const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
 const when = ts => {
   if (!ts) return t('Not yet')
   const m = Math.round((Date.now() - ts) / 6e4)
   return m < 1 ? t('Just now') : m < 60 ? t('{0} min ago', m) : new Date(ts).toLocaleString()
 }
-const fail = e => { if (e?.code !== 'cancelled' && e?.code !== 'auth/popup-closed-by-user') toast(e?.message || t('Sync failed')) }
+const fail = e => toast(e?.code === 'cancelled' || e?.code === 'auth/popup-closed-by-user'
+  ? (e?.message && e.message !== 'cancelled' ? 'Google Drive: ' + e.message : t('Google Drive did not answer. Try again.'))
+  : e?.message || t('Sync failed'), { ms: 15000 })
 
 export function useDrive() {
   const [s, set] = useState(driveState)

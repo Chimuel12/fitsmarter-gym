@@ -139,15 +139,30 @@ const readData = async (token, id) => { const t = await (await call(token, `${AP
 
 /* ---------- connect, choose a folder, disconnect ---------- */
 /** From a tap: Google sign-in (the same account Compete uses) and access to the app's Drive files. */
+let connecting = false
 export async function connectDrive() {
-  if (await isAndroid()) {
-    // Drive works without Compete: a sign-in that fails or never answers does not stop it.
-    try { const { auth } = await within(sdk(), 30e3, 'Firebase load'); if (!auth.currentUser) await signInGoogle() } catch (e) { if (e?.code === 'cancelled') throw e }
-  }
-  const token = await driveToken({ interactive: true })
-  let email = readCfg().email
-  try { email = (await json(token, `${API}/about?fields=user(emailAddress)`)).user?.emailAddress || email } catch { /* keep */ }
-  writeCfg({ ...readCfg(), on: true, email })
+  if (connecting) return null
+  connecting = true
+  // busy from the tap: the button says "Connecting…" while Google's screens are open
+  setStatus({ busy: true, error: null })
+  try {
+    if (await isAndroid()) {
+      // Drive works without Compete: a sign-in that fails or never answers does not stop it.
+      try {
+        const { auth } = await within(sdk(), 30e3, 'Firebase load')
+        await within(auth.authStateReady?.() || Promise.resolve(), 10e3, 'Firebase')
+        if (!auth.currentUser) await signInGoogle()
+      } catch (e) { if (e?.code === 'cancelled') throw e }
+    }
+    const token = await driveToken({ interactive: true })
+    let email = readCfg().email
+    try { email = (await json(token, `${API}/about?fields=user(emailAddress)`)).user?.emailAddress || email } catch { /* keep */ }
+    writeCfg({ ...readCfg(), on: true, email })
+  } catch (e) {
+    setStatus({ busy: false })
+    throw e
+  } finally { connecting = false }
+  setStatus({ busy: false })
   return within(syncNow({ interactive: true }), 60e3, 'Drive sync')
 }
 export function disconnectDrive() {

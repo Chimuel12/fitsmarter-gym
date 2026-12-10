@@ -4,6 +4,12 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.os.CancellationSignal;
+import android.util.Log;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.IntentSenderRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import com.google.android.gms.common.api.ApiException;
 import com.getcapacitor.JSArray;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
@@ -74,7 +80,18 @@ public class GoogleSignInPlugin extends Plugin {
     }
 
     static final int AUTH_REQ = 0x5157;
+    private static final String TAG = "FitSmarterGoogle";
     private PluginCall pendingAuth;
+    private ActivityResultLauncher<IntentSenderRequest> consent;
+
+    // Google's Drive permission screen is opened with the activity-result API (registered here,
+    // while the app starts), so its answer always comes back to this plugin.
+    @Override
+    public void load() {
+        try {
+            consent = getActivity().registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), this::onConsent);
+        } catch (Exception e) { Log.w(TAG, "consent launcher", e); }
+    }
 
     @PluginMethod
     public void authorize(PluginCall call) {
@@ -88,27 +105,54 @@ public class GoogleSignInPlugin extends Plugin {
             .addOnSuccessListener(res -> {
                 if (res.hasResolution()) {
                     if (!interactive) { call.reject("consent needed", "needs-consent"); return; }
+                    if (pendingAuth != null) pendingAuth.reject("replaced by a new request", "failed");
+                    pendingAuth = call;
                     try {
-                        pendingAuth = call;
-                        act.startIntentSenderForResult(res.getPendingIntent().getIntentSender(), AUTH_REQ, null, 0, 0, 0);
-                    } catch (IntentSender.SendIntentException e) { pendingAuth = null; call.reject(String.valueOf(e.getMessage()), "failed"); }
+                        IntentSender sender = res.getPendingIntent().getIntentSender();
+                        if (consent != null) consent.launch(new IntentSenderRequest.Builder(sender).build());
+                        else act.startIntentSenderForResult(sender, AUTH_REQ, null, 0, 0, 0);
+                    } catch (Exception e) { pendingAuth = null; call.reject("could not open Google's screen: " + e.getMessage(), "failed"); }
                 } else resolveAuth(call, res);
             })
-            .addOnFailureListener(e -> call.reject(String.valueOf(e.getMessage()), "failed"));
+            .addOnFailureListener(e -> call.reject(describe(e), "failed"));
     }
+
+    private void onConsent(ActivityResult r) { finishConsent(r.getResultCode(), r.getData()); }
 
     @Override
     protected void handleOnActivityResult(int requestCode, int resultCode, Intent data) {
         super.handleOnActivityResult(requestCode, resultCode, data);
-        if (requestCode != AUTH_REQ || pendingAuth == null) return;
+        if (requestCode == AUTH_REQ) finishConsent(resultCode, data);
+    }
+
+    private void finishConsent(int resultCode, Intent data) {
         PluginCall call = pendingAuth;
         pendingAuth = null;
-        if (resultCode != Activity.RESULT_OK) { call.reject("cancelled", "cancelled"); return; }
-        try { resolveAuth(call, Identity.getAuthorizationClient(getActivity()).getAuthorizationResultFromIntent(data)); }
-        catch (Exception e) { call.reject(String.valueOf(e.getMessage()), "failed"); }
+        if (call == null) return;
+        Log.i(TAG, "consent result " + resultCode + (data == null ? " (no data)" : ""));
+        // Google may close its screen with an error instead of an answer: read it either way, so
+        // the app can say what happened instead of treating it as "cancelled".
+        if (data != null) {
+            try { resolveAuth(call, Identity.getAuthorizationClient(getActivity()).getAuthorizationResultFromIntent(data)); return; }
+            catch (Exception e) {
+                if (resultCode == Activity.RESULT_OK) { call.reject(describe(e), "failed"); return; }
+                if (!(e instanceof ApiException && ((ApiException) e).getStatusCode() == 16)) { call.reject(describe(e), "failed"); return; }
+            }
+        }
+        if (resultCode == Activity.RESULT_OK) call.reject("Google gave no answer", "failed");
+        else call.reject("Google closed the permission screen", "cancelled");
+    }
+
+    private static String describe(Exception e) {
+        if (e instanceof ApiException) {
+            ApiException a = (ApiException) e;
+            return "Google error " + a.getStatusCode() + (a.getMessage() != null ? " (" + a.getMessage() + ")" : "");
+        }
+        return String.valueOf(e.getMessage());
     }
 
     private void resolveAuth(PluginCall call, AuthorizationResult res) {
+        if (res.getAccessToken() == null) { call.reject("Google gave no Drive key", "failed"); return; }
         JSObject ret = new JSObject();
         ret.put("accessToken", res.getAccessToken());
         if (res.toGoogleSignInAccount() != null) ret.put("email", res.toGoogleSignInAccount().getEmail());
