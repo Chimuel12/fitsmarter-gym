@@ -15,6 +15,7 @@ import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
 import { serverConfig } from '../lib/api.js'
 import { oidcOn, oidcLabel } from '../lib/oidc.js'
+import { STANDALONE } from '../lib/demo.js'
 
 // Whether the server being typed in offers sign-in with an identity provider, asked once the
 // address has been still for a moment. null while unknown or when it offers none.
@@ -179,6 +180,10 @@ export default function MobileOnboarding() {
   const { chooseLocalMode } = useStore()
   // openGym Offline (lib/build-caps.js): there is no server to connect to, so one way in.
   const offline = useOfflineBuild()
+  // FitSmarter has no server to connect to (its sync is Google Drive, in Settings): no question,
+  // the app opens straight on this device.
+  useEffect(() => { if (STANDALONE) chooseLocalMode() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+  if (STANDALONE) return null
   const head = <>
     {/* The official lockup (assets/logo), not an icon from the app's set. */}
     <h1 style={{ margin: '0 0 10px', display: 'flex', justifyContent: 'center' }}><BrandLogo size={36} /></h1>

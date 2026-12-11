@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { MOBILE } from '../lib/mobile.js'
 import { IOS_APP } from './Compete.jsx'
-import { driveState, onDrive, connectDrive, disconnectDrive, chooseFolder, syncNow } from './drive.js'
+import { driveState, onDrive, connectDrive, cancelConnect, disconnectDrive, chooseFolder, syncNow } from './drive.js'
 import './fitsmarter.css'
 
 const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
@@ -24,6 +24,12 @@ export function useDrive() {
   return s
 }
 
+/* What the last connection did, step by step: a screenshot of it says where Google stopped. */
+function Steps({ log }) {
+  if (!log?.length) return null
+  return <pre className="fs-small fs-muted" style={{ whiteSpace: 'pre-wrap', fontSize: 11, marginTop: 12, userSelect: 'text' }}>{log.join('\n')}</pre>
+}
+
 export default function Drive() {
   const s = useDrive(), nav = useNavigate()
   const [, tick] = useState(0)
@@ -34,6 +40,8 @@ export default function Drive() {
     {IOS_APP ? <div className="card fs-drive"><p className="fs-muted">{t('On iPhone, open FitSmarter in Safari to use Google Drive sync: chimuel12.github.io/fitsmarter-gym')}</p></div> : !s.on ? <div className="card fs-drive">
       <p className="fs-muted">{t('Sign in with Google and FitSmarter keeps a copy of all your data in a folder of your Drive, and keeps every phone and browser with your account in sync. It sees only its own file, never the rest of your Drive.')}</p>
       <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectDrive().catch(fail)}>{s.busy ? t('Connecting…') : t('Continue with Google')}</button>
+      {s.busy && <button className="btn fs-full" onClick={cancelConnect}>{t('Cancel')}</button>}
+      <Steps log={s.log} />
     </div> : <div className="card fs-drive">
       <div className="fs-kv"><span>{t('Account')}</span><b>{s.email || '–'}</b></div>
       <div className="fs-kv"><span>{t('Folder')}</span>{s.folderId
@@ -46,6 +54,7 @@ export default function Drive() {
         {!MOBILE && <button className="btn" disabled={s.busy} onClick={() => chooseFolder().catch(fail)}>{t('Change folder')}</button>}
         <button className="btn fs-danger" onClick={disconnectDrive}>{t('Disconnect')}</button>
       </div>
+      {s.error && <Steps log={s.log} />}
       <p className="fs-small fs-muted">{MOBILE
         ? t('Syncs on its own when you open the app and after each change. To keep it somewhere else, move the folder in Google Drive: FitSmarter follows it.')
         : t('Syncs on its own when you open the page and after each change. You can also move the folder anywhere in your Drive.')}</p>

@@ -26,13 +26,21 @@ const APP_ID = '935670655430'
 
 /* ---------- state everyone can watch ---------- */
 const subs = new Set()
-let status = { busy: false, error: null }
+let status = { busy: false, error: null, log: [] }
 export const readCfg = () => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || 'null') || {} } catch { return {} } }
 const writeCfg = c => { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)) } catch { /* private mode */ } emit() }
 const emit = () => subs.forEach(f => { try { f() } catch { /* a listener */ } })
 export const driveState = () => ({ ...readCfg(), ...status })
 export function onDrive(fn) { subs.add(fn); return () => subs.delete(fn) }
 const setStatus = s => { status = { ...status, ...s }; emit() }
+/* what the last connection did, step by step, shown on the Drive screen (to see where it stopped) */
+let t0 = 0
+export function trace(msg) {
+  const at = t0 ? ((Date.now() - t0) / 1000).toFixed(1) + ' s' : ''
+  status = { ...status, log: [...(status.log || []), (at ? at + '  ' : '') + msg].slice(-30) }
+  emit()
+}
+const traceStart = () => { t0 = Date.now(); status = { ...status, log: [] }; emit() }
 
 /* ---------- the key to Drive ---------- */
 let mem = null
@@ -41,17 +49,28 @@ const cached = () => {
   return mem && mem.exp > Date.now() + 60e3 ? mem.token : null
 }
 const keep = (token, secs = 3000) => { mem = { token, exp: Date.now() + Math.min(secs, 3500) * 1e3 }; try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(mem)) } catch { /* private */ } return token }
-const native = async () => (await import('@capacitor/core')).registerPlugin('GoogleSignIn')
+let plugin = null
+const native = async () => plugin || (plugin = (await import('@capacitor/core')).registerPlugin('GoogleSignIn'))
+/** The Google account already chosen (Compete's sign-in, or the last Drive connection). */
+async function accountEmail() {
+  try { const { auth } = await within(sdk(), 5e3, 'Firebase load'); if (auth.currentUser?.email) return auth.currentUser.email } catch { /* none */ }
+  return readCfg().email || ''
+}
 
 /** A Drive key. interactive: may show Google's screens (only from a tap). */
 export async function driveToken({ interactive = false } = {}) {
   const c = cached()
   if (c) return c
   if (await isAndroid()) {
-    const r = await within((await native()).authorize({ scopes: [DRIVE_SCOPE], interactive }), interactive ? 120e3 : 30e3, 'Drive permission')
-      .catch(e => { if (e && e.code !== 'cancelled' && e.code !== 'needs-consent' && !e.step) e.message = 'Drive permission: ' + (e.message || e.code); throw e })
-    if (r.email && r.email !== readCfg().email) writeCfg({ ...readCfg(), email: r.email })
-    return keep(r.accessToken)
+    const G = await native()
+    const sub = await Promise.resolve().then(() => G.addListener('authLog', e => trace('phone: ' + (e?.msg || '')))).catch(() => null)
+    try {
+      const email = await accountEmail()
+      const r = await within(G.authorize({ scopes: [DRIVE_SCOPE], interactive, email }), interactive ? 150e3 : 40e3, 'Drive permission')
+        .catch(e => { if (e && e.code !== 'cancelled' && e.code !== 'needs-consent' && !e.step) e.message = 'Drive permission: ' + (e.message || e.code); throw e })
+      if (r.email && r.email !== readCfg().email) writeCfg({ ...readCfg(), email: r.email })
+      return keep(r.accessToken)
+    } finally { try { sub?.remove?.() } catch { /* */ } }
   }
   if (!interactive) throw Object.assign(new Error('Tap Sync now to reconnect Google Drive'), { code: 'needs-tap' })
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw Object.assign(new Error(t('No internet connection. Connect and tap again.')), { code: 'offline' })
@@ -110,7 +129,13 @@ export function friendly(e) {
 }
 
 async function call(token, url, opts = {}) {
-  const r = await fetch(url, { ...opts, headers: { Authorization: 'Bearer ' + token, ...(opts.headers || {}) } })
+  // a request that never answers would keep the screen on "Connecting…": 45 s is plenty
+  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null
+  const tm = ac && setTimeout(() => ac.abort(), 45e3)
+  let r
+  try { r = await fetch(url, { ...opts, ...(ac ? { signal: ac.signal } : {}), headers: { Authorization: 'Bearer ' + token, ...(opts.headers || {}) } }) }
+  catch (e) { throw Object.assign(new Error(e?.name === 'AbortError' ? 'Google Drive did not answer in 45 s' : 'Google Drive could not be reached (' + (e?.message || e) + ')'), { code: 'network' }) }
+  finally { clearTimeout(tm) }
   if (r.status === 401) { mem = null; try { sessionStorage.removeItem(TOKEN_KEY) } catch { /* */ } throw Object.assign(new Error('Google Drive asked to sign in again'), { code: 'auth' }) }
   if (!r.ok) throw new Error(`Google Drive ${r.status}`)
   return r
@@ -139,31 +164,48 @@ const readData = async (token, id) => { const t = await (await call(token, `${AP
 
 /* ---------- connect, choose a folder, disconnect ---------- */
 /** From a tap: Google sign-in (the same account Compete uses) and access to the app's Drive files. */
-let connecting = false
+let connecting = 0
+/** Stops waiting for a connection that hangs (the button comes back; a late answer is ignored). */
+export function cancelConnect() {
+  if (!connecting) return
+  connecting = 0
+  trace('stopped by you')
+  setStatus({ busy: false })
+}
 export async function connectDrive() {
   if (connecting) return null
-  connecting = true
+  const me = connecting = Date.now()
+  const live = () => connecting === me
+  traceStart()
   // busy from the tap: the button says "Connecting…" while Google's screens are open
   setStatus({ busy: true, error: null })
   try {
     if (await isAndroid()) {
       // Drive works without Compete: a sign-in that fails or never answers does not stop it.
       try {
+        trace('loading Google sign-in')
         const { auth } = await within(sdk(), 30e3, 'Firebase load')
         await within(auth.authStateReady?.() || Promise.resolve(), 10e3, 'Firebase')
-        if (!auth.currentUser) await signInGoogle()
-      } catch (e) { if (e?.code === 'cancelled') throw e }
+        if (!auth.currentUser) { trace('choosing your Google account'); await signInGoogle() }
+        trace('signed in as ' + (auth.currentUser?.email || '?'))
+      } catch (e) { trace('sign-in: ' + (e?.message || e?.code || e)); if (e?.code === 'cancelled') throw e }
     }
+    if (!live()) return null
+    trace('asking for Drive permission')
     const token = await driveToken({ interactive: true })
+    if (!live()) return null
+    trace('Drive key received, reading your Drive')
     let email = readCfg().email
-    try { email = (await json(token, `${API}/about?fields=user(emailAddress)`)).user?.emailAddress || email } catch { /* keep */ }
+    try { email = (await json(token, `${API}/about?fields=user(emailAddress)`)).user?.emailAddress || email } catch (e) { trace('account check: ' + (e?.message || e)) }
+    if (!live()) return null
     writeCfg({ ...readCfg(), on: true, email })
   } catch (e) {
-    setStatus({ busy: false })
+    if (live()) { trace('stopped: ' + (e?.message || e?.code || e)); setStatus({ busy: false }) }
     throw e
-  } finally { connecting = false }
+  } finally { if (live()) connecting = 0 }
   setStatus({ busy: false })
-  return within(syncNow({ interactive: true }), 60e3, 'Drive sync')
+  trace('connected, first sync')
+  return within(syncNow({ interactive: true }), 90e3, 'Drive sync').then(at => { trace('done'); return at }, e => { trace('sync: ' + (e?.message || e)); throw e })
 }
 export function disconnectDrive() {
   mem = null
