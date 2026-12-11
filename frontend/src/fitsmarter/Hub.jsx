@@ -18,8 +18,8 @@ import { TIERS, TIER_TEXT, tierFor, tierIndex, topTxt, profileOf, muscleTiers, o
 import { changesSince, markSeen } from './progress.js'
 import { SKINS, skinOf, skinLevel, skinClasses, muscleScale, nextSkin } from './skins.js'
 import { LookDefs } from './looks.jsx'
-import { syncOnOpen, syncNow } from './drive.js'
-import { useDrive } from './Drive.jsx'
+import { syncOnOpen, syncNow } from './cloud.js'
+import { useCloud } from './Cloud.jsx'
 import { STANDALONE } from '../lib/demo.js'
 import './fitsmarter.css'
 
@@ -329,19 +329,19 @@ function MuscleSheet({ slug, r, nx, sug, prof, close, nav }) {
   </div>
 }
 
-/** The Body screen's line about Google Drive: syncing, synced, or a tap to sync. */
+/** The Body screen's line about the cloud: syncing, synced, or a tap to sync. */
 function DriveLine() {
-  const s = useDrive()
+  const s = useCloud()
   if (!s.on) return null
   if (s.busy) return <div className="fs-drive-line">☁ {t('Syncing…')}</div>
-  if (s.error) return <button className="fs-drive-line fs-drive-tap" onClick={() => syncNow({ interactive: true }).catch(() => {})}>☁ {t('Tap to sync with Google Drive')}</button>
-  return s.last ? <div className="fs-drive-line">☁ {t('Synced with Google Drive ✓')}</div> : null
+  if (s.error) return <button className="fs-drive-line fs-drive-tap" onClick={() => syncNow({ interactive: true }).catch(() => {})}>☁ {t('Tap to sync with {0}', s.label)}</button>
+  return s.last ? <div className="fs-drive-line">☁ {t('Synced with {0} ✓', s.label)}</div> : null
 }
 
 export default function Hub() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  // every visit to Body syncs with Google Drive, like the Sync now button
+  // every visit to Body syncs with the cloud, like the Sync now button
   useEffect(() => { if (STANDALONE) syncOnOpen() }, [])
   const geo = useGeometry()
   const [height, setHeight] = useState(readHeight)

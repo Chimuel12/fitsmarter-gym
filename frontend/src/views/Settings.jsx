@@ -1,5 +1,5 @@
 import { showsDashboard } from '../lib/trainer-api.js'
-import { readCfg as driveCfg } from '../fitsmarter/drive.js'
+import { readCfg as driveCfg, cloudName } from '../fitsmarter/cloud.js'
 import { recordHintsOn } from '../lib/set-records.js'
 import { setRecoveryHint } from '../lib/recovery-hint.js'
 import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'react'
@@ -1508,9 +1508,9 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
           <Icon name="chevronRight" className="lrow-c" />
         </button>
       </Section>}
-      {/* FitSmarter: the sync is Google Drive (fitsmarter/drive.js). */}
+      {/* FitSmarter: the sync is your own cloud, and any AI can use it (fitsmarter/cloud.js). */}
       {STANDALONE && <Section>
-        <Row icon="cloud" iconTint="var(--acc)" title="Google Drive" value={driveLine()} accessory="chevron" onClick={() => nav('/drive')} className="sp-root-row" />
+        <Row icon="cloud" iconTint="var(--acc)" title={t('Cloud & AI')} value={driveLine()} accessory="chevron" onClick={() => nav('/cloud')} className="sp-root-row" />
       </Section>}
       {ROOT_GROUPS.map(g => ({ ...g, ids: g.ids.filter(id => onRoot(id, ctx) && !(STANDALONE && id === 'integrations' && !MOBILE)) })).filter(g => g.ids.length).map(g => (
         <Section key={g.ids[0]} title={g.title && t(g.title)}>
@@ -1543,11 +1543,11 @@ function legalSheet() {
   </div>)
 }
 
-// FitSmarter: what the Google Drive row says on the Settings root.
+// FitSmarter: what the Cloud & AI row says on the Settings root.
 function driveLine() {
   const c = driveCfg()
   if (!c.on) return t('Off')
-  return c.email || t('On')
+  return cloudName(c)
 }
 
 // The whole point is that the two scales are one judgement counted from opposite ends, and a

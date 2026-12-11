@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 vi.mock('./compete.js', () => ({ signInGoogle: vi.fn(), sdk: vi.fn(), GOOGLE_WEB_CLIENT: 'client-id' }))
 vi.mock('../lib/mobile.js', async o => ({ ...(await o()), isAndroid: async () => false }))
 import { useStore } from '../store/useStore.js'
-import { syncNow, readCfg, syncOnOpen, driveToken, friendly, disconnectDrive } from './drive.js'
+import { syncNow, readCfg, syncOnOpen, disconnectCloud } from './cloud.js'
+import { token as driveToken, friendly } from './cloud-google.js'
 
 // A tiny Google Drive: files by id, with the calls drive.js makes.
 function fakeDrive() {
@@ -11,9 +12,9 @@ function fakeDrive() {
   let n = 0
   globalThis.fetch = vi.fn(async (url, o = {}) => {
     const u = new URL(url), m = o.method || 'GET', ok = b => ({ ok: true, status: 200, json: async () => b, text: async () => (typeof b === 'string' ? b : JSON.stringify(b)) })
-    if (u.pathname.endsWith('/files') && m === 'GET') return ok({ files: Object.values(files).filter(f => f.app === 'data').map(f => ({ id: f.id, parents: f.parents })) })
+    if (u.pathname.endsWith('/files') && m === 'GET') { const tag = /value='(\w+)'/.exec(u.searchParams.get('q'))?.[1]; return ok({ files: Object.values(files).filter(f => f.app === tag).map(f => ({ id: f.id, parents: f.parents })) }) }
     if (u.pathname.endsWith('/files') && m === 'POST' && !u.pathname.includes('upload')) { const meta = JSON.parse(o.body); const id = 'F' + ++n; files[id] = { id, ...meta, app: meta.appProperties?.fitsmarter }; return ok({ id, name: meta.name }) }
-    if (u.pathname.includes('/upload/') && m === 'POST') { const [, metaPart, bodyPart] = o.body.split(/--fs\w+\r\n/); const meta = JSON.parse(metaPart.split('\r\n\r\n')[1]); const id = 'F' + ++n; files[id] = { id, ...meta, app: 'data', body: bodyPart.split('\r\n\r\n')[1].split('\r\n--')[0] }; return ok({ id, parents: meta.parents }) }
+    if (u.pathname.includes('/upload/') && m === 'POST') { const [, metaPart, bodyPart] = o.body.split(/--fs\w+\r\n/); const meta = JSON.parse(metaPart.split('\r\n\r\n')[1]); const id = 'F' + ++n; files[id] = { id, ...meta, app: meta.appProperties?.fitsmarter, body: bodyPart.split('\r\n\r\n')[1].split('\r\n--')[0] }; return ok({ id, parents: meta.parents }) }
     const id = u.pathname.split('/').pop()
     if (u.pathname.includes('/upload/') && m === 'PATCH') { files[id].body = o.body; return ok({}) }
     if (u.searchParams.get('alt') === 'media') return ok(files[id].body)
@@ -53,6 +54,43 @@ describe('Google Drive sync', () => {
   })
 })
 
+describe('any AI', () => {
+  it('writes the AI brief and an empty inbox, then applies what an AI left there', async () => {
+    const files = fakeDrive()
+    await syncNow()
+    const ai = Object.values(files).find(f => f.app === 'ai'), inbox = Object.values(files).find(f => f.app === 'inbox')
+    expect(ai.name).toBe('FitSmarter for AI.md')
+    expect(ai.body).toContain('# FitSmarter: my training')
+    expect(JSON.parse(inbox.body).requests).toEqual([])
+    inbox.body = JSON.stringify({ requests: [{ type: 'weigh_in', date: '2026-12-01', weight: 81 }] })
+    await syncNow()
+    expect(useStore.getState().S.bodyweight.some(b => b.d === '2026-12-01' && b.w === 81)).toBe(true)
+    const after = JSON.parse(inbox.body)
+    expect(after.requests).toEqual([])
+    expect(after.results[0]).toMatchObject({ type: 'weigh_in', ok: true })
+    expect(JSON.parse(Object.values(files).find(f => f.app === 'data').body).bodyweight.some(b => b.d === '2026-12-01')).toBe(true)
+  })
+})
+
+describe('OneDrive', () => {
+  it('keeps the files in the app folder by name', async () => {
+    localStorage.setItem('fs_drive', JSON.stringify({ on: true, provider: 'microsoft' }))
+    sessionStorage.setItem('fs_ms_token', JSON.stringify({ token: 'M', exp: Date.now() + 3600e3 }))
+    const files = {}
+    globalThis.fetch = vi.fn(async (url, o = {}) => {
+      const name = decodeURIComponent(/approot:\/(.+):\/content/.exec(url)?.[1] || '')
+      expect(o.headers.Authorization).toBe('Bearer M')
+      if ((o.method || 'GET') === 'PUT') { files[name] = o.body; return { ok: true, status: 201, text: async () => '' } }
+      return name in files ? { ok: true, status: 200, text: async () => files[name] } : { ok: false, status: 404, text: async () => '' }
+    })
+    files['FitSmarter data.json'] = JSON.stringify({ ...useStore.getState().S, workouts: [{ id: 'other', date: '2026-11-20', entries: [] }] })
+    useStore.getState().replaceState({ ...useStore.getState().S, workouts: [{ id: 'here', date: '2026-11-21', entries: [] }] })
+    await syncNow()
+    expect(JSON.parse(files['FitSmarter data.json']).workouts.map(w => w.id).sort()).toEqual(['here', 'other'])
+    expect(Object.keys(files).sort()).toEqual(['FitSmarter data.json', 'FitSmarter for AI.md', 'FitSmarter inbox.json'])
+  })
+})
+
 describe('opening Body', () => {
   it('pulls what another device saved to Drive', async () => {
     const files = fakeDrive()
@@ -72,11 +110,11 @@ describe('opening Body', () => {
 
 describe('renewing the Drive key in a browser', () => {
   it('asks Google directly (no Firebase window) for the remembered account and keeps the key', async () => {
-    disconnectDrive()   // no key kept
+    disconnectCloud()   // no key kept
     localStorage.setItem('fs_drive', JSON.stringify({ on: true, email: 'me@example.com' }))
     let asked
     window.google = { accounts: { oauth2: { initTokenClient: c => ({ requestAccessToken: o => { asked = { hint: c.hint, scope: c.scope, prompt: o.prompt }; c.callback({ access_token: 'NEW', expires_in: 3599 }) } }) } } }
-    expect(await driveToken({ interactive: true })).toBe('NEW')
+    expect(await driveToken({ interactive: true, hint: 'me@example.com' })).toBe('NEW')
     expect(asked).toEqual({ hint: 'me@example.com', scope: 'https://www.googleapis.com/auth/drive.file', prompt: '' })
     expect(await driveToken()).toBe('NEW')   // kept: no second window
     delete window.google

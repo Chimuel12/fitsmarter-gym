@@ -98,7 +98,7 @@ function deleteSheet(user, groups) {
       }
     }
     return <div className="fs-sheet"><h2>{t('Delete my friends account?')}</h2>
-      <p>{t('This deletes your profile, every workout summary and kudos you shared in your groups, and your sign-in. It cannot be undone. Your workouts on this device and in Google Drive stay.')}</p>
+      <p>{t('This deletes your profile, every workout summary and kudos you shared in your groups, and your sign-in. It cannot be undone. Your workouts on this device and in your cloud stay.')}</p>
       {email && <label className="fs-field">{t('Password')}<input type="password" autoComplete="current-password" onChange={e => { pass = e.target.value }} /></label>}
       <button className="btn fs-full fs-danger" onClick={go}>{t('Delete for good')}</button>
       <button className="btn fs-full" onClick={close}>{t('Cancel')}</button></div>

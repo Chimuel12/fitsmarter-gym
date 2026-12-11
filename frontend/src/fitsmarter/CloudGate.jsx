@@ -1,10 +1,11 @@
-// FitSmarter: your first workout is saved in your own cloud. A new user (nothing logged yet, Google
-// Drive not connected) who starts a workout is asked to connect Google Drive first, so a cleared
+// FitSmarter: your first workout is saved in your own cloud. A new user (nothing logged yet, no
+// cloud connected) who starts a workout is asked to connect Google Drive or OneDrive first, so a cleared
 // browser, a lost phone or a second device never costs the progress. Connecting also brings back
 // what an earlier install already saved there. The only other way out is to cancel the workout.
 import { useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { readCfg, connectDrive } from './drive.js'
+import { readCfg, connectCloud, PROVIDERS } from './cloud.js'
+import { IOS_APP } from './Compete.jsx'
 
 /** True when this state starts a first workout with no cloud behind it. */
 export const needsCloud = (S, cfg = readCfg()) =>
@@ -12,17 +13,18 @@ export const needsCloud = (S, cfg = readCfg()) =>
 
 function CloudSheet({ close, cancel }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
-  const connect = () => {
+  const connect = id => {
     setBusy(true); setErr('')
-    connectDrive().then(() => close(), e => { setBusy(false); setErr(e?.code === 'cancelled' && !(e?.message && e.message !== 'cancelled') ? '' : e?.message || t('Google Drive did not answer. Try again.')) })
+    connectCloud(id).then(() => close(), e => { setBusy(false); setErr(e?.code === 'cancelled' && !(e?.message && e.message !== 'cancelled') ? '' : e?.message || t('The cloud did not answer. Try again.')) })
   }
   return <div className="fs-sheet fs-cloud">
     <div className="fs-cloud-icon" aria-hidden="true">☁️</div>
     <h2>{t('Save your workouts in your cloud')}</h2>
-    <p>{t('Before your first workout, connect your Google Drive. Every workout is saved there, so clearing the browser, losing your phone or switching devices never loses your progress, and your phone and computer show the same history.')}</p>
-    <p className="fs-small fs-muted">{t('FitSmarter only sees its own file in your Drive, nothing else. If you used FitSmarter before, your history comes back.')}</p>
+    <p>{t('Before your first workout, connect your cloud. Every workout is saved there, so clearing the browser, losing your phone or switching devices never loses your progress, and your phone and computer show the same history.')}</p>
+    <p className="fs-small fs-muted">{t('FitSmarter only sees its own folder in your cloud, nothing else. If you used FitSmarter before, your history comes back.')}</p>
     {err && <p className="fs-cloud-err" role="alert">{err}</p>}
-    <button className="btn fs-primary fs-full" disabled={busy} onClick={connect}>{busy ? t('Connecting…') : t('Connect Google Drive')}</button>
+    {!IOS_APP && <button className="btn fs-primary fs-full" disabled={busy} onClick={() => connect('google')}>{busy ? t('Connecting…') : t('Continue with Google')}</button>}
+    {PROVIDERS.microsoft.available() && <button className="btn fs-primary fs-full" disabled={busy} onClick={() => connect('microsoft')}>{busy ? t('Connecting…') : t('Continue with Microsoft')}</button>}
     <button className="btn fs-full" disabled={busy} onClick={cancel}>{t('Cancel this workout')}</button>
   </div>
 }

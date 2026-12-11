@@ -1,0 +1,16 @@
+name = "fitsmarter-ai"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://chimuel12.github.io,http://localhost:5199,https://localhost,capacitor://localhost"
+# Google Connected Apps domain check: the token(s) from the console, comma-separated (LISTING.md)
+GOOGLE_VERIFICATION = ""
+
+[[durable_objects.bindings]]
+name = "BOX"
+class_name = "Box"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Box"]

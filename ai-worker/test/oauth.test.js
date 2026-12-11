@@ -1,0 +1,76 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import worker, { Box } from '../src/index.js'
+
+// A fake Durable Object namespace with real Box objects on in-memory storage.
+function fakeEnv() {
+  const boxes = new Map()
+  const storage = () => { const m = new Map(); return {
+    get: async k => m.get(k), put: async (k, v) => { m.set(k, v) }, deleteAll: async () => m.clear(),
+    setAlarm: async () => {}, deleteAlarm: async () => {} } }
+  const BOX = { idFromName: n => n, get: id => {
+    if (!boxes.has(id)) boxes.set(id, new Box({ storage: storage(), getWebSockets: () => [], acceptWebSocket() {} }))
+    const b = boxes.get(id); return { fetch: r => b.fetch(r) } } }
+  return { BOX, TOKEN_KEY: Buffer.alloc(32, 7).toString('base64url'), ALLOWED_ORIGINS: 'http://localhost:5199', GOOGLE_VERIFICATION: 'tok123' }
+}
+const W = 'https://fitsmarter-ai.example.workers.dev'
+const call = (env, path, init) => worker.fetch(new Request(W + path, init), env)
+const b64u = b => Buffer.from(b).toString('base64url')
+const sha = async s => b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))
+const rpc = (method, params = {}, id = 1) => JSON.stringify({ jsonrpc: '2.0', id, method, params })
+
+test('metadata, domain file, and /mcp without a token points to sign-in', async () => {
+  const env = fakeEnv()
+  const m = await (await call(env, '/.well-known/oauth-authorization-server')).json()
+  assert.equal(m.issuer, W); assert.deepEqual(m.code_challenge_methods_supported, ['S256']); assert.ok(m.registration_endpoint)
+  assert.equal((await (await call(env, '/.well-known/oauth-protected-resource')).json()).resource, W + '/mcp')
+  assert.deepEqual(await (await call(env, '/.well-known/google-connected-apps')).json(), { verification_tokens: ['tok123'] })
+  const r = await call(env, '/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: rpc('tools/list') })
+  assert.equal(r.status, 401)
+  assert.match(r.headers.get('WWW-Authenticate'), /resource_metadata=".+\/.well-known\/oauth-protected-resource"/)
+})
+
+test('the whole sign-in: register, app code, authorize, token, MCP, refresh, turn off', async () => {
+  const env = fakeEnv(), secret = 'S'.repeat(43), redirect = 'https://oauth-redirect.googleusercontent.com/r/fitsmarter'
+  await call(env, `/app/${secret}/brief`, { method: 'PUT', body: '# FitSmarter: my training' })
+  const reg = await (await call(env, '/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_name: 'Gemini', redirect_uris: [redirect], token_endpoint_auth_method: 'client_secret_post' }) })).json()
+  assert.ok(reg.client_id && reg.client_secret)
+  assert.equal((await call(env, '/register', { method: 'POST', body: JSON.stringify({ redirect_uris: ['http://evil.com/cb'] }) })).status, 400)
+
+  const verifier = 'v'.repeat(50), q = new URLSearchParams({ client_id: reg.client_id, redirect_uri: redirect, response_type: 'code', code_challenge: await sha(verifier), code_challenge_method: 'S256', state: 'xyz' })
+  const form = await call(env, '/authorize?' + q)
+  assert.equal(form.status, 200); assert.match(await form.text(), /Gemini<\/b> wants/)
+  // without PKCE the user is sent back with an error, a foreign redirect is refused outright
+  const noPkce = new URLSearchParams(q); noPkce.delete('code_challenge')
+  assert.match((await call(env, '/authorize?' + noPkce, { redirect: 'manual' })).headers.get('Location'), /error=invalid_request/)
+  const bad = new URLSearchParams(q); bad.set('redirect_uri', 'https://evil.com/')
+  assert.equal((await call(env, '/authorize?' + bad)).status, 400)
+
+  const { code } = await (await call(env, `/app/${secret}/pair`, { method: 'POST' })).json()
+  assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+  const post = pair => { const f = new URLSearchParams(q); f.set('pair', pair); return call(env, '/authorize', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: f, redirect: 'manual' }) }
+  const wrong = await post('ZZZZ-ZZZZ'); assert.equal(wrong.status, 200); assert.match(await wrong.text(), /not valid or has expired/)
+  const ok = await post(code.toLowerCase()); assert.equal(ok.status, 302)
+  const back = new URL(ok.headers.get('Location'))
+  assert.equal(back.origin + back.pathname, redirect); assert.equal(back.searchParams.get('state'), 'xyz')
+  assert.equal((await post(code)).status, 200, 'a pairing code works once')
+
+  const tok = body => call(env, '/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: reg.client_id, client_secret: reg.client_secret, ...body }) })
+  assert.equal((await tok({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri: redirect, code_verifier: 'wrong'.repeat(10) })).status, 400)
+  const t = await (await tok({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri: redirect, code_verifier: verifier })).json()
+  assert.ok(t.access_token && t.refresh_token); assert.equal(t.token_type, 'Bearer')
+  assert.equal((await tok({ grant_type: 'authorization_code', code: back.searchParams.get('code'), redirect_uri: redirect, code_verifier: verifier })).status, 400, 'a code works once')
+
+  const mcp = (access, body) => call(env, '/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + access }, body })
+  const r = await (await mcp(t.access_token, rpc('tools/call', { name: 'get_my_training', arguments: {} }))).json()
+  assert.match(r.result.content[0].text, /^# FitSmarter: my training/)
+  const ref = await (await tok({ grant_type: 'refresh_token', refresh_token: t.refresh_token })).json()
+  assert.equal(ref.refresh_token, t.refresh_token, 'the same refresh token comes back')
+
+  // turning the connector off in the app ends the link and every sign-in
+  await call(env, `/app/${secret}`, { method: 'DELETE' })
+  assert.equal((await mcp(ref.access_token, rpc('tools/list'))).status, 401)
+  assert.equal((await tok({ grant_type: 'refresh_token', refresh_token: t.refresh_token })).status, 400)
+  assert.equal((await call(env, `/mcp/${secret}`, { method: 'POST', body: rpc('tools/list') })).status, 404)
+  assert.equal((await call(env, `/app/${secret}/pair`, { method: 'POST' })).status, 410)
+})

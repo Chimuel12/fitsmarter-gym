@@ -122,7 +122,7 @@ const Hub = lazyView(() => import('./fitsmarter/Hub.jsx'))
 const Compete = lazyView(() => import('./fitsmarter/Compete.jsx'))
 // FitSmarter: the phone app offers its own updates (fitsmarter/AutoUpdate.jsx), only in the app.
 const AutoUpdate = lazy(() => import('./fitsmarter/AutoUpdate.jsx'))
-const Drive = lazyView(() => import('./fitsmarter/Drive.jsx'))
+const Cloud = lazyView(() => import('./fitsmarter/Cloud.jsx'))
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
 const loadTour = () => import('./components/Tour.jsx')
 const Tour = lazy(loadTour)
@@ -392,8 +392,10 @@ function Shell() {
   useTourOffer(setupDone, loadTour)
   // The boot screen in index.html covers the start; it goes once there is something to show.
   useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
-  // FitSmarter: Google Drive sync (fitsmarter/drive.js), once the profile is loaded.
-  useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/drive.js').then(m => m.startDriveSync()).catch(() => {}) }, [ready])
+  // FitSmarter: the cloud sync (fitsmarter/cloud.js), once the profile is loaded.
+  useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/cloud.js').then(m => m.startCloudSync()).catch(() => {}) }, [ready])
+  // FitSmarter: the AI connector (fitsmarter/ai-connector.js): Claude or ChatGPT changing the app live.
+  useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/ai-connector.js').then(m => m.startAiLink()).catch(() => {}) }, [ready])
   // FitSmarter: after a workout, a note with the muscles that moved up or down (fitsmarter/progress.js).
   useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/CloudGate.jsx').then(m => m.watchFirstWorkout({ useStore, useUI, navigate: p => { location.hash = '#' + p } })).catch(() => {}) }, [ready])
   useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/push-relay.js').then(m => m.watchReminders(useStore)).catch(() => {}) }, [ready])
@@ -422,7 +424,8 @@ function Shell() {
       <Route path="/library" element={<Library />} />
       <Route path="/body" element={<Hub />} />
       <Route path="/compete" element={<Compete />} />
-      <Route path="/drive" element={<Drive />} />
+      <Route path="/cloud" element={<Cloud />} />
+      <Route path="/drive" element={<Cloud />} />
       <Route path="/muscles" element={<Muscles />} />
       {isOn(S, 'community') && <Route path="/community" element={<Community />} />}
       <Route path="/structural-balance" element={<StructuralBalance />} />
