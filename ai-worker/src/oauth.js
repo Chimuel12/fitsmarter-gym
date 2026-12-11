@@ -6,6 +6,10 @@
 // The AI app sends the user to /authorize, they type the code, and the AI gets tokens for that box.
 // Turning the connector off in the app ends every token at once (the box keeps an "off" mark).
 //
+// AI apps identify themselves either by registering (DCR: they get a sealed client id) or by a
+// Client ID Metadata Document (CIMD: the client id is an https URL to a JSON file of theirs, as
+// Claude and VS Code do). Loopback return addresses match on any port (Claude Code, VS Code).
+//
 // Nothing here is stored: client ids, authorization codes and tokens are sealed (AES-GCM with the
 // TOKEN_KEY secret) and carry what they need. Only the code's single use is kept, in the box.
 const enc = new TextEncoder(), dec = new TextDecoder()
@@ -58,6 +62,8 @@ export const metadata = url => ({
   grant_types_supported: ['authorization_code', 'refresh_token'],
   code_challenge_methods_supported: ['S256'],
   token_endpoint_auth_methods_supported: ['none', 'client_secret_post', 'client_secret_basic'],
+  client_id_metadata_document_supported: true,
+  authorization_response_iss_parameter_supported: true,
   scopes_supported: ['fitsmarter'],
   service_documentation: 'https://chimuel12.github.io/fitsmarter-gym/ai.html',
 })
@@ -79,6 +85,42 @@ export function okRedirect(u) {
   } catch { return false }
 }
 
+const LOOP = ['localhost', '127.0.0.1', '[::1]']
+/** Is `u` one of the registered return addresses? Loopback ones match on any port (RFC 8252). */
+export function matchRedirect(list, u) {
+  if (list.includes(u)) return true
+  try {
+    const x = new URL(u)
+    if (x.protocol !== 'http:' || !LOOP.includes(x.hostname)) return false
+    return list.some(r => { try { const y = new URL(r); return y.protocol === 'http:' && LOOP.includes(y.hostname) && y.pathname === x.pathname && y.search === x.search } catch { return false } })
+  } catch { return false }
+}
+
+const cimdCache = new Map()
+/** A client id → { r: redirect uris, n: name, cimd } or null. CIMD documents are fetched (5 min cache). */
+export async function getClient(env, id, fetcher = fetch) {
+  if (typeof id !== 'string') return null
+  if (id.startsWith('fsc_')) return open(env, 'c', id)
+  let u
+  try { u = new URL(id) } catch { return null }
+  if (u.protocol !== 'https:' || u.hash || u.pathname === '/' || id.length > 400) return null
+  const hit = cimdCache.get(id)
+  if (hit && hit.at > Date.now() - 300e3) return hit.c
+  try {
+    const r = await fetcher(id, { headers: { Accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(5000) })
+    if (!r.ok) return null
+    const text = await r.text()
+    if (text.length > 10000) return null
+    const d = JSON.parse(text)
+    const uris = Array.isArray(d.redirect_uris) ? d.redirect_uris.map(String) : []
+    if (d.client_id !== id || !uris.length || !uris.every(okRedirect)) return null
+    if (d.token_endpoint_auth_method && d.token_endpoint_auth_method !== 'none') return null
+    const c = { r: uris, n: String(d.client_name || u.hostname).slice(0, 60), cimd: true }
+    cimdCache.set(id, { c, at: Date.now() })
+    return c
+  } catch { return null }
+}
+
 async function register(req, env) {
   const b = await req.json().catch(() => null)
   const uris = Array.isArray(b?.redirect_uris) ? b.redirect_uris.map(String) : []
@@ -94,9 +136,9 @@ async function register(req, env) {
 
 /** Checks an /authorize request. → { client, p } or an error Response (never redirects to a bad URI). */
 async function checkAuthorize(env, p) {
-  const client = await open(env, 'c', p.client_id)
+  const client = await getClient(env, p.client_id)
   if (!client) return { error: page('This app is not registered with FitSmarter', '<p>Go back to your AI app and try connecting again.</p>', 400) }
-  if (!client.r.includes(p.redirect_uri)) return { error: page('Unknown return address', '<p>Go back to your AI app and try connecting again.</p>', 400) }
+  if (!matchRedirect(client.r, p.redirect_uri)) return { error: page('Unknown return address', '<p>Go back to your AI app and try connecting again.</p>', 400) }
   const back = (error, d) => ({ error: redirect(p.redirect_uri, { error, error_description: d, state: p.state }) })
   if (p.response_type !== 'code') return back('unsupported_response_type', 'Only code is supported.')
   if (!p.code_challenge || p.code_challenge_method !== 'S256') return back('invalid_request', 'PKCE with S256 is required.')
@@ -170,9 +212,9 @@ async function token(req, env) {
   let clientId = f.client_id, secret = f.client_secret
   const basic = /^Basic (.+)$/i.exec(req.headers.get('Authorization') || '')
   if (basic) { try { const [i, s] = atob(basic[1]).split(':').map(decodeURIComponent); clientId = clientId || i; secret = s } catch { return oerr('invalid_client', 'Bad Authorization header.', 401) } }
-  const client = await open(env, 'c', clientId)
+  const client = await getClient(env, clientId)
   if (!client) return oerr('invalid_client', 'Unknown client.', 401)
-  if (secret && secret !== await clientSecret(env, clientId)) return oerr('invalid_client', 'Wrong client secret.', 401)
+  if (secret && !client.cimd && secret !== await clientSecret(env, clientId)) return oerr('invalid_client', 'Wrong client secret.', 401)
   const hash = await sha256u(clientId)
 
   if (f.grant_type === 'authorization_code') {

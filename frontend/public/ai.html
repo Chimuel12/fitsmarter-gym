@@ -4,7 +4,7 @@
 <style>body{font:16px/1.6 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;max-width:680px;margin:0 auto;padding:32px 16px;color:#111;background:#fff}h1{font-size:28px}h2{font-size:19px;margin-top:28px}a{color:#2F6FEB}code{background:rgba(127,127,127,.15);padding:1px 4px;border-radius:4px}@media(prefers-color-scheme:dark){body{background:#0C0E12;color:#eee}a{color:#4C8DFF}}</style></head>
 <body>
 <h1>Use FitSmarter with an AI</h1>
-<p>Talk to Gemini, Claude or ChatGPT and FitSmarter changes by itself: "add sled hack squat to today's workout", "log my weight, 80 kg", "what did I train this week?".</p>
+<p>Talk to Gemini, Claude, ChatGPT or Copilot and FitSmarter changes by itself: "add sled hack squat to today's workout", "log my weight, 80 kg", "what did I train this week?".</p>
 <h2>Connect from your AI app</h2>
 <ol>
 <li>In your AI app, find <b>FitSmarter</b> among its apps or connectors and tap Connect. A FitSmarter page opens and asks for a code.</li>
@@ -12,6 +12,16 @@
 <li>Type the code on the page. Done.</li>
 </ol>
 <p>No FitSmarter yet? It works in your browser too: <a href="./">open FitSmarter</a>. No account needed.</p>
+<h2>Not in your AI's list yet?</h2>
+<p>Add a custom connector with this address, then sign in with a code from the app as above:</p>
+<p><code>https://fitsmarter-ai.fitsmarter-push.workers.dev/mcp</code></p>
+<ul>
+<li><b>Gemini:</b> Connectors → Create custom app.</li>
+<li><b>Claude:</b> Settings → Connectors → Add custom connector (Claude.ai, desktop and phone).</li>
+<li><b>ChatGPT:</b> Settings → Apps &amp; Connectors → Advanced → Developer mode, then Create, with OAuth.</li>
+<li><b>GitHub Copilot (VS Code):</b> Command Palette → MCP: Add Server → HTTP.</li>
+<li><b>Microsoft 365 Copilot (work accounts):</b> your administrator adds it in Copilot Studio as an MCP server. The free Copilot app does not take custom connectors yet.</li>
+</ul>
 <h2>Or with a private link</h2>
 <p>In the same place tap <b>Use a private link instead</b>, and add the link as a custom connector (Gemini: Connectors → Create custom app; Claude: Settings → Connectors → Add custom connector; ChatGPT: developer mode). Keep the link private.</p>
 <h2>What the AI can do</h2>

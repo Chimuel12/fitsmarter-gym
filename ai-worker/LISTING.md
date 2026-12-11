@@ -12,7 +12,8 @@ registration (src/oauth.js), tool titles and annotations (src/mcp.js).
 | Authorization | Yes, user-delegated (authorization code), dynamic client registration |
 | Authorization server metadata | `https://fitsmarter-ai.fitsmarter-push.workers.dev/.well-known/oauth-authorization-server` |
 | Protected resource metadata | `https://fitsmarter-ai.fitsmarter-push.workers.dev/.well-known/oauth-protected-resource` |
-| Redirect URIs | Any https URI the client registers (Google's `oauth-redirect*.googleusercontent.com/r/...` included) |
+| Client identification | DCR (`/register`) or CIMD (client id = https URL of the client's metadata, as Claude and VS Code use) |
+| Redirect URIs | Any https URI the client registers (Google's `oauth-redirect*.googleusercontent.com/r/...`, Claude's `https://claude.ai/api/mcp/auth_callback`); loopback on any port |
 | Refresh tokens | Yes, never rotated (the same one comes back), valid until the user turns the connector off |
 | Domain verification | `GOOGLE_VERIFICATION` var in wrangler.toml → served at `/.well-known/google-connected-apps` |
 
@@ -47,6 +48,31 @@ No account or password exists in FitSmarter, so there is nothing to seed and no 
 2. Go to Settings → Cloud & AI → Connect an AI → **Get a sign-in code**.
 3. In Gemini, connect FitSmarter; on the FitSmarter page that opens, type the code.
 4. Keep the FitSmarter tab open and try the example prompts: changes appear in the tab at once.
+
+## Claude (Connectors Directory)
+
+Submit at claude.ai/directory/manage → Submit new → MCP connector (needs a paid Claude plan; listed as
+a Community connector after an automatic scan).
+
+- **Server URL:** `https://fitsmarter-ai.fitsmarter-push.workers.dev/mcp`, auth: OAuth (CIMD/DCR, detected)
+- **Name:** FitSmarter
+- **One-liner (≤200):** Your gym log in Claude: read your training and add exercises to today's workout, log sessions, routines and body weight in the free FitSmarter app.
+- **Description (≤2000):** FitSmarter is a free, non-commercial gym and body-weight tracker for Android and the web. Connect it and manage your training by talking to Claude: "add sled hack squat to today's workout, 3 x 10" puts the exercise into the workout running on your phone within a second; "what did I train this week?" reads your plan, recent workouts with every set and your body weight; Claude can also log a finished session, create or change routines and their weekdays, and log a weigh-in. There is no account or password: tap "Get a sign-in code" in FitSmarter (Settings → Cloud & AI → Connect an AI) and type it on the sign-in page. Turn the connector off in the app to end every connection at once. The server keeps only your latest training summary and pending changes, no name or email.
+- **Categories:** Health & fitness, Productivity
+- **Docs:** https://chimuel12.github.io/fitsmarter-gym/ai.html · **Privacy:** .../privacy.html · **Support:** the contact in the privacy policy
+- **Icon:** `frontend/public/icon-512.png`
+
+## ChatGPT (apps directory)
+
+Submitted as a plugin at platform.openai.com (Apps SDK). Needs a verified OpenAI organization first,
+screenshots, test prompts with expected answers, and both web and mobile passing. The server already
+publishes protected-resource and authorization-server metadata, PKCE and the `iss` parameter.
+
+## Copilot
+
+- **GitHub Copilot (VS Code):** works today as an HTTP MCP server with the address above (OAuth with a code). No directory to submit to beyond the public MCP registry.
+- **Microsoft 365 Copilot (work accounts):** admins add MCP servers in Copilot Studio; a public listing is the "federated connector" partner program (learn.microsoft.com/microsoft-365/copilot/connectors/submit-federated-connector).
+- **Copilot app (consumer):** no custom connectors yet.
 
 ## Still needed
 

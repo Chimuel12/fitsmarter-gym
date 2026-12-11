@@ -74,3 +74,17 @@ test('the whole sign-in: register, app code, authorize, token, MCP, refresh, tur
   assert.equal((await call(env, `/mcp/${secret}`, { method: 'POST', body: rpc('tools/list') })).status, 404)
   assert.equal((await call(env, `/app/${secret}/pair`, { method: 'POST' })).status, 410)
 })
+
+test('CIMD clients (Claude, VS Code) and loopback ports', async () => {
+  const { getClient, matchRedirect } = await import('../src/oauth.js')
+  const env = { TOKEN_KEY: Buffer.alloc(32, 7).toString('base64url') }
+  const id = 'https://claude.ai/oauth/mcp-oauth-client-metadata'
+  const doc = { client_id: id, client_name: 'Claude', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'], token_endpoint_auth_method: 'none' }
+  const f = body => async () => new Response(JSON.stringify(body))
+  assert.deepEqual(await getClient(env, id, f(doc)), { r: doc.redirect_uris, n: 'Claude', cimd: true })
+  assert.equal(await getClient(env, 'https://evil.example/x', f(doc)), null, 'client_id must match the document URL')
+  assert.equal(await getClient(env, 'http://claude.ai/x', f(doc)), null)
+  assert.ok(matchRedirect(['http://127.0.0.1:3118/callback'], 'http://127.0.0.1:50211/callback'))
+  assert.ok(!matchRedirect(['http://127.0.0.1:3118/callback'], 'http://127.0.0.1:50211/other'))
+  assert.ok(!matchRedirect(['https://a.com/cb'], 'https://a.com:444/cb'))
+})

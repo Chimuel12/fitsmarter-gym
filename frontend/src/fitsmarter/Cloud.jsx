@@ -9,7 +9,7 @@ import { copyText } from '../lib/clipboard.js'
 import { IOS_APP } from './Compete.jsx'
 import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS, applyPasted, aiBriefNow } from './cloud.js'
 import { AI_FILE, INBOX_FILE } from './ai-link.js'
-import { linkState, onLink, turnOn, turnOff, pairCode } from './ai-connector.js'
+import { AI_URL, linkState, onLink, turnOn, turnOff, pairCode } from './ai-connector.js'
 import './fitsmarter.css'
 
 const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
@@ -94,10 +94,11 @@ function ConnectorCard() {
       <div className="fs-small fs-muted">{t('Valid for {0}', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)}</div>
     </div> : <button className="btn fs-full fs-primary" disabled={busy} onClick={getCode}>{busy ? t('Connecting…') : t('Get a sign-in code')}</button>}
     <ol className="fs-small fs-muted" style={{ margin: 0, paddingInlineStart: 18 }}>
-      <li>{t('In your AI app, find FitSmarter among its apps or connectors and tap Connect.')}</li>
+      <li>{t('In your AI app (Gemini, Claude, ChatGPT, GitHub Copilot), find FitSmarter among its apps or connectors and tap Connect. Not listed yet? Add a custom connector with the address below.')}</li>
       <li>{t('Get a sign-in code here and type it on the page that opens.')}</li>
       <li>{t('Then just ask. With FitSmarter open the change appears at once; otherwise the next time you open it.')}</li>
     </ol>
+    <div className="fs-kv"><span>{t('Connector address')}</span><b style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all' }}>{AI_URL}/mcp</b></div>
     {!showLink ? <button className="btn fs-full" disabled={busy} onClick={() => l.on ? setShowLink(true) : makeLink()}>{t('Use a private link instead')}</button> : <>
       <input className="input" readOnly value={l.url} onFocus={e => e.target.select()} style={{ width: '100%', fontFamily: 'monospace', fontSize: 11 }} />
       <button className="btn fs-full fs-primary" onClick={copy}>{t('Copy link')}</button>
@@ -105,6 +106,7 @@ function ConnectorCard() {
         <li>{t('Gemini: Connectors → Create custom app, paste the link.')}</li>
         <li>{t('Claude: Settings → Connectors → Add custom connector. Name it FitSmarter and paste the link.')}</li>
         <li>{t('ChatGPT: Settings → Apps & Connectors → Advanced → Developer mode on, then Create, paste the link, no authentication.')}</li>
+        <li>{t('GitHub Copilot in VS Code: Command Palette → MCP: Add Server → HTTP, paste the link.')}</li>
       </ol>
       <p className="fs-small fs-warn">{t('Keep the link private: whoever has it can read and change your training. Turn it off to make it stop working.')}</p>
     </>}
