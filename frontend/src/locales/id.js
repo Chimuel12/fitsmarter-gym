@@ -4650,6 +4650,7 @@ export default {
   "{0}× taken": "{0}× diambil",
   "Classic": "Klasik",
   "Sticker": "Stiker",
+  "Glass": "Kaca",
   "Accent": "Aksen",
   "Logo": "Logo",
   "Portrait 4:5": "Potret 4:5",

@@ -4688,6 +4688,7 @@ export default {
   "{0}× taken": "{0}× átvéve",
   "Classic": "Klasszikus",
   "Sticker": "Matrica",
+  "Glass": "Üveg",
   "Accent": "Kiemelő",
   "Logo": "Logó",
   "Portrait 4:5": "Álló 4:5",

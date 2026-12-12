@@ -4685,6 +4685,7 @@ export default {
   "{0}× taken": "{0}× लिया गया",
   "Classic": "क्लासिक",
   "Sticker": "स्टिकर",
+  "Glass": "ग्लास",
   "Accent": "एक्सेंट",
   "Logo": "लोगो",
   "Portrait 4:5": "पोर्ट्रेट 4:5",

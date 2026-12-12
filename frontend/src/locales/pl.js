@@ -4685,6 +4685,7 @@ export default {
   "{0}× taken": "{0}× wzięte",
   "Classic": "Klasyczna",
   "Sticker": "Naklejka",
+  "Glass": "Szkło",
   "Accent": "Akcent",
   "Logo": "Logo",
   "Portrait 4:5": "Pionowo 4:5",

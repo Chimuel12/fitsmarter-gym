@@ -4696,6 +4696,7 @@ export default {
   "{0}× taken": "ถูกรับ {0}× แล้ว",
   "Classic": "คลาสสิก",
   "Sticker": "สติกเกอร์",
+  "Glass": "กระจก",
   "Accent": "สีเน้น",
   "Logo": "โลโก้",
   "Portrait 4:5": "แนวตั้ง 4:5",

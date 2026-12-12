@@ -11,6 +11,8 @@ import { registerDailyFormSource } from './lib/daily-form.js'
 import './admin.css'
 import './coach.css'
 import './index.css'
+// FitSmarter's look (design/reference), switched on below by data-fs; openGym never sets it.
+import './fitsmarter/theme.css'
 import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
 import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { initBuildCaps } from './lib/channel.js'
@@ -22,6 +24,7 @@ import { setLeanDefaults, setUnavailableModules } from './lib/modules.js'
 // FitSmarter: the essentials only. No server, so no Coach, webhooks or community library; the
 // rest starts off and can be switched on in Settings → Modules.
 if (STANDALONE) {
+  document.documentElement.dataset.fs = ''
   setUnavailableModules(['coach', 'integrations', 'community'])
   setLeanDefaults(['effort', 'strength', 'videos', 'watch', 'checkin', 'motivation', 'seasonal'])
 }

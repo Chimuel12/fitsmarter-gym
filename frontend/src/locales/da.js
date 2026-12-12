@@ -4640,6 +4640,7 @@ export default {
   "{0}× taken": "{0}× hentet",
   "Classic": "Klassisk",
   "Sticker": "Klistermærke",
+  "Glass": "Glas",
   "Accent": "Accent",
   "Logo": "Logo",
   "Portrait 4:5": "Portræt 4:5",

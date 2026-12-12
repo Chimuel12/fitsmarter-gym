@@ -4732,6 +4732,7 @@ export default {
   "{0}× taken": "{0}× hämtad",
   "Classic": "Klassisk",
   "Sticker": "Klistermärke",
+  "Glass": "Glas",
   "Accent": "Accent",
   "Logo": "Logga",
   "Portrait 4:5": "Stående 4:5",

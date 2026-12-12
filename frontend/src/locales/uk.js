@@ -4682,6 +4682,7 @@ export default {
   "{0}× taken": "{0}× взяли",
   "Classic": "Класика",
   "Sticker": "Стікер",
+  "Glass": "Скло",
   "Accent": "Акцент",
   "Logo": "Логотип",
   "Portrait 4:5": "Вертикально 4:5",

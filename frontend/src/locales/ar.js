@@ -4740,6 +4740,7 @@ export default {
   "{0}× taken": "{0}× أُخذ",
   "Classic": "كلاسيكي",
   "Sticker": "ملصق",
+  "Glass": "زجاج",
   "Accent": "لون مميز",
   "Logo": "الشعار",
   "Portrait 4:5": "عمودي 4:5",

@@ -4685,6 +4685,7 @@ export default {
   "{0}× taken": "{0}× alındı",
   "Classic": "Klasik",
   "Sticker": "Çıkartma",
+  "Glass": "Cam",
   "Accent": "Vurgu",
   "Logo": "Logo",
   "Portrait 4:5": "Dikey 4:5",

@@ -4685,6 +4685,7 @@ export default {
   "{0}× taken": "{0}× pris",
   "Classic": "Classique",
   "Sticker": "Sticker",
+  "Glass": "Verre",
   "Accent": "Accent",
   "Logo": "Logo",
   "Portrait 4:5": "Portrait 4:5",

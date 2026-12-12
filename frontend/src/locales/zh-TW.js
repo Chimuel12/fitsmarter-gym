@@ -4678,6 +4678,7 @@ export default {
   "{0}× taken": "已領取 {0}×",
   "Classic": "經典",
   "Sticker": "貼紙",
+  "Glass": "玻璃",
   "Accent": "強調色",
   "Logo": "標誌",
   "Portrait 4:5": "直式 4:5",

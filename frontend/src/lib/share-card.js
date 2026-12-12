@@ -18,11 +18,13 @@ import { sanitizeHr } from './heart-rate.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 import { fmtDur, fmtNum, fmtVol, capWords } from './format.js'
 import { t, tn, exerciseNameClass } from './i18n-core.js'
-import { parseColor, mixColor, drawBrand, roundRect, BRAND, accTextOnLight } from './card-draw.js'
+import { parseColor, mixColor, drawBrand, roundRect, BRAND, accTextOnLight, MARK_ASPECT } from './card-draw.js'
 import { isoRun } from './bidi.js'
 import { workoutCardModel, wrapText, fitSize, mapColors, drawView, drawIcon, TROPHY, FLAME, FLAME_COLOR, CARD_FONT } from './workout-card.js'
 
-export const SHARE_TEMPLATES = ['classic', 'photo', 'lifts', 'sticker']
+export const SHARE_TEMPLATES = ['classic', 'photo', 'lifts', 'sticker', 'glass']
+// The glass card's background (design/reference 01 and 02): dark navy, light, or see-through.
+export const GLASS_BGS = ['dark', 'light', 'clear']
 export const SHARE_LOOKS = ['dark', 'light', 'accent']
 // Story keeps out of Instagram's own chrome: the top 250 px (the name and the progress bars) and
 // the bottom 340 px (the reply field) stay free of anything that has to be read.
@@ -195,6 +197,13 @@ export function sharePalette(template, look, acc = BRAND.green) {
   const a = parseColor(acc) ? acc : BRAND.green
   const white = { label: '#ffffff', label2: 'rgba(255, 255, 255, 0.78)', tile: 'rgba(255, 255, 255, 0.14)', sep: 'rgba(255, 255, 255, 0.2)', surface: '#101010', acc: a, accText: a, light: false }
   if (template === 'photo') return { ...white, bg: '#000000' }
+  // Glass (design/reference 01): white figures on a pane of frosted glass over deep navy, a blue
+  // glow rising from the bottom. `look` is one of GLASS_BGS here.
+  if (template === 'glass') {
+    if (look === 'light') return { bg: '#EAF0FB', surface: '#EAF0FB', tile: 'rgba(255, 255, 255, 0.62)', label: '#0B1630', label2: 'rgba(11, 22, 48, 0.62)', sep: 'rgba(40, 80, 160, 0.2)', acc: a, accText: accTextOnLight(a), light: true, glass: { top: '#F6F9FF', bottom: '#D4E2FA', glow: 'rgba(76, 141, 255, 0.38)', edge: 'rgba(40, 80, 160, 0.22)', line: 'rgba(76, 141, 255, 0.85)' } }
+    const pane = look === 'clear' ? 'rgba(8, 14, 30, 0.62)' : 'rgba(150, 185, 255, 0.09)'
+    return { bg: look === 'clear' ? null : '#050A16', surface: '#0A1222', tile: pane, label: '#ffffff', label2: 'rgba(214, 226, 248, 0.68)', sep: 'rgba(170, 200, 255, 0.2)', acc: a, accText: a, light: false, glass: { top: '#03060E', bottom: '#0B1A38', glow: 'rgba(90, 160, 255, 0.55)', edge: 'rgba(170, 200, 255, 0.24)', line: 'rgba(160, 200, 255, 0.95)', clear: look === 'clear' } }
+  }
   if (template === 'sticker') {
     if (look === 'light') return { ...white, label: '#000000', label2: 'rgba(0, 0, 0, 0.66)', surface: '#ffffff', accText: accTextOnLight(a), light: true, bg: null }
     if (look === 'accent') return { ...white, label: a, label2: rgba(a, 0.86), bg: null, shadow: true }
@@ -293,6 +302,7 @@ export function layoutShareCard(model, { template = 'classic', format = 'story',
   ctx.hasMap = !!(map && model.levels && show.map)
   ctx.aspect = map?.aspect || 1.76
   if (tpl === 'sticker') return stickerLayout(ctx)
+  if (tpl === 'glass') return glassLayout(ctx, SHARE_FORMATS[format] || SHARE_FORMATS.story)
   const height = F.height
   const items = []
   if (tpl === 'photo') {
@@ -636,6 +646,49 @@ const tnRecords = () => t('PRs')
 
 // Sticker: the numbers alone on a transparent canvas, cut to their own height, to lay over a
 // photo that is already in Instagram.
+// Glass (design/reference 01): the numbers centred on one pane of glass, value over label, the
+// title above them and the lockup at the foot of the pane. Shrinks as one piece to fit the size.
+function glassLayout(ctx, F) {
+  const { model, show, measure, width } = ctx
+  const height = F.height
+  const avail = height - F.top - F.bottom
+  const paneW = Math.round(width * (ctx.small ? 0.7 : 0.66))
+  const base = { title: 56, value: 124, label: 46, gap: 40, pad: 80, brand: 44 }
+  const titleOn = show.title && model.title
+  const contentH = k => {
+    let h = base.pad * 2 * k
+    if (titleOn) h += lh(base.title * k) + base.gap * k
+    h += ctx.stats.length * (lh(base.value * k) + lh(base.label * k)) + Math.max(0, ctx.stats.length - 1) * base.gap * k
+    if (show.logo) h += base.gap * 1.4 * k + base.brand * 1.07 * k
+    return h
+  }
+  const k = Math.min(1, (avail - 8) / contentH(1))
+  const z = v => Math.round(v * k)
+  const paneH = Math.round(contentH(k))
+  const px = Math.round((width - paneW) / 2), py = Math.round(F.top + (avail - paneH) / 2)
+  const cx = width / 2
+  const items = [{ kind: 'bg', w: width, h: height }, { kind: 'glassbg', w: width, h: height }, { kind: 'pane', x: px, y: py, w: paneW, h: paneH, r: z(64) }]
+  let y = py + z(base.pad)
+  const center = (text, size, weight, color, extra = {}) => {
+    const fit = fitSize(text, paneW - z(base.pad), measure, weight, size, Math.round(size * 0.5))
+    items.push({ kind: 'text', text, x: cx, y: y + fit, size: fit, weight, color, anchor: 'center', ...extra })
+    y += lh(size)
+  }
+  if (titleOn) { center(wrapText(model.title, paneW - z(base.pad), s => measure(s, 700, z(base.title)), 1)[0], z(base.title), 700, 'label2'); y += z(base.gap) }
+  ctx.stats.forEach((s, i) => {
+    if (i) y += z(base.gap)
+    center(s.value, z(base.value), 800, 'label', { track: -0.02 })
+    center(s.label, z(base.label), 500, 'label2')
+  })
+  if (show.logo) {
+    y += z(base.gap * 1.4)
+    const size = z(base.brand)
+    const lockW = size * 1.07 * MARK_ASPECT + size * 0.2 + measure('FitSmarter', 700, size)
+    items.push({ kind: 'brand', x: Math.round(cx - lockW / 2), y: y + size * 0.9, w: Math.round(lockW), size })
+  }
+  return { width, height, transparent: false, rtl: ctx.rtl, items }
+}
+
 function stickerLayout(ctx) {
   const items = []
   const sizes = { title: 72, titleLines: 2, date: 34 }
@@ -680,6 +733,45 @@ export function drawShareCard(ctx, layout, colors, { map = null, photo = null, f
         ctx.fillStyle = colors.bg
         ctx.fillRect(0, 0, width, height)
         break
+      case 'glassbg': {
+        // navy to black, a soft blue glow rising from the bottom (design/reference 01)
+        const G = colors.glass
+        if (!G || G.clear) break
+        const v = ctx.createLinearGradient(0, 0, 0, height)
+        v.addColorStop(0, G.top)
+        v.addColorStop(1, G.bottom)
+        ctx.fillStyle = v
+        ctx.fillRect(0, 0, width, height)
+        const g = ctx.createRadialGradient(width / 2, height * 1.05, 0, width / 2, height * 1.05, height * 0.55)
+        g.addColorStop(0, G.glow)
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)')
+        ctx.fillStyle = g
+        ctx.fillRect(0, 0, width, height)
+        break
+      }
+      case 'pane': {
+        // a pane of frosted glass: a light edge, a line of light along the top
+        const G = colors.glass || {}
+        ctx.save()
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)'
+        ctx.shadowBlur = 60
+        ctx.shadowOffsetY = 20
+        ctx.fillStyle = colors.tile
+        roundRect(ctx, item.x, item.y, item.w, item.h, item.r)
+        ctx.fill()
+        ctx.restore()
+        ctx.lineWidth = 2
+        ctx.strokeStyle = G.edge || colors.sep
+        roundRect(ctx, item.x + 1, item.y + 1, item.w - 2, item.h - 2, item.r)
+        ctx.stroke()
+        const line = ctx.createLinearGradient(item.x, 0, item.x + item.w, 0)
+        line.addColorStop(0, 'rgba(0, 0, 0, 0)')
+        line.addColorStop(0.5, G.line || colors.acc)
+        line.addColorStop(1, 'rgba(0, 0, 0, 0)')
+        ctx.fillStyle = line
+        ctx.fillRect(item.x + item.r, item.y, item.w - item.r * 2, 3)
+        break
+      }
       case 'glow': {
         if (!colors.glow) break
         const g = ctx.createRadialGradient(item.x, item.y, 0, item.x, item.y, item.r)

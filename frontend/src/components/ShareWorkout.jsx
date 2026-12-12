@@ -24,11 +24,12 @@ import { viewAspect, CARD_FONT } from '../lib/workout-card.js'
 import { BRAND } from '../lib/card-draw.js'
 import {
   shareCardModel, layoutShareCard, drawShareCard, sharePalette, customPalette, pickedColor, shownElements, panBy, zoomTo, shadeFor,
-  SHARE_TEMPLATES, SHARE_LOOKS, SHARE_FORMATS, SHARE_FORMAT_IDS, SHARE_BG_PRESETS, SHARE_INK_PRESETS, SHARE_HI_PRESETS, ZOOM_MAX,
+  SHARE_TEMPLATES, SHARE_LOOKS, GLASS_BGS, SHARE_FORMATS, SHARE_FORMAT_IDS, SHARE_BG_PRESETS, SHARE_INK_PRESETS, SHARE_HI_PRESETS, ZOOM_MAX,
 } from '../lib/share-card.js'
 import { CustomThumb } from './CustomMedia.jsx'
 import { Button, Segmented, Slider } from './ui.jsx'
 import Icon from './Icon.jsx'
+import { STANDALONE } from '../lib/demo.js'
 
 const toast = m => useUI.getState().toast(m)
 
@@ -40,12 +41,14 @@ export function readSharePref() {
   try {
     const v = JSON.parse(localStorage.getItem(PREF) || '{}')
     return {
-      template: SHARE_TEMPLATES.includes(v.template) ? v.template : 'classic',
+      // FitSmarter opens on the glass card (design/reference 01)
+      template: SHARE_TEMPLATES.includes(v.template) ? v.template : STANDALONE ? 'glass' : 'classic',
+      glassBg: GLASS_BGS.includes(v.glassBg) ? v.glassBg : 'dark',
       format: SHARE_FORMAT_IDS.includes(v.format) ? v.format : 'story',
       look: SHARE_LOOKS.includes(v.look) ? v.look : 'dark',
       bg: colorPick(v.bg, SHARE_BG_PRESETS), ink: colorPick(v.ink, SHARE_INK_PRESETS), hi: colorPick(v.hi, SHARE_HI_PRESETS),
     }
-  } catch (e) { return { template: 'classic', format: 'story', look: 'dark', bg: 'auto', ink: 'auto', hi: 'auto' } }
+  } catch (e) { return { template: STANDALONE ? 'glass' : 'classic', glassBg: 'dark', format: 'story', look: 'dark', bg: 'auto', ink: 'auto', hi: 'auto' } }
 }
 
 // The swatches of one colour row: what each preset is called and what it shows.
@@ -80,7 +83,7 @@ function ColorRow({ title, value, presets, labels, named, acc, onPick }) {
   </div>
 }
 /** The card's colours: the look's, with the sheet's own picks on top. */
-export const paletteOf = (pref, acc) => customPalette(sharePalette(pref.template, pref.look, acc), { template: pref.template, bg: pref.bg, ink: pref.ink, hi: pref.hi }, acc)
+export const paletteOf = (pref, acc) => customPalette(sharePalette(pref.template, pref.template === 'glass' ? (pref.glassBg || 'dark') : pref.look, acc), { template: pref.template, bg: pref.bg, ink: pref.ink, hi: pref.hi }, acc)
 function writePref(p) { try { localStorage.setItem(PREF, JSON.stringify(p)) } catch (e) { /* not remembered then */ } }
 
 /** The element switches as the profile keeps them: a list of the ones turned off, and the muscle
@@ -292,7 +295,7 @@ export default function ShareWorkout({ w, close }) {
   const sticker = pref.template === 'sticker'
   const acc = currentAccent()
   const cutIds = leftOut ? leftOut.split(',') : []
-  const clearBg = !sticker && pref.template !== 'photo' && pref.bg === 'clear'
+  const clearBg = pref.template === 'glass' ? pref.glassBg === 'clear' : !sticker && pref.template !== 'photo' && pref.bg === 'clear'
   const aspect = sticker ? null : `${SHARE_FORMATS[pref.format].width} / ${SHARE_FORMATS[pref.format].height}`
   return <div className="sharew">
     <h3>{t('Share workout')}</h3>
@@ -306,7 +309,15 @@ export default function ShareWorkout({ w, close }) {
       options={[
         { value: 'classic', label: t('Classic') }, { value: 'photo', label: t('Photo') },
         { value: 'lifts', label: t('Lifts') }, { value: 'sticker', label: t('Sticker') },
+        ...(STANDALONE ? [{ value: 'glass', label: t('Glass') }] : []),
       ]} />
+    {/* The glass card's background: three round swatches, Light, Dark, See-through (design/reference 02) */}
+    {pref.template === 'glass' && <div className="fs-bgpick" role="group" aria-label={t('Background')}>
+      {[['light', t('Light')], ['dark', t('Dark')], ['clear', t('See-through')]].map(([id, label]) =>
+        <button key={id} type="button" className={'fs-bgdot-b' + (pref.glassBg === id ? ' on' : '')} aria-pressed={pref.glassBg === id} onClick={() => set({ glassBg: id })}>
+          <span className={'fs-bgdot is-' + id} aria-hidden="true" /><span>{label}</span>
+        </button>)}
+    </div>}
     {sticker && <p className="small muted sharew-hint">{t('A see-through PNG. Lay it over a photo you already have in Instagram.')}</p>}
 
     {pref.template === 'photo' && <div className="sharew-photo">
@@ -340,7 +351,7 @@ export default function ShareWorkout({ w, close }) {
     <div className="share-opts">
       {!sticker && <Segmented value={pref.format} onChange={format => set({ format })}
         options={[{ value: 'story', label: t('Story 9:16') }, { value: 'portrait', label: t('Portrait 4:5') }, { value: 'square', label: t('Square 1:1') }]} />}
-      {pref.template !== 'photo' && <Segmented value={pref.look} onChange={look => set({ look })}
+      {pref.template !== 'photo' && pref.template !== 'glass' && <Segmented value={pref.look} onChange={look => set({ look })}
         options={[{ value: 'dark', icon: 'moon', label: t('Dark') }, { value: 'light', icon: 'sun', label: t('Light') }, { value: 'accent', label: t('Accent') }]} />}
     </div>
 

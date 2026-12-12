@@ -4651,6 +4651,7 @@ export default {
   "{0}× taken": "{0}× برداشته شده",
   "Classic": "کلاسیک",
   "Sticker": "استیکر",
+  "Glass": "شیشه",
   "Accent": "رنگ تأکیدی",
   "Logo": "لوگو",
   "Portrait 4:5": "عمودی ۴:۵",

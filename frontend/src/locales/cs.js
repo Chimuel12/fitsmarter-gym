@@ -4651,6 +4651,7 @@ export default {
   "{0}× taken": "{0}× převzato",
   "Classic": "Klasická",
   "Sticker": "Nálepka",
+  "Glass": "Sklo",
   "Accent": "Akcent",
   "Logo": "Logo",
   "Portrait 4:5": "Na výšku 4:5",

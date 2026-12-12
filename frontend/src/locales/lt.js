@@ -4681,6 +4681,7 @@ export default {
   "{0}× taken": "Paimta {0}×",
   "Classic": "Klasikinė",
   "Sticker": "Lipdukas",
+  "Glass": "Stiklas",
   "Accent": "Akcentas",
   "Logo": "Logotipas",
   "Portrait 4:5": "Vertikali 4:5",

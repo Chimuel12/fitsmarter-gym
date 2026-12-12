@@ -1,0 +1,155 @@
+/* FitSmarter look (design/reference): a deep navy-to-black page with a soft blue glow rising
+   from the bottom, frosted-glass cards edged with a thin light line and a blue glow along the top,
+   white bold figures over muted grey labels, a bright blue primary button and pill chips.
+   Only the FitSmarter build (main.jsx sets data-fs) and only the dark theme: openGym and the light
+   theme keep their own look. Cards are translucent over a still page, not blurred: a backdrop
+   blur per card is the most expensive thing an Android WebView can draw while scrolling. */
+:root[data-fs]:not([data-theme="light"]){
+  --bg:#050A16;
+  --bg-el:#0A1222;
+  --surface:#0F1830;
+  --surface-2:#18233F;
+  --surface-3:#22304F;
+  --surface-raised:#131E38;
+  --raised-line:rgba(160,195,255,.16);
+  --label-2:rgba(214,226,248,.62);
+  --label-3:rgba(214,226,248,.34);
+  --label-4:rgba(214,226,248,.18);
+  --label-dim:rgba(214,226,248,.56);
+  --sep:rgba(150,180,240,.16);
+  --sep-op:rgba(150,180,240,.14);
+  --press-fill:rgba(120,165,255,.12);
+  /* the glass every card, tile and row is cut from */
+  --fs-glass:linear-gradient(180deg,rgba(150,185,255,.085),rgba(120,160,255,.035));
+  --fs-glass-hi:linear-gradient(180deg,rgba(160,195,255,.13),rgba(120,160,255,.06));
+  --fs-edge:rgba(170,200,255,.15);
+  --fs-edge-hi:rgba(140,185,255,.45);
+  --fs-topglow:radial-gradient(55% 1.5px at 50% 0,rgba(150,195,255,.85),transparent);
+  --fs-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 34px -18px rgba(0,0,0,.9);
+  --fs-blue:linear-gradient(180deg,#5C9DFF 0%,#3A7BFF 55%,#2D66E6 100%);
+  --fs-blue-glow:0 10px 28px -10px rgba(76,141,255,.85),inset 0 1px 0 rgba(255,255,255,.35);
+}
+
+/* ---- the page: navy to black, a glow from the bottom ---- */
+:root[data-fs]:not([data-theme="light"]) body{background:transparent}
+:root[data-fs]:not([data-theme="light"]) body::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(90% 38% at 50% 104%,rgba(110,175,255,.42),rgba(60,120,240,.16) 48%,transparent 75%),
+    radial-gradient(140% 70% at 50% 120%,rgba(40,90,200,.32),transparent 70%),
+    linear-gradient(180deg,#03060E 0%,#060C1B 45%,#0A1630 100%);
+}
+
+/* ---- headers: white bold, the line under it muted ---- */
+:root[data-fs]:not([data-theme="light"]) .hdr h1{text-shadow:0 0 24px rgba(120,170,255,.25)}
+:root[data-fs]:not([data-theme="light"]) .hdr .sub{color:var(--label-2)}
+:root[data-fs]:not([data-theme="light"]) h4.sec{color:rgba(214,226,248,.7);font-weight:500}
+
+/* ---- cards, tiles, rows: frosted glass with a light edge and a blue line of light on top ---- */
+:root[data-fs]:not([data-theme="light"]) :is(.card,.tile,.item,.fs-row,.fs-lvl,.fs-nextskin,.fs-empty-card){
+  background:var(--fs-topglow),var(--fs-glass);
+  box-shadow:inset 0 0 0 1px var(--fs-edge),var(--fs-shadow);
+}
+:root[data-fs]:not([data-theme="light"]) .card{border-radius:20px}
+:root[data-fs]:not([data-theme="light"]) :is(.tile,.item){border-radius:16px}
+:root[data-fs]:not([data-theme="light"]) .item:not(.tap-host):active{background:var(--fs-topglow),var(--fs-glass-hi)}
+/* a card inside a card (Home's Today row) is one pane deeper, not one more edge */
+:root[data-fs]:not([data-theme="light"]) .card :is(.card,.item,.tile){background:rgba(150,185,255,.06);box-shadow:inset 0 0 0 1px rgba(170,200,255,.1)}
+:root[data-fs]:not([data-theme="light"]) .card .big{font-weight:700;letter-spacing:-.03em}
+/* big figures: white and bold, the unit and label muted */
+:root[data-fs]:not([data-theme="light"]) .tile b,:root[data-fs]:not([data-theme="light"]) .tile .v{font-weight:700;color:#fff}
+
+/* ---- buttons ---- */
+:root[data-fs]:not([data-theme="light"]) .btn{background:rgba(150,185,255,.08);box-shadow:inset 0 0 0 1px var(--fs-edge)}
+:root[data-fs]:not([data-theme="light"]) .btn.primary,:root[data-fs]:not([data-theme="light"]) .fs-primary{
+  background:var(--fs-blue)!important;color:#fff!important;box-shadow:var(--fs-blue-glow);border-radius:14px;
+}
+:root[data-fs]:not([data-theme="light"]) .btn.primary:active{filter:brightness(.92)}
+:root[data-fs]:not([data-theme="light"]) .btn.tinted{background:rgba(76,141,255,.16);box-shadow:inset 0 0 0 1px rgba(110,165,255,.38);color:#8DB8FF}
+:root[data-fs]:not([data-theme="light"]) :is(.btn.ghost,.btn.plain){background:none;box-shadow:none}
+:root[data-fs]:not([data-theme="light"]) .btn.danger{box-shadow:inset 0 0 0 1px rgba(255,69,58,.3)}
+:root[data-fs]:not([data-theme="light"]) .iconbtn{background:rgba(150,185,255,.09);box-shadow:inset 0 0 0 1px var(--fs-edge)}
+
+/* ---- chips and segmented controls: rounded pills ---- */
+:root[data-fs]:not([data-theme="light"]) .chip{background:rgba(150,185,255,.08);box-shadow:inset 0 0 0 1px var(--fs-edge)}
+:root[data-fs]:not([data-theme="light"]) .chip.on{background:var(--fs-blue);color:#fff;box-shadow:0 0 16px -2px rgba(76,141,255,.7),inset 0 0 0 1px rgba(170,205,255,.55)}
+:root[data-fs]:not([data-theme="light"]) .lib-filters .chip.on{background:rgba(150,185,255,.2);box-shadow:inset 0 0 0 1px var(--fs-edge-hi)}
+:root[data-fs]:not([data-theme="light"]) .seg{background:rgba(150,185,255,.07);box-shadow:inset 0 0 0 1px var(--fs-edge);border-radius:999px;padding:3px}
+:root[data-fs]:not([data-theme="light"]) .seg-sel{top:3px;bottom:3px;inset-inline-start:3px;width:calc((100% - 6px)/var(--n));border-radius:999px;background:var(--fs-blue);box-shadow:0 0 14px -2px rgba(76,141,255,.65)}
+:root[data-fs]:not([data-theme="light"]) .seg button:not(.on){color:var(--label-2)}
+:root[data-fs]:not([data-theme="light"]) .seg button.on{color:#fff;font-weight:600}
+:root[data-fs]:not([data-theme="light"]) :is(.fs-seg,.fs-groups button){box-shadow:inset 0 0 0 1px var(--fs-edge)}
+:root[data-fs]:not([data-theme="light"]) .fs-seg{background:rgba(150,185,255,.07)}
+:root[data-fs]:not([data-theme="light"]) .fs-seg button.on{background:var(--fs-blue);color:#fff;opacity:1}
+:root[data-fs]:not([data-theme="light"]) .fs-groups button{border:0;background:rgba(150,185,255,.07)}
+:root[data-fs]:not([data-theme="light"]) .fs-groups button.on{background:var(--fs-blue);color:#fff}
+
+/* ---- the 7-day strip: each day its own glass tile, today lit up (reference 04) ---- */
+:root[data-fs]:not([data-theme="light"]) .week{gap:6px}
+:root[data-fs]:not([data-theme="light"]) .wday{background:rgba(150,185,255,.06);box-shadow:inset 0 0 0 1px rgba(170,200,255,.12);border-radius:12px}
+:root[data-fs]:not([data-theme="light"]) .wday.today{background:var(--fs-topglow),rgba(110,160,255,.16);box-shadow:inset 0 0 0 1px var(--fs-edge-hi),0 0 18px -6px rgba(76,141,255,.8)}
+:root[data-fs]:not([data-theme="light"]) .wday.today .num{background:none;color:#fff;font-weight:700;width:auto;height:auto;margin:4px 0}
+:root[data-fs]:not([data-theme="light"]) .wday .num{font-weight:600}
+
+/* ---- the tab bar: dark glass, a line of light on top, the Start disc glowing blue ---- */
+:root[data-fs]:not([data-theme="light"]) #tabbar{
+  background:var(--fs-topglow),rgba(6,11,24,.82);
+  border-top:1px solid rgba(150,185,255,.14);
+}
+:root[data-fs]:not([data-theme="light"]) #tabbar button:not(.on):not(.start) .icn{opacity:.62}
+:root[data-fs]:not([data-theme="light"]) #tabbar button.on .icn{filter:drop-shadow(0 0 6px rgba(76,141,255,.7))}
+:root[data-fs]:not([data-theme="light"]) #tabbar button.start .cir{
+  background:var(--fs-blue);box-shadow:0 0 0 4px rgba(76,141,255,.12),0 8px 26px -4px rgba(76,141,255,.9),inset 0 1px 0 rgba(255,255,255,.4);
+}
+:root[data-fs]:not([data-theme="light"]) #tabbar button.start.rec .cir{background:var(--orange);box-shadow:0 6px 18px -4px rgba(255,159,10,.6)}
+
+/* ---- sheets and dialogs: a pane of glass sliding up, lit along its top edge ---- */
+:root[data-fs]:not([data-theme="light"]) .mback{background:rgba(2,5,12,.55)}
+:root[data-fs]:not([data-theme="light"]) .sheet{
+  background:radial-gradient(60% 2px at 50% 0,rgba(150,195,255,.9),transparent),linear-gradient(180deg,#101B34 0%,#0A1326 40%,#070E1E 100%);
+  box-shadow:inset 0 1px 0 rgba(170,200,255,.22),0 -20px 60px -20px rgba(76,141,255,.35);
+}
+:root[data-fs]:not([data-theme="light"]) .center{
+  background:var(--fs-topglow),linear-gradient(180deg,#14203C,#0C1529);
+  box-shadow:inset 0 0 0 1px rgba(170,200,255,.18),0 0 40px -10px rgba(76,141,255,.45),0 20px 60px -12px rgba(0,0,0,.7);
+  border-radius:22px;
+}
+
+/* ---- empty states: a glowing icon over a soft line (reference 06) ---- */
+:root[data-fs]:not([data-theme="light"]) .empty .ico{
+  width:76px;height:76px;margin:0 auto 16px;border-radius:24px;align-items:center;color:#DCE8FF;font-size:2.4rem;
+  background:radial-gradient(closest-side,rgba(110,165,255,.28),transparent);filter:drop-shadow(0 0 10px rgba(120,170,255,.55));
+}
+
+/* ---- FitSmarter's own screens: Body hub, Compete ---- */
+:root[data-fs]:not([data-theme="light"]) .fs-hub{
+  background:var(--fs-topglow),radial-gradient(110% 60% at 50% 35%,rgba(50,95,200,.32),transparent 70%),linear-gradient(180deg,rgba(150,185,255,.07),rgba(120,160,255,.02));
+  box-shadow:inset 0 0 0 1px var(--fs-edge),var(--fs-shadow);
+}
+:root[data-fs]:not([data-theme="light"]) :is(.fs-peekbar button,.fs-sharebtn,.fs-turnbtn){background:rgba(150,185,255,.1);box-shadow:inset 0 0 0 1px var(--fs-edge)}
+:root[data-fs]:not([data-theme="light"]) .fs-delta{background:rgba(10,18,36,.9);box-shadow:inset 0 0 0 1px var(--fs-edge),0 10px 30px #0008}
+:root[data-fs]:not([data-theme="light"]) .fs-brow.me{background:rgba(76,141,255,.12)}
+:root[data-fs]:not([data-theme="light"]) .fs-kudo{background:rgba(150,185,255,.08);box-shadow:inset 0 0 0 1px var(--fs-edge)}
+:root[data-fs]:not([data-theme="light"]) .fs-chip{background:rgba(150,185,255,.1)}
+
+/* ---- grouped lists (Settings, the routine editor) and fields: one pane of glass ---- */
+:root[data-fs]:not([data-theme="light"]) .sect-b{background:var(--fs-topglow),var(--fs-glass);box-shadow:inset 0 0 0 1px var(--fs-edge),var(--fs-shadow);border-radius:18px}
+:root[data-fs]:not([data-theme="light"]) .input{background:rgba(150,185,255,.06);box-shadow:inset 0 0 0 1px var(--fs-edge)}
+
+/* ---- stat tiles: each figure on its own glass tile, white bold over a grey label (reference 03) ---- */
+:root[data-fs]:not([data-theme="light"]) .kpis{background:none;gap:10px}
+:root[data-fs]:not([data-theme="light"]) .kpis .tile{border:0;border-radius:16px;background:var(--fs-topglow),var(--fs-glass);box-shadow:inset 0 0 0 1px var(--fs-edge),var(--fs-shadow)}
+:root[data-fs]:not([data-theme="light"]) .kpis .tile .v{font-weight:700}
+
+/* ---- the routine editor's empty state: the icon, the line, a big blue Add exercise (reference 06) ---- */
+.fs-empty-add{margin-top:22px}
+
+/* ---- share sheet: the glass card's background, three round swatches (reference 02) ---- */
+.fs-bgpick{display:flex;justify-content:space-around;gap:8px;margin:14px 0 6px}
+.fs-bgdot-b{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;color:var(--label-2);font:inherit;font-size:var(--fs-footnote);cursor:pointer;padding:4px 10px}
+.fs-bgdot-b.on{color:var(--label)}
+.fs-bgdot{width:58px;height:58px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(170,200,255,.25)}
+.fs-bgdot-b.on .fs-bgdot{box-shadow:0 0 0 3px var(--bg,#050A16),0 0 0 5px var(--acc,#4C8DFF),0 0 18px -2px rgba(76,141,255,.8)}
+.fs-bgdot.is-light{background:#fff}
+.fs-bgdot.is-dark{background:radial-gradient(90% 60% at 50% 110%,#2f6fe0,transparent 70%),#06102A}
+.fs-bgdot.is-clear{background:repeating-conic-gradient(#5a5f6b 0 25%,#3b3f48 0 50%) 0 0/14px 14px}

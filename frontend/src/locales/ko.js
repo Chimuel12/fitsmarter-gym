@@ -4685,6 +4685,7 @@ export default {
   "{0}× taken": "{0}× 가져감",
   "Classic": "클래식",
   "Sticker": "스티커",
+  "Glass": "글래스",
   "Accent": "강조색",
   "Logo": "로고",
   "Portrait 4:5": "세로 4:5",

@@ -4651,6 +4651,7 @@ export default {
   "{0}× taken": "{0}× được lấy",
   "Classic": "Cổ điển",
   "Sticker": "Nhãn dán",
+  "Glass": "Kính",
   "Accent": "Màu nhấn",
   "Logo": "Logo",
   "Portrait 4:5": "Dọc 4:5",
