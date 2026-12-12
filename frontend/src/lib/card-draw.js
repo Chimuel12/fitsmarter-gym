@@ -11,7 +11,7 @@ import { inkIn } from './accent.js'
 export const FORMATS = { story: { width: 1080, height: 1920 }, square: { width: 1080, height: 1080 } }
 export const FORMAT_IDS = Object.keys(FORMATS)
 export const STYLE_IDS = ['dark', 'light']
-export const SITE = 'opengym.ch'
+export const SITE = ''   // FitSmarter: no web address on the cards
 
 /**
  * The colours of a card, the app's own (index.css) in a fixed light or dark look, whatever the
@@ -99,8 +99,8 @@ export function brandNeedsBadge(bg) {
 }
 
 /**
- * The footer every card ends with: the official lockup (brand-green mark, "open" plus "Gym" in
- * brand green, as in assets/logo) and the site at the other end. `y` is the text's baseline.
+ * The footer every card ends with: the lockup (the FitSmarter mark, "Fit" plus "Smarter" in the
+ * brand blue). `y` is the text's baseline.
  * Drawn left to right whatever the language: it is a logo, and a logo does not mirror.
  */
 // `badge`: the lockup on its dark badge whatever the paper, for a card that has no paper of its
@@ -116,7 +116,7 @@ export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: 
   ctx.textAlign = 'left'
   ctx.font = `700 ${size}px ${family}`
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${(-size * 0.036).toFixed(2)}px`
-  const textW = ctx.measureText('openGym').width
+  const textW = ctx.measureText('FitSmarter').width
   const lockW = markH * MARK_ASPECT + gap + textW
   let lx = x
   if (badge) {
@@ -129,15 +129,15 @@ export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: 
   drawMark(ctx, lx, y - size * 0.36, markH, BRAND.green)
   let tx = lx + markH * MARK_ASPECT + gap
   ctx.fillStyle = onDark ? BRAND.light : BRAND.dark
-  ctx.fillText('open', tx, y)
-  tx += ctx.measureText('open').width
+  ctx.fillText('Fit', tx, y)
+  tx += ctx.measureText('Fit').width
   ctx.fillStyle = BRAND.green
-  ctx.fillText('Gym', tx, y)
+  ctx.fillText('Smarter', tx, y)
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
   ctx.font = `600 ${Math.round(size * 0.72)}px ${family}`
   ctx.fillStyle = colors.label2
   ctx.textAlign = 'right'
-  ctx.fillText(SITE, x + width, y)
+  if (SITE) ctx.fillText(SITE, x + width, y)
   ctx.textAlign = 'left'
 }
 
@@ -146,7 +146,7 @@ export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: 
 export function brandBadgeBox(x, y, size = 40) {
   const markH = size * 1.07, padY = size * 0.28
   const top = y - size * 0.36 - markH / 2 - padY
-  return { x, y: top, w: markH * MARK_ASPECT + size * 0.2 + size * 3.6 + size, h: markH + padY * 2 }
+  return { x, y: top, w: markH * MARK_ASPECT + size * 0.2 + size * 5.2 + size, h: markH + padY * 2 }
 }
 
 export function roundRect(ctx, x, y, w, h, r) {
