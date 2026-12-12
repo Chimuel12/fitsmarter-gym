@@ -1,5 +1,6 @@
 // One connector link = one Box (a Durable Object, named by the link's secret). It keeps:
-//   - the training summary the app last sent (for get_my_training while the app is closed),
+//   - the training summary and the training as JSON the app last sent (for the read tools while
+//     the app is closed),
 //   - the changes an AI asked for that the app has not taken yet.
 // The app, while open, holds a WebSocket here: a change goes to it at once and its answer comes
 // back to the AI in the same call. Closed, the change waits until the app opens and fetches it.
@@ -8,7 +9,7 @@
 // deletes itself. A box named "pair:<code>" only holds a sign-in code for 10 minutes (oauth.js).
 import { handle } from './mcp.js'
 
-const OFF_MS = 400 * 86400e3, WAIT_MS = 20000, MAX_BRIEF = 400000, MAX_QUEUE = 50, IDLE_MS = 120 * 86400e3
+const OFF_MS = 400 * 86400e3, WAIT_MS = 20000, MAX_BRIEF = 400000, MAX_DATA = 1900000, MAX_QUEUE = 50, IDLE_MS = 120 * 86400e3
 const json = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
 
 export class Box {
@@ -89,7 +90,7 @@ export class Box {
     if (path === '/mcp' && req.method === 'POST') {
       let msg
       try { msg = await req.json() } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400) }
-      const box = { brief: () => this.state.storage.get('brief'), send: r => this.send(r) }
+      const box = { brief: () => this.state.storage.get('brief'), data: () => this.state.storage.get('data'), send: r => this.send(r) }
       if (Array.isArray(msg)) {
         const out = (await Promise.all(msg.map(m => handle(m, box)))).filter(Boolean)
         return out.length ? json(out) : new Response(null, { status: 202 })
@@ -110,6 +111,14 @@ export class Box {
       const text = await req.text()
       if (text.length > MAX_BRIEF) return json({ error: 'too big' }, 413)
       await this.state.storage.put('brief', { text, at: Date.now() })
+      await this.touch()
+      return json({ ok: true })
+    }
+    if (path === '/app/data' && req.method === 'PUT') {   // the whole training as JSON, for the read tools
+      const text = await req.text()
+      if (text.length > MAX_DATA) return json({ error: 'too big' }, 413)
+      try { JSON.parse(text) } catch { return json({ error: 'not JSON' }, 400) }
+      await this.state.storage.put('data', { text, at: Date.now() })
       await this.touch()
       return json({ ok: true })
     }

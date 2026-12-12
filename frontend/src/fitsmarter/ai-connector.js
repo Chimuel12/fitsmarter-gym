@@ -10,6 +10,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { aiBrief, applyAiRequests, takeTodayAdds } from './ai-link.js'
+import { aiData } from './ai-data.js'
 
 export const AI_URL = String(import.meta.env.VITE_AI_URL || 'https://fitsmarter-ai.fitsmarter-push.workers.dev').replace(/\/+$/, '')
 const KEY = 'fs_ai_link'
@@ -42,6 +43,7 @@ function briefSoon(ms = 8000) {
   clearTimeout(briefTm)
   briefTm = setTimeout(() => {
     if (!linkCfg().key) return
+    sendData()
     const text = aiBrief(useStore.getState().S)
     if (text === lastBrief) return
     app('/brief', { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text }).then(r => { if (r.ok) lastBrief = text }).catch(() => {})
@@ -50,6 +52,18 @@ function briefSoon(ms = 8000) {
 
 /* ---------- live while the app is open ---------- */
 let ws = null, retry = 0, retryTm = null, pingTm = null
+/** The whole training as JSON for the connector's read tools; sent with the brief, only when it changed. */
+let lastData = ''
+function sendData() {
+  let body
+  try {   // the connector keeps up to ~1.9 MB: a very long history sends its newest workouts only
+    for (const maxWorkouts of [1500, 800, 400, 150]) { body = JSON.stringify(aiData(useStore.getState().S, { maxWorkouts })); if (body.length < 1800000) break }
+  } catch { return }
+  const cmp = body.replace(/"updated":"[^"]*",/, '')
+  if (cmp === lastData) return
+  app('/data', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }).then(r => { if (r.ok) lastData = cmp }).catch(() => {})
+}
+
 async function takePending() {
   try {
     const r = await app('/pending')
@@ -88,11 +102,12 @@ function close() { clearTimeout(retryTm); try { ws?.close() } catch { /* */ } ws
 export async function turnOn() {
   const key = b64u(crypto.getRandomValues(new Uint8Array(32)))
   saveCfg({ key })
-  lastBrief = ''
+  lastBrief = ''; lastData = ''
   const text = aiBrief(useStore.getState().S)
   const r = await app('/brief', { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text }).catch(() => null)
   if (!r?.ok) { saveCfg(null); throw new Error(t('The AI connector could not be reached. Check the internet connection and tap again.')) }
   lastBrief = text
+  sendData()
   open()
   return linkState().url
 }
@@ -106,6 +121,7 @@ export async function pairCode() {
 }
 /** Turns it off: the connector forgets everything, and the old link stops working. */
 export async function turnOff() {
+  lastData = ''
   const had = linkCfg().key
   close()
   if (had) await app('', { method: 'DELETE' }).catch(() => {})

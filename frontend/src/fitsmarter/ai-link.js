@@ -13,6 +13,7 @@ import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise } from '../lib
 import { applyAdapt } from '../lib/coach-adapt.js'
 import { createRoutine, updateRoutine, routineWeekdays } from '../lib/routine-write.js'
 import { addWeighIn } from '../lib/weigh-ins.js'
+import { applyMoreRequest, MORE_TYPES } from './ai-data.js'
 
 export const AI_FILE = 'FitSmarter for AI.md'
 export const INBOX_FILE = 'FitSmarter inbox.json'
@@ -80,7 +81,7 @@ export function aiBrief(S, { now = Date.now(), workouts = 40, weighIns = 30 } = 
     for (const s of r.ex || []) {
       if (!s || !s.id) continue
       const what = s.sec ? `${s.sets || 3} × ${s.sec} s` : `${s.sets || 3} × ${s.reps || '?'}`
-      out.push(`- ${nameOf(S, s.id)}: ${what}${s.w > 0 ? ' @ ' + s.w + ' ' + unit : ''}`)
+      out.push(`- ${nameOf(S, s.id)}: ${what}${(s.weight ?? s.w) > 0 ? ' @ ' + (s.weight ?? s.w) + ' ' + unit : ''}`)
     }
     out.push('')
   }
@@ -174,7 +175,10 @@ export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
           S.aiToday = { d, add: [...(S.aiToday?.d === d ? S.aiToday.add || [] : []), add] }
           results.push({ type, ok: true, said: `${hit.name} will be in today's workout as soon as it starts` })
         }
-      } else results.push({ type, ok: false, said: 'unknown request type (log_workout, create_routine, update_routine, weigh_in, add_exercise_today)' })
+      } else {
+        const more = MORE_TYPES.includes(type) ? applyMoreRequest(S, r, { now }) : null
+        results.push(more || { type, ok: false, said: 'unknown request type (log_workout, create_routine, update_routine, weigh_in, add_exercise_today, ' + MORE_TYPES.join(', ') + ')' })
+      }
     } catch (e) { results.push({ type, ok: false, said: 'could not apply: ' + (e?.message || e) }) }
   }
   return results
