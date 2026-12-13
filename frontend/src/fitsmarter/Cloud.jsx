@@ -9,7 +9,7 @@ import { copyText } from '../lib/clipboard.js'
 import { IOS_APP } from './Compete.jsx'
 import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS, applyPasted, aiBriefNow } from './cloud.js'
 import { AI_FILE, INBOX_FILE } from './ai-link.js'
-import { AI_URL, linkState, onLink, turnOn, turnOff, pairCode } from './ai-connector.js'
+import { AI_URL, turnOn, turnOff, pairCode } from './ai-connector.js'
 import './fitsmarter.css'
 
 const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
@@ -68,49 +68,29 @@ function CloudCard({ s }) {
   </div>
 }
 
-function useLink() {
-  const [l, set] = useState(linkState)
-  useEffect(() => onLink(() => set(linkState())), [])
-  return l
-}
-
 /* Gemini, Claude or ChatGPT as a connector: "add sled hack squat to today's workout" and it is there.
- * From the AI app's directory: a sign-in code. As a custom connector: the private link. */
+ * Three buttons: the address to add in the AI app, the sign-in code to type there, and Try again,
+ * which forgets the old connection and makes a new one (a new link and a new code). */
 function ConnectorCard() {
-  const l = useLink()
-  const [busy, setBusy] = useState(false), [code, setCode] = useState(null), [showLink, setShowLink] = useState(false), [now, setNow] = useState(Date.now())
+  const [busy, setBusy] = useState(false), [code, setCode] = useState(null), [now, setNow] = useState(Date.now())
   useEffect(() => { if (!code) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [code])
   const left = code ? Math.max(0, Math.round((code.expires - now) / 1000)) : 0
-  const getCode = () => { setBusy(true); pairCode().then(setCode, fail).finally(() => setBusy(false)) }
-  const makeLink = () => { setBusy(true); turnOn().then(() => setShowLink(true), fail).finally(() => setBusy(false)) }
-  const copy = async () => toast(await copyText(l.url) ? t('Link copied. Add it in your AI as a connector.') : t('Could not copy.'))
-  return <div className="card fs-drive">
+  const copied = async text => toast(await copyText(text) ? t('Copied') : t('Could not copy.'))
+  const fresh = async make => {
+    setBusy(true)
+    try { const c = await make(); setCode(c); setNow(Date.now()); await copied(c.code) } catch (e) { fail(e) } finally { setBusy(false) }
+  }
+  const copyCode = () => (code && left > 0 ? copied(code.code) : fresh(pairCode))
+  const retry = () => { setCode(null); fresh(async () => { await turnOff(); await turnOn(); return pairCode() }) }
+  return <div className="card fs-drive fs-connector">
     <h3 style={{ margin: 0 }}>{t('Connect an AI')}</h3>
-    <p className="fs-muted">{t('Talk to Gemini, Claude or ChatGPT and FitSmarter changes by itself: "add sled hack squat to today\'s workout", "log my weight, 80 kg", "what did I train this week?".')}</p>
-    {l.on && <div className="fs-kv"><span>{t('Status')}</span><b>{l.live ? t('Live, changes show up at once') : t('Waiting for the app')}</b></div>}
-    {code && left > 0 ? <div style={{ textAlign: 'center' }}>
-      <div className="fs-small fs-muted">{t('Type this code on the FitSmarter page your AI opened')}</div>
+    {code && left > 0 && <div style={{ textAlign: 'center' }}>
       <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 34, fontWeight: 700, letterSpacing: 4, margin: '6px 0' }}>{code.code}</div>
-      <div className="fs-small fs-muted">{t('Valid for {0}', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`)}</div>
-    </div> : <button className="btn fs-full fs-primary" disabled={busy} onClick={getCode}>{busy ? t('Connecting…') : t('Get a sign-in code')}</button>}
-    <ol className="fs-small fs-muted" style={{ margin: 0, paddingInlineStart: 18 }}>
-      <li>{t('In your AI app (Gemini, Claude, ChatGPT, GitHub Copilot), find FitSmarter among its apps or connectors and tap Connect. Not listed yet? Add a custom connector with the address below.')}</li>
-      <li>{t('Get a sign-in code here and type it on the page that opens.')}</li>
-      <li>{t('Then just ask. With FitSmarter open the change appears at once; otherwise the next time you open it.')}</li>
-    </ol>
-    <div className="fs-kv"><span>{t('Connector address')}</span><b style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all' }}>{AI_URL}/mcp</b></div>
-    {!showLink ? <button className="btn fs-full" disabled={busy} onClick={() => l.on ? setShowLink(true) : makeLink()}>{t('Use a private link instead')}</button> : <>
-      <input className="input" readOnly value={l.url} onFocus={e => e.target.select()} style={{ width: '100%', fontFamily: 'monospace', fontSize: 11 }} />
-      <button className="btn fs-full fs-primary" onClick={copy}>{t('Copy link')}</button>
-      <ol className="fs-small fs-muted" style={{ margin: 0, paddingInlineStart: 18 }}>
-        <li>{t('Gemini: Connectors → Create custom app, paste the link.')}</li>
-        <li>{t('Claude: Settings → Connectors → Add custom connector. Name it FitSmarter and paste the link.')}</li>
-        <li>{t('ChatGPT: Settings → Apps & Connectors → Advanced → Developer mode on, then Create, paste the link, no authentication.')}</li>
-        <li>{t('GitHub Copilot in VS Code: Command Palette → MCP: Add Server → HTTP, paste the link.')}</li>
-      </ol>
-      <p className="fs-small fs-warn">{t('Keep the link private: whoever has it can read and change your training. Turn it off to make it stop working.')}</p>
-    </>}
-    {l.on && <button className="btn fs-full fs-danger" onClick={() => { setCode(null); setShowLink(false); turnOff() }}>{t('Turn off the connector')}</button>}
+      <div className="fs-small fs-muted">{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</div>
+    </div>}
+    <button className="btn fs-full" onClick={() => copied(`${AI_URL}/mcp`)}>{t('Copy connector address')}</button>
+    <button className="btn fs-full fs-primary" disabled={busy} onClick={copyCode}>{busy ? t('Connecting…') : t('Copy sign-in code')}</button>
+    <button className="btn fs-full" disabled={busy} onClick={retry}>{t('Try again')}</button>
   </div>
 }
 

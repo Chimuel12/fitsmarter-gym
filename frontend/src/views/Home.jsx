@@ -10,7 +10,10 @@ import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { StreakRuleWelcome } from '../components/StreakRule.jsx'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
-import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
+import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, WorkoutRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
+import { activitiesOf } from '../lib/activities.js'
+import { ActivityRow } from '../components/ActivitySheet.jsx'
+import { MOBILE } from '../lib/mobile.js'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { deriveSessionName } from '../lib/session-merge.js'
@@ -39,6 +42,28 @@ import RecoveryHint from '../components/RecoveryHint.jsx'
 import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import { isOn } from '../lib/modules.js'
+
+/* FitSmarter: the workouts on Home itself. Start one, log one you did, see the last five (and the
+ * sessions other apps such as Technogym saved in Health Connect or Apple Health), one tap each. */
+const RECENT = 5
+function WorkoutsCard({ S, nav }) {
+  const rows = [...S.workouts.map((w, i) => ({ d: w.d, i, w })), ...activitiesOf(S).map((a, i) => ({ d: a.d, i: -1 - i, act: a }))]
+    .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i)).slice(0, RECENT)
+  const ios = typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'ios'
+  return <div className="card fs-workouts">
+    <CardHead icon="history" title={t('Workouts')}
+      action={rows.length ? <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All workouts')}</Button> : null} />
+    <div style={{ display: 'grid', gap: 8 }}>
+      <Button variant="primary" icon="play" onClick={() => (S.active ? nav('/workout') : startPickerSheet())}>{S.active ? t('Resume') : t('Start workout')}</Button>
+      <Button icon="plus" onClick={() => logPastWorkoutSheet()}>{t('Log a past workout')}</Button>
+    </div>
+    {rows.length > 0 && <div className="list" style={{ marginTop: 10 }}>{rows.map(r => r.w
+      ? <WorkoutRow key={r.w.id} w={r.w} onClick={() => workoutDetailSheet(r.w)} />
+      : <ActivityRow key={'act-' + r.act.id} a={r.act} />)}</div>}
+    {MOBILE && <Button size="sm" variant="ghost" icon="link" trailingIcon="chevronRight" style={{ marginTop: 6 }}
+      onClick={() => nav('/settings/' + (ios ? 'apple-health' : 'health-connect'))}>{t('Technogym and other apps')}</Button>}
+  </div>
+}
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
@@ -221,6 +246,8 @@ export default function Home() {
       </div>}
       <SeasonDeco spot="home-hero" />
     </div>
+
+    {STANDALONE && <WorkoutsCard S={S} nav={nav} />}
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
     <ReminderCard />
