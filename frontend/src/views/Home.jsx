@@ -1,7 +1,7 @@
 import TrainerNotice from '../components/TrainerNotice.jsx'
 import { STANDALONE } from '../lib/demo.js'
 import ReminderCard from '../fitsmarter/ReminderCard.jsx'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW, setsDoneActive } from '../lib/history.js'
@@ -14,7 +14,8 @@ import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, 
 import { activitiesOf } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
 import { MOBILE } from '../lib/mobile.js'
-import { loadHealth, onHealthChange, enableRead } from '../lib/health-sync.js'
+import { enableRead, openGymApp, syncGymNow } from '../lib/health-sync.js'
+import { gymAppOf, searchGymApps, requestAppMail } from '../lib/gym-apps.js'
 import { useUI } from '../store/useUI.js'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
@@ -30,7 +31,7 @@ import { WeeklySetsHomeLine } from '../components/WeeklySets.jsx'
 import { RecapHomeCard } from '../components/Recap.jsx'
 import { scheduleModeOf } from '../lib/rotation.js'
 import { useConnectionTrouble } from '../components/SyncBanner.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button, Switch, SearchField } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { dayNoteOf } from '../lib/day-notes.js'
@@ -55,41 +56,85 @@ function WorkoutsCard({ S, nav }) {
   return <div className="card fs-workouts">
     <CardHead icon="history" title={t('Workouts')}
       action={rows.length ? <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All workouts')}</Button> : null} />
-    <div style={{ display: 'grid', gap: 8 }}>
-      <Button variant="primary" icon="play" onClick={() => (S.active ? nav('/workout') : startPickerSheet())}>{S.active ? t('Resume') : t('Start workout')}</Button>
-      <Button icon="plus" onClick={() => logPastWorkoutSheet()}>{t('Log a past workout')}</Button>
-    </div>
+    {MOBILE && gymAppOf(S) && !S.active ? <GymAppButtons app={gymAppOf(S)} />
+      : <div style={{ display: 'grid', gap: 8 }}>
+        <Button variant="primary" icon="play" onClick={() => (S.active ? nav('/workout') : startPickerSheet())}>{S.active ? t('Resume') : t('Start workout')}</Button>
+        <Button icon="plus" onClick={() => logPastWorkoutSheet()}>{t('Log a past workout')}</Button>
+      </div>}
     {rows.length > 0 && <div className="list" style={{ marginTop: 10 }}>{rows.map(r => r.w
       ? <WorkoutRow key={r.w.id} w={r.w} onClick={() => workoutDetailSheet(r.w)} />
       : <ActivityRow key={'act-' + r.act.id} a={r.act} />)}</div>}
-    {MOBILE && <GymAppsLink nav={nav} ios={ios} />}
+    {MOBILE && <GymAppSwitch S={S} nav={nav} ios={ios} />}
   </div>
 }
 
-/* One tap links Technogym, Mywellness and other gym apps: their sessions reach this phone's
- * Health Connect (Apple Health on iPhone), and "Gym sessions from other apps" reads them back. */
-function GymAppsLink({ nav, ios }) {
-  const [h, setH] = useState(null), [busy, setBusy] = useState(false)
-  useEffect(() => {
-    let gone = false
-    loadHealth().then(x => { if (!gone) setH(x) }).catch(() => {})
-    const off = onHealthChange(x => { if (!gone) setH(x) })
-    return () => { gone = true; off() }
-  }, [])
-  const page = () => nav('/settings/' + (ios ? 'apple-health' : 'health-connect'))
-  const link = async () => {
+/* Using another gym app (2.16.4): workouts are logged in that app (lib/gym-apps.js), whose
+ * sessions reach this phone's Health Connect (Apple Health on iPhone) and come back here as Gym
+ * sessions, so the stats, calendar and recovery stay as they are. On, the card's two buttons open
+ * the app and read the new sessions now; off, they are FitSmarter's own again. */
+function GymAppButtons({ app }) {
+  const [busy, setBusy] = useState(false)
+  const toast = m => useUI.getState().toast?.(m, { ms: 5000 })
+  const sync = async () => {
     setBusy(true)
     try {
-      // linked already: asks only for what is missing (a session's calories, distance, power and
-      // heart rate, 2.16.4), then opens the settings
-      const had = !!h?.readGym
+      const n = await syncGymNow(() => useStore.getState().S)
+      toast(n ? t('{0} new gym sessions', n) : t('No new gym sessions yet'))
+    } catch { toast(t('Could not read the gym sessions')) } finally { setBusy(false) }
+  }
+  return <div style={{ display: 'grid', gap: 8 }}>
+    <Button variant="primary" icon="play" onClick={() => openGymApp(app).catch(() => {})}>{t('Log workout on {0}', app.name)}</Button>
+    <Button icon="reset" disabled={busy} onClick={sync}>{busy ? t('Syncing…') : t('Sync gym')}</Button>
+  </div>
+}
+
+/** "Search your app": the ten gym apps, a search, and a mail asking for one that is missing. */
+function GymAppPicker({ current, pick, close }) {
+  const [q, setQ] = useState('')
+  const list = searchGymApps(q)
+  return <>
+    <h3>{t('Search your app')}</h3>
+    <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t('Search your app')} aria-label={t('Search your app')} />
+    <div className="list" style={{ marginTop: 10 }}>
+      {list.map(a => <div key={a.id} className="item" {...tappable(() => { close(); pick(a) })}>
+        <span className="lrow-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={current?.id === a.id ? 'checkCircle' : 'dumbbell'} /></span>
+        <div className="grow"><div className="tt">{a.name}</div></div>
+        <Icon name="chevronRight" className="chev" />
+      </div>)}
+      <div className="item" {...tappable(() => { try { window.open(requestAppMail(q), '_blank') } catch { /* no mail app */ } })}>
+        <span className="lrow-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name="plus" /></span>
+        <div className="grow"><div className="tt">{q.trim() && !list.length ? t('Request {0}', q.trim()) : t('Request another app')}</div></div>
+        <Icon name="chevronRight" className="chev" />
+      </div>
+    </div>
+  </>
+}
+
+function GymAppSwitch({ S, nav, ios }) {
+  const update = useStore(st => st.update)
+  const [busy, setBusy] = useState(false)
+  const app = gymAppOf(S)
+  const page = () => nav('/settings/' + (ios ? 'apple-health' : 'health-connect'))
+  // a chosen app: reads the gym sessions (asks only for the permissions still missing), then switches
+  const pick = async a => {
+    setBusy(true)
+    try {
       const r = await enableRead('gym', () => useStore.getState().S)
-      if (!r.ok || had) return page()
-      useUI.getState().toast?.(ios ? t('Linked. In the Technogym app, turn on Apple Health too.') : t('Linked. In the Technogym app, turn on Health Connect too.'), { ms: 8000 })
+      if (!r.ok) return page()
+      update(s => { s.gymApp = a.id })
+      useUI.getState().toast?.(ios ? t('Linked. In {0}, turn on Apple Health too.', a.name) : t('Linked. In {0}, turn on Health Connect too.', a.name), { ms: 8000 })
     } catch { page() } finally { setBusy(false) }
   }
-  return <Button size="sm" variant="ghost" icon={h?.readGym ? 'checkCircle' : 'link'} trailingIcon="chevronRight" disabled={busy}
-    style={{ marginTop: 6 }} onClick={link}>{t('Technogym and other apps')}</Button>
+  const choose = () => useUI.getState().openSheet(close => <GymAppPicker current={app} pick={pick} close={close} />)
+  const toggle = on => (on ? choose() : update(s => { s.gymApp = false }))
+  return <div className="row" style={{ marginTop: 10, gap: 10, alignItems: 'center' }}>
+    <button type="button" className="plain" style={{ flex: 1, textAlign: 'start', background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit' }}
+      onClick={app ? choose : () => toggle(true)}>
+      <div>{t('Using another gym app')}</div>
+      {app && <div className="small muted">{app.name} · {t('Change')}</div>}
+    </button>
+    <Switch checked={!!app} disabled={busy} onChange={toggle} aria-label={t('Using another gym app')} />
+  </div>
 }
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.

@@ -98,8 +98,8 @@ export default function SyncBanner() {
     connect: connectServer,
     // Signed in, or with a session the server ended: the passkey right here. A guest goes to
     // Settings, where signing in sits next to creating a profile.
-    // FitSmarter has no server: signing in is the Google / email account of Compete
-    signin: () => (STANDALONE ? nav('/compete') : user || status === 'auth' ? signInAgain() : nav('/settings/account')),
+    // FitSmarter has no server: signing in is the Google account of the cloud backup
+    signin: () => (STANDALONE ? nav('/cloud') : user || status === 'auth' ? signInAgain() : nav('/settings/account')),
   }[view.action]
   const label = actionLabel(view)
   const inner = <>

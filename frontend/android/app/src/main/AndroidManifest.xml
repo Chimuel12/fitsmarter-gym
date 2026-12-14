@@ -418,6 +418,15 @@
          alerts (no Google Play Services). Background location ("Allow all the time") is asked for
          separately, after an explanation in the app, because the alert has to fire with openGym
          closed. The places never leave the phone. -->
+    <!-- Compete live (2.16.4, LivePeerPlugin): finds the phone held against this one over
+         Bluetooth LE. Android 12+: "Nearby devices", never used for location; before that the
+         old Bluetooth permissions (and location, declared below for the gym reminder). -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
@@ -438,6 +447,17 @@
     <!-- Whether the Health Connect app is there, on Android 13 and lower. -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Home's "Log workout on …" (2.16.4, HealthConnectPlugin.openApp): lib/gym-apps.js -->
+        <package android:name="com.planetfitness" />
+        <package android:name="com.nike.ntc" />
+        <package android:name="gymworkout.gym.gymlog.gymtrainer" />
+        <package android:name="com.lealApps.pedro.gymWorkoutPlan" />
+        <package android:name="com.hevy" />
+        <package android:name="je.fit" />
+        <package android:name="com.lyfta" />
+        <package android:name="digifit.virtuagym.client.android" />
+        <package android:name="com.basicfit.trainingApp" />
+        <package android:name="com.technogym.tgapp" />
         <!-- "Film this set" (components/SetVideo.jsx): a file input with capture="environment"
              opens the camera app straight into video. Capacitor's file chooser asks the package
              manager for one first, and since Android 11 that answer is empty without this, so

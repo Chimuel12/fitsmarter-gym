@@ -325,6 +325,25 @@ export async function enableRead(kind, getState, { apply = null } = {}) {
   return { ok: true, reason: null, health: cached }
 }
 
+/** Opens a gym app (lib/gym-apps.js): the app on Android (its Play page when missing), its App
+ * Store page on iPhone, where an installed app shows Open. */
+export async function openGymApp(app) {
+  if (!app) return false
+  const p = await plugin().catch(() => null)
+  if (p?.platform === 'android') { await p.HC.openApp({ package: app.android }); return true }
+  const url = p?.platform === 'ios' ? `https://apps.apple.com/app/id${app.ios}` : `https://play.google.com/store/apps/details?id=${app.android}`
+  try { window.open(url, '_blank', 'noopener') } catch { return false }
+  return true
+}
+
+/** "Sync gym": reads the gym sessions right now. → how many sessions came in. */
+export async function syncGymNow(getState) {
+  const before = Object.keys(getState()?.activities || {}).length
+  lastSportRead = 0   // a tap reads now, even right after the last read
+  await readHealth(getState, { force: true })
+  return Math.max(0, Object.keys(getState()?.activities || {}).length - before)
+}
+
 /** Turns a read off. What it already brought in stays in the log, as the user's data. */
 export async function disableRead(kind) {
   if (readRunning) await readRunning.catch(() => {})

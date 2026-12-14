@@ -1,0 +1,66 @@
+// FitSmarter Compete live (2.16.4): the phone's Bluetooth plugin and the room on the push server.
+// The rules (tokens, keys, numbers) are lib/compete-live.js; the screen is fitsmarter/CompeteLive.jsx.
+// Part of this AGPL fork.
+import { MOBILE } from './mobile.js'
+import { seal, unseal, readSummary, cleanName } from './compete-live.js'
+
+export const LIVE_URL = String(import.meta.env.VITE_LIVE_URL || import.meta.env.VITE_PUSH_URL || 'https://fitsmarter-push.fitsmarter-push.workers.dev').replace(/\/+$/, '')
+
+// The native plugin, registered once and carried inside an object (a bare Capacitor proxy
+// answers `then`, see lib/rest-alert.js). null in a browser.
+let peerP = null
+export const livePeer = () => peerP || (peerP = (async () => {
+  if (!MOBILE) return null
+  const { registerPlugin, Capacitor } = await import('@capacitor/core')
+  if (!Capacitor.isNativePlatform?.()) return null
+  return { P: registerPlugin('LivePeer') }
+})().catch(() => null))
+
+/** Whether this phone can find another over Bluetooth now: { ok, why } with why 'web' | 'off' | 'none'. */
+export async function bluetoothStatus() {
+  const lp = await livePeer()
+  if (!lp) return { ok: false, why: 'web' }
+  try {
+    const s = await lp.P.status()
+    if (!s.ble) return { ok: false, why: 'none' }
+    if (!s.on) return { ok: false, why: 'off' }
+    return { ok: true, why: '' }
+  } catch { return { ok: false, why: 'none' } }
+}
+
+/** Broadcasts `uuid` and calls onPeer({ uuid, rssi }) for every Compete live phone heard. Returns stop(). */
+export async function listen(uuid, onPeer) {
+  const lp = await livePeer()
+  if (!lp) throw Object.assign(new Error('web'), { code: 'web' })
+  const handle = await lp.P.addListener('peer', onPeer)
+  try { await lp.P.start({ uuid }) } catch (e) { handle?.remove?.(); throw Object.assign(new Error(e?.code || e?.message || 'failed'), { code: e?.code || e?.message }) }
+  let stopped = false
+  return () => { if (stopped) return; stopped = true; handle?.remove?.(); lp.P.stop().catch(() => {}) }
+}
+
+/** A random side name for this phone in a room. */
+export const newSide = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('')
+
+async function call(method, path, body, fetchImpl = fetch) {
+  const res = await fetchImpl(`${LIVE_URL}/api/live/${path}`, { method, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) })
+  let data = {}
+  try { data = await res.json() } catch { /* not JSON */ }
+  if (!res.ok) throw Object.assign(new Error(data.error || 'HTTP ' + res.status), { status: res.status })
+  return data
+}
+
+/** Leaves this phone's sealed name (hello) or numbers (stats) in the room. */
+export async function post(sess, side, kind, obj, fetchImpl) {
+  return call('PUT', `${sess.room}/${side}`, { [kind]: await seal(sess.key, obj) }, fetchImpl)
+}
+
+/** The other phone in the room, opened: { side, name, stats } with stats null until they said yes. */
+export async function other(sess, mySide, fetchImpl) {
+  const { sides = {} } = await call('GET', sess.room, null, fetchImpl)
+  const side = Object.keys(sides).find(s => s !== mySide)
+  if (!side || !sides[side].hello) return null
+  const hello = await unseal(sess.key, sides[side].hello).catch(() => null)
+  if (!hello) return null
+  const stats = sides[side].stats ? readSummary(await unseal(sess.key, sides[side].stats).catch(() => null)) : null
+  return { side, name: cleanName(hello.name), stats }
+}

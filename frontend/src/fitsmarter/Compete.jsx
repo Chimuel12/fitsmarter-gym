@@ -74,14 +74,14 @@ function Consent({ onYes, onNo }) {
   </div>
 }
 
-function download(obj, name) {
+export function download(obj, name) {
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })
   if (MOBILE) return shareExportBlob(blob, name).catch(() => {})
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   toast(t('File saved'))
 }
 
-function deleteSheet(user, groups) {
+export function deleteSheet(user, groups) {
   const email = (user.providerData || []).some(p => p.providerId === 'password')
   useUI.getState().openSheet(close => {
     let pass = ''

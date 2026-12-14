@@ -4,7 +4,8 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 
 [vars]
-ALLOWED_ORIGINS = "https://chimuel12.github.io,http://localhost:5199"
+# the web app, the dev servers, and the phone apps (Android https://localhost, iPhone capacitor://localhost)
+ALLOWED_ORIGINS = "https://chimuel12.github.io,http://localhost:5199,http://localhost:5198,https://localhost,capacitor://localhost"
 VAPID_SUBJECT = "https://github.com/Chimuel12/fitsmarter-gym"
 # The public half of the VAPID key pair; the private half is the secret VAPID_PRIVATE.
 VAPID_PUBLIC = "BCLurFGT3Nok7SUXkpsQR1yUfUvMhta2j1AZ88WMWksxZRskbew96oP-pr7oAVdqlj36khQEOyV7vel8NNvsmbQ"
@@ -17,3 +18,12 @@ class_name = "Hub"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
+
+# Compete live: one room per pair of phones, deleted after six minutes (src/room.js)
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Room"]

@@ -603,6 +603,40 @@ public class HealthConnectPlugin extends Plugin {
         }
     }
 
+    /**
+     * Opens another app (2.16.4, Home's "Log workout on Technogym"): its launcher screen when it is
+     * installed, else its Play Store page. Only packages listed in AndroidManifest.xml <queries>
+     * can be found. Resolves { opened: 'app' | 'store' }.
+     */
+    @PluginMethod
+    public void openApp(PluginCall call) {
+        String pkg = call.getString("package", "");
+        if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) {
+            call.reject("package is needed", "failed");
+            return;
+        }
+        try {
+            Intent launch = getContext().getPackageManager().getLaunchIntentForPackage(pkg);
+            JSObject out = new JSObject();
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(launch);
+                out.put("opened", "app");
+            } else {
+                Intent store = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    getContext().startActivity(store);
+                } catch (Exception noStore) {
+                    getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                }
+                out.put("opened", "store");
+            }
+            call.resolve(out);
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()), "failed");
+        }
+    }
+
     private static JSObject span(Instant s, Instant e, int awake) {
         JSObject o = new JSObject();
         o.put("s", s.toEpochMilli());

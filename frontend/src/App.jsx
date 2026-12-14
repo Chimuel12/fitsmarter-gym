@@ -119,7 +119,7 @@ const Community = lazyView(() => import('./views/Community.jsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
 // FitSmarter: body hub with strength levels, and competing with friends
 const Hub = lazyView(() => import('./fitsmarter/Hub.jsx'))
-const Compete = lazyView(() => import('./fitsmarter/Compete.jsx'))
+const Compete = lazyView(() => import('./fitsmarter/CompeteLive.jsx'))
 // FitSmarter: the phone app offers its own updates (fitsmarter/AutoUpdate.jsx), only in the app.
 const AutoUpdate = lazy(() => import('./fitsmarter/AutoUpdate.jsx'))
 const Cloud = lazyView(() => import('./fitsmarter/Cloud.jsx'))

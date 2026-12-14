@@ -100,7 +100,7 @@ export default function TabBar({ onStart, onPick }) {
       </button>
       {/* FitSmarter: the body hub takes the Exercises tab; the library is one tap away from it */}
       <Tab active={on('body') || on('library') || on('stats')} icon="dumbbell" label={t('Body')} onClick={() => switchTab('/body')} tour="tab-library" />
-      <Tab active={on('compete')} icon="trophy" label={t('Compete')} onClick={() => switchTab('/compete')} />
+      <Tab active={on('compete')} icon="trophy" label={t('Compete live')} onClick={() => switchTab('/compete')} />
     </nav>
   )
 }
