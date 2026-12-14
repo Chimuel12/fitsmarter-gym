@@ -215,7 +215,7 @@ export default function IntegrationsPage({ android = false, ios = false }) {
   </>
 }
 
-const healthOn = h => !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport))
+const healthOn = h => !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport || h.readGym))
 
 function disconnectHealth(card, toast) {
   const where = card.name

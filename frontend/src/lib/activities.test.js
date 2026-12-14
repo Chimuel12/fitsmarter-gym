@@ -146,3 +146,41 @@ describe('activities: imports', () => {
   })
 })
 
+
+// FitSmarter: "Gym sessions from other apps" (Technogym, Mywellness) brings strength and gym
+// records in as Gym activities; without it they stay out, as before.
+describe('gym sessions from other apps', async () => {
+  const { mergeHealthActivities, activitiesOf, SPORTS, SPORT_LOAD } = await import('./activities.js')
+  const now = Date.parse('2026-12-14T20:00:00Z')
+  const at = Date.parse('2026-12-14T08:00:00Z')
+  const recs = [
+    { id: 'tg1', sport: 'strength', start: at, end: at + 50 * 60e3, title: 'Technogym', origin: 'com.technogym.mywellness' },
+    { id: 'tg2', sport: 'gym', start: at + 3 * 3600e3, end: at + 3 * 3600e3 + 30 * 60e3, origin: 'com.technogym.mywellness' },
+    { id: 'r1', sport: 'run', start: at - 86400e3, end: at - 86400e3 + 40 * 60e3 },
+    { id: 'w1', sport: 'walk', start: at - 2 * 86400e3, end: at - 2 * 86400e3 + 40 * 60e3 },
+  ]
+  it('has a Gym sport with a recovery load', () => {
+    expect(SPORTS).toContain('gym')
+    expect(SPORT_LOAD.gym.sets).toBeGreaterThan(0)
+  })
+  it('leaves strength and gym out by default', () => {
+    const S = { workouts: [] }
+    mergeHealthActivities(S, recs, { src: 'hc', now })
+    expect(activitiesOf(S).map(a => a.sport)).toEqual(['run'])
+  })
+  it('brings them in as Gym with the switch on, walks still out', () => {
+    const S = { workouts: [] }
+    mergeHealthActivities(S, recs, { src: 'hc', now, gym: true })
+    expect(activitiesOf(S).map(a => a.sport).sort()).toEqual(['gym', 'gym', 'run'])
+  })
+  it('gym only: no runs when the sport switch is off', () => {
+    const S = { workouts: [] }
+    mergeHealthActivities(S, recs, { src: 'hc', now, sports: false, gym: true })
+    expect(activitiesOf(S).map(a => a.sport)).toEqual(['gym', 'gym'])
+  })
+  it('skips a session over a workout logged here', () => {
+    const S = { workouts: [{ id: 'x', d: '2026-12-14', start: at + 10 * 60e3, end: at + 40 * 60e3, entries: [] }] }
+    mergeHealthActivities(S, recs, { src: 'hc', now, sports: false, gym: true })
+    expect(activitiesOf(S)).toHaveLength(1)
+  })
+})

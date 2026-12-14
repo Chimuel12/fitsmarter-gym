@@ -4326,6 +4326,12 @@ export const PT_BR_OVERRIDES = {
   "iOS ends it after 8 hours, and a swipe removes it. It comes back with your next set.": "O iOS encerra depois de 8 horas, e um deslize remove. Volta com sua próxima série.",
   "Android Settings, Apps, openGym, Notifications.": "Configurações do Android, Apps, openGym, Notificações.",
   "Follows the main page. Switch this on to pick the details and buttons for this type yourself.": "Segue a página principal. Ative isto para escolher você mesmo os detalhes e os botões deste tipo.",
+  // --- FitSmarter: gym sessions from other apps (Technogym) ---
+  "Gym sessions from other apps": "Sessões de academia de outros apps",
+  "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness e outros apps de academia: as sessões aparecem no Início, no Histórico e no seu calendário. Sem séries.",
+  "Linked. In the Technogym app, turn on Apple Health too.": "Conectado. No app Technogym, ative também o Apple Saúde.",
+  "Linked. In the Technogym app, turn on Health Connect too.": "Conectado. No app Technogym, ative também o Health Connect.",
+  "Technogym and other apps": "Technogym e outros apps",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

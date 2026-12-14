@@ -1,7 +1,7 @@
 import TrainerNotice from '../components/TrainerNotice.jsx'
 import { STANDALONE } from '../lib/demo.js'
 import ReminderCard from '../fitsmarter/ReminderCard.jsx'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW, setsDoneActive } from '../lib/history.js'
@@ -14,6 +14,8 @@ import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, 
 import { activitiesOf } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
 import { MOBILE } from '../lib/mobile.js'
+import { loadHealth, onHealthChange, enableRead } from '../lib/health-sync.js'
+import { useUI } from '../store/useUI.js'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { deriveSessionName } from '../lib/session-merge.js'
@@ -60,9 +62,32 @@ function WorkoutsCard({ S, nav }) {
     {rows.length > 0 && <div className="list" style={{ marginTop: 10 }}>{rows.map(r => r.w
       ? <WorkoutRow key={r.w.id} w={r.w} onClick={() => workoutDetailSheet(r.w)} />
       : <ActivityRow key={'act-' + r.act.id} a={r.act} />)}</div>}
-    {MOBILE && <Button size="sm" variant="ghost" icon="link" trailingIcon="chevronRight" style={{ marginTop: 6 }}
-      onClick={() => nav('/settings/' + (ios ? 'apple-health' : 'health-connect'))}>{t('Technogym and other apps')}</Button>}
+    {MOBILE && <GymAppsLink nav={nav} ios={ios} />}
   </div>
+}
+
+/* One tap links Technogym, Mywellness and other gym apps: their sessions reach this phone's
+ * Health Connect (Apple Health on iPhone), and "Gym sessions from other apps" reads them back. */
+function GymAppsLink({ nav, ios }) {
+  const [h, setH] = useState(null), [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let gone = false
+    loadHealth().then(x => { if (!gone) setH(x) }).catch(() => {})
+    const off = onHealthChange(x => { if (!gone) setH(x) })
+    return () => { gone = true; off() }
+  }, [])
+  const page = () => nav('/settings/' + (ios ? 'apple-health' : 'health-connect'))
+  const link = async () => {
+    if (h?.readGym) return page()
+    setBusy(true)
+    try {
+      const r = await enableRead('gym', () => useStore.getState().S)
+      if (!r.ok) return page()
+      useUI.getState().toast?.(ios ? t('Linked. In the Technogym app, turn on Apple Health too.') : t('Linked. In the Technogym app, turn on Health Connect too.'), { ms: 8000 })
+    } catch { page() } finally { setBusy(false) }
+  }
+  return <Button size="sm" variant="ghost" icon={h?.readGym ? 'checkCircle' : 'link'} trailingIcon="chevronRight" disabled={busy}
+    style={{ marginTop: 6 }} onClick={link}>{t('Technogym and other apps')}</Button>
 }
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.

@@ -25,15 +25,15 @@
 import { NOTE_MAX } from './history.js'
 import { hashId } from './weigh-ins.js'
 
-export const SPORTS = ['run', 'ride', 'swim', 'hike', 'row', 'ski', 'football', 'racket', 'ball', 'climb', 'fight', 'yoga', 'dance', 'other']
+export const SPORTS = ['run', 'ride', 'swim', 'hike', 'row', 'ski', 'football', 'racket', 'ball', 'climb', 'fight', 'yoga', 'dance', 'gym', 'other']
 export const SPORT_LABEL = {
   run: 'Run', ride: 'Ride', swim: 'Swim', hike: 'Hike', row: 'Rowing', ski: 'Skiing', football: 'Football',
   racket: 'Racket sports', ball: 'Ball games', climb: 'Climbing', fight: 'Boxing & martial arts', yoga: 'Yoga & pilates',
-  dance: 'Dance', other: 'Other sport',
+  dance: 'Dance', gym: 'Gym', other: 'Other sport',
 }
 export const SPORT_ICON = {
   run: 'figureRun', ride: 'bike', swim: 'swim', hike: 'tree', row: 'arm', ski: 'snowflake', football: 'target',
-  racket: 'bolt', ball: 'trophy', climb: 'pullup', fight: 'boxing', yoga: 'stretch', dance: 'sparkles', other: 'flag',
+  racket: 'bolt', ball: 'trophy', climb: 'pullup', fight: 'boxing', yoga: 'stretch', dance: 'sparkles', gym: 'dumbbell', other: 'flag',
 }
 // The durations the sheet offers in one tap, in minutes.
 export const SPORT_PRESETS = [30, 60, 90]
@@ -60,6 +60,8 @@ export const SPORT_LOAD = {
   fight: { sets: 2.5, muscles: { 'front-delts': 0.5, 'side-delts': 0.3, triceps: 0.3, obliques: 0.4, abs: 0.3, calves: 0.3 } },
   yoga: { sets: 0.5, muscles: { abs: 0.3, 'hip-flexors': 0.3, hamstring: 0.2 } },
   dance: { sets: 1.5, muscles: { calves: 0.5, quadriceps: 0.4, gluteal: 0.3 } },
+  // FitSmarter: a session another gym app saved (Technogym, Mywellness): no sets, so a light whole-body guess.
+  gym: { sets: 2, muscles: { quadriceps: 0.4, gluteal: 0.4, chest: 0.3, lats: 0.3, 'front-delts': 0.2, hamstring: 0.2 } },
   other: { sets: 1, muscles: { quadriceps: 0.3, calves: 0.3 } },
 }
 
@@ -172,6 +174,9 @@ export function activityStimuli(S, now = Date.now(), windowMs = 30 * 86400e3) {
 // elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where openGym
 // logs them itself; 'walk' would bring every stroll a watch noticed.
 export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk'])
+// FitSmarter: with "Gym sessions from other apps" on, these two come in after all, as a Gym
+// activity: the way a session on Technogym or Mywellness equipment reaches this app.
+export const GYM_KINDS = new Set(['strength', 'gym'])
 
 // openGym's own records in the hub, and the watch app's: never read back as activities.
 const OWN_ORIGIN = /^(ch\.duartesantos\.opengym|ch\.opengym\.app)(\.|$)/
@@ -198,10 +203,11 @@ const isoLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${Stri
  * as an activity, or null when it is not one: openGym's own, strength or gym cardio, a walk, under
  * five minutes, in the future, or over a workout logged here.
  */
-export function activityFromHealth(rec, S, src, now = Date.now()) {
+export function activityFromHealth(rec, S, src, now = Date.now(), { sports = true, gym = false } = {}) {
   if (!rec || isOwnRecord(rec)) return null
-  const sport = String(rec.sport || '')
-  if (NOT_ACTIVITY.has(sport)) return null
+  let sport = String(rec.sport || '')
+  if (GYM_KINDS.has(sport)) { if (!gym) return null; sport = 'gym' }
+  else if (NOT_ACTIVITY.has(sport) || !sports) return null
   const start = Number(rec.start), end = Number(rec.end)
   if (!(start > 0) || !(end > start) || end > now + 60e3) return null
   const min = Math.round((end - start) / 60e3)
@@ -214,11 +220,11 @@ export function activityFromHealth(rec, S, src, now = Date.now()) {
  * Health-store workouts into S.activities (mutates S): new ones added, nothing removed, a removed one
  * (a stamped empty entry) never brought back, one already here left as it is. Returns the ids added.
  */
-export function mergeHealthActivities(S, records, { src, now = Date.now() } = {}) {
+export function mergeHealthActivities(S, records, { src, now = Date.now(), sports = true, gym = false } = {}) {
   const map = isMap(S.activities) ? S.activities : {}
   const added = []
   for (const rec of Array.isArray(records) ? records : []) {
-    const a = activityFromHealth(rec, S, src, now)
+    const a = activityFromHealth(rec, S, src, now, { sports, gym })
     if (!a) continue
     const id = healthActivityId(rec, src)
     if (Object.hasOwn(map, id)) continue
