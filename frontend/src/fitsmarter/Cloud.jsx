@@ -8,7 +8,6 @@ import { MOBILE } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.js'
 import { IOS_APP } from './Compete.jsx'
 import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS, applyPasted, aiBriefNow } from './cloud.js'
-import { AI_FILE, INBOX_FILE } from './ai-link.js'
 import { AI_URL, turnOn, turnOff, pairCode } from './ai-connector.js'
 import './fitsmarter.css'
 
@@ -94,7 +93,7 @@ function ConnectorCard() {
   </div>
 }
 
-function AiCard({ s }) {
+function AiCard({ s }) {   // copy the data, paste the AI's answer, apply: no more than that
   const [text, setText] = useState(''), [res, setRes] = useState(null)
   const copy = async () => toast(await copyText(aiBriefNow()) ? t('Copied. Paste it in your AI chat.') : t('Could not copy.'))
   const apply = () => {
@@ -103,11 +102,7 @@ function AiCard({ s }) {
     setRes(r.results); if (r.results.some(x => x.ok)) setText('')
   }
   return <div className="card fs-drive">
-    <h3 style={{ margin: 0 }}>{t('Or copy and paste')}</h3>
-    <p className="fs-muted">{t('ChatGPT, Claude, Gemini, Copilot or any other AI can read your training, answer questions about it and make changes: log a workout, build a routine, add a weigh-in.')}</p>
-    {s.on && <p className="fs-small fs-muted">{t('With your cloud connected, an AI that can open your {0} reads "{1}" in the FitSmarter folder and writes its changes in "{2}". The app applies them on its next sync.', s.label, AI_FILE, INBOX_FILE)}</p>}
     <button className="btn fs-full" onClick={copy}>{t('Copy my data for an AI')}</button>
-    <p className="fs-small fs-muted">{t('Paste it in any AI chat, ask what you want, and ask for the changes as FitSmarter JSON. Paste the answer here:')}</p>
     <textarea className="input" rows={4} value={text} onChange={e => setText(e.target.value)} placeholder='{"requests": [...]}' style={{ width: '100%', fontFamily: 'monospace', fontSize: 12 }} />
     <button className="btn fs-full fs-primary" disabled={!text.trim()} onClick={apply}>{t('Apply changes')}</button>
     <Results list={res || s.aiResults} />
