@@ -4693,6 +4693,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness 등 헬스장 앱: 그 운동이 홈, 기록, 캘린더에 표시됩니다. 세트 정보는 없습니다.",
   "Linked. In the Technogym app, turn on Apple Health too.": "연결됨. Technogym 앱에서도 Apple 건강을 켜세요.",
   "Linked. In the Technogym app, turn on Health Connect too.": "연결됨. Technogym 앱에서도 Health Connect를 켜세요.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "평균 심박수",
+  "Highest heart rate": "최고 심박수",
+  "Average power": "평균 파워",
+  "What the app counted": "앱이 측정한 값",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kcal",
   "Accent": "강조색",
   "Logo": "로고",
   "Portrait 4:5": "세로 4:5",

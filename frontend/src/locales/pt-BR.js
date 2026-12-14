@@ -4332,6 +4332,7 @@ export const PT_BR_OVERRIDES = {
   "Linked. In the Technogym app, turn on Apple Health too.": "Conectado. No app Technogym, ative também o Apple Saúde.",
   "Linked. In the Technogym app, turn on Health Connect too.": "Conectado. No app Technogym, ative também o Health Connect.",
   "Technogym and other apps": "Technogym e outros apps",
+  "What the app counted": "O que o app contou",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

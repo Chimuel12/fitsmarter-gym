@@ -4659,6 +4659,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym، Mywellness و دیگر برنامه‌های باشگاه: جلسه‌هایشان در خانه، تاریخچه و تقویم شما دیده می‌شود. بدون ست.",
   "Linked. In the Technogym app, turn on Apple Health too.": "وصل شد. در برنامهٔ Technogym، Apple Health را هم روشن کنید.",
   "Linked. In the Technogym app, turn on Health Connect too.": "وصل شد. در برنامهٔ Technogym، Health Connect را هم روشن کنید.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "میانگین ضربان قلب",
+  "Highest heart rate": "بیشترین ضربان قلب",
+  "Average power": "میانگین توان",
+  "What the app counted": "آنچه برنامه شمرد",
+  "{0} W": "{0} وات",
+  "{0} kcal": "{0} کیلوکالری",
   "Accent": "رنگ تأکیدی",
   "Logo": "لوگو",
   "Portrait 4:5": "عمودی ۴:۵",

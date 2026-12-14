@@ -125,3 +125,27 @@ describe('renewing the Drive key in a browser', () => {
     expect(friendly({ code: 'auth/popup-closed-by-user' }).code).toBe('cancelled')
   })
 })
+
+describe('a change that lands while Drive is read', () => {
+  it('keeps a routine an AI added during the sync (it is not overwritten by the older copy)', async () => {
+    const files = fakeDrive()
+    files.F9 = { id: 'F9', name: 'FitSmarter data.json', parents: ['P'], app: 'data',
+      body: JSON.stringify({ ...useStore.getState().S, _ts: 1, workouts: [{ id: 'phone', date: '2026-11-11', entries: [] }] }) }
+    useStore.getState().replaceState({ ...useStore.getState().S, routines: [], workouts: [] })
+    const drive = globalThis.fetch
+    let first = true
+    globalThis.fetch = vi.fn(async (url, o) => {
+      // the first Drive read: the AI connector's change arrives while it is on the way
+      if (first && new URL(url).searchParams.get('alt') === 'media') {
+        first = false
+        useStore.getState().update(S => { S.routines = [...(S.routines || []), { id: 'from-ai', name: 'Gemini push day', days: [] }] })
+      }
+      return drive(url, o)
+    })
+    await syncNow()
+    const S = useStore.getState().S
+    expect(S.routines.map(r => r.id)).toContain('from-ai')
+    expect(S.workouts.map(w => w.id)).toContain('phone')
+    expect(JSON.parse(files.F9.body).routines.map(r => r.id)).toContain('from-ai')
+  })
+})

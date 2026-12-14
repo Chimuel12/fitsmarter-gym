@@ -174,7 +174,9 @@
 
 /* Body: one figure on a turntable (drag to turn) */
 .fs-turnwrap{position:relative;z-index:1}
-.fs-turn{width:min(64%,300px);margin:0 auto;perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+/* As wide as fits, but never taller than the screen leaves below the levels and above the tab bar
+   (a foldable's inner screen, a phone on its side): the whole body shows, down to the feet. */
+.fs-turn{width:max(150px,min(64%,300px,calc((100dvh - 396px - var(--sab,0px)) / var(--fs-ratio,1.8))));margin:0 auto;perspective:1100px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .fs-turn.held{cursor:grabbing}
 .fs-spin{position:relative;transform-style:preserve-3d;will-change:transform}
 .fs-turn:not(.held) .fs-spin{animation:none}

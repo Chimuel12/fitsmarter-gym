@@ -4659,6 +4659,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness a další fitness aplikace: jejich tréninky uvidíte na Domů, v Historii a v kalendáři. Bez sérií.",
   "Linked. In the Technogym app, turn on Apple Health too.": "Propojeno. V aplikaci Technogym zapněte i Apple Health.",
   "Linked. In the Technogym app, turn on Health Connect too.": "Propojeno. V aplikaci Technogym zapněte i Health Connect.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "Průměrná tepová frekvence",
+  "Highest heart rate": "Nejvyšší tepová frekvence",
+  "Average power": "Průměrný výkon",
+  "What the app counted": "Co aplikace naměřila",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kcal",
   "Accent": "Akcent",
   "Logo": "Logo",
   "Portrait 4:5": "Na výšku 4:5",

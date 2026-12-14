@@ -4659,6 +4659,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness và các ứng dụng gym khác: buổi tập hiện ở Trang chủ, Lịch sử và lịch của bạn. Không có hiệp.",
   "Linked. In the Technogym app, turn on Apple Health too.": "Đã liên kết. Trong ứng dụng Technogym, hãy bật cả Apple Health.",
   "Linked. In the Technogym app, turn on Health Connect too.": "Đã liên kết. Trong ứng dụng Technogym, hãy bật cả Health Connect.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "Nhịp tim trung bình",
+  "Highest heart rate": "Nhịp tim cao nhất",
+  "Average power": "Công suất trung bình",
+  "What the app counted": "Ứng dụng đã đếm được",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kcal",
   "Accent": "Màu nhấn",
   "Logo": "Logo",
   "Portrait 4:5": "Dọc 4:5",

@@ -80,6 +80,7 @@ export function readActivity(entry) {
   const title = typeof entry.title === 'string' ? entry.title.trim().slice(0, TITLE_MAX) : ''
   const note = typeof entry.note === 'string' ? entry.note.trim().slice(0, NOTE_MAX) : ''
   return {
+    ...readTotals(entry),
     d: entry.d, sport, min: Math.min(ACTIVITY_MIN_MAX, min),
     ...(km > 0 && km < 1000 ? { km: roundKm(km) } : {}),
     ...(at > 0 ? { at } : {}),
@@ -87,6 +88,19 @@ export function readActivity(entry) {
     ...(note ? { note } : {}),
     src: SOURCES.includes(entry.src) ? entry.src : 'manual',
   }
+}
+
+// What the app that saved a session counted for it (2.16.4, Health Connect / Apple Health): energy
+// in kcal, steps, the average power in watts and the average and highest heart rate. Whole numbers
+// in a believable range; anything else is left out.
+const TOTALS = { kcal: [1, 20000], steps: [1, 200000], watts: [1, 3000], hr: [25, 250], hrMax: [25, 250] }
+function readTotals(entry) {
+  const out = {}
+  for (const [k, [lo, hi]] of Object.entries(TOTALS)) {
+    const n = Math.round(Number(entry[k]))
+    if (Number.isFinite(n) && n >= lo && n <= hi) out[k] = n
+  }
+  return out
 }
 
 /** Every activity, newest day first, as { id, d, sport, min, … }. */
@@ -213,7 +227,8 @@ export function activityFromHealth(rec, S, src, now = Date.now(), { sports = tru
   const min = Math.round((end - start) / 60e3)
   if (min < 5) return null
   if (overlapsWorkout(S, start, end)) return null
-  return readActivity({ d: isoLocal(start), sport: SPORTS.includes(sport) ? sport : 'other', min, at: start, km: Number(rec.km) || 0, title: typeof rec.title === 'string' ? rec.title : '', src })
+  return readActivity({ d: isoLocal(start), sport: SPORTS.includes(sport) ? sport : 'other', min, at: start, km: Number(rec.km) || 0, title: typeof rec.title === 'string' ? rec.title : '', src,
+    kcal: rec.kcal, steps: rec.steps, watts: rec.watts, hr: rec.hr, hrMax: rec.hrMax })
 }
 
 /**

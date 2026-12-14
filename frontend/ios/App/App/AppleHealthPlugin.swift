@@ -314,6 +314,8 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                     "origin": w.sourceRevision.source.bundleIdentifier,
                 ]
                 if let km = w.totalDistance?.doubleValue(for: .meterUnit(with: .kilo)), km > 0 { r["km"] = km }
+                // the session's energy as the app that saved it counted it (2.16.4)
+                if let kcal = w.totalEnergyBurned?.doubleValue(for: .kilocalorie()), kcal > 0 { r["kcal"] = Int(kcal.rounded()) }
                 if let sync = w.metadata?[HKMetadataKeySyncIdentifier] as? String { r["clientId"] = sync }
                 return r
             }

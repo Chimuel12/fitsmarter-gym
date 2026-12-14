@@ -4693,6 +4693,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness ve diğer spor salonu uygulamaları: seansları Ana Sayfa'da, Geçmiş'te ve takviminde görünür. Set olmadan.",
   "Linked. In the Technogym app, turn on Apple Health too.": "Bağlandı. Technogym uygulamasında Apple Sağlık'ı da aç.",
   "Linked. In the Technogym app, turn on Health Connect too.": "Bağlandı. Technogym uygulamasında Health Connect'i de aç.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "Ortalama nabız",
+  "Highest heart rate": "En yüksek nabız",
+  "Average power": "Ortalama güç",
+  "What the app counted": "Uygulamanın saydıkları",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kcal",
   "Accent": "Vurgu",
   "Logo": "Logo",
   "Portrait 4:5": "Dikey 4:5",

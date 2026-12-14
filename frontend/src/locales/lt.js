@@ -4689,6 +4689,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness ir kitos sporto salės programėlės: jų treniruotės matomos pradžioje, istorijoje ir jūsų kalendoriuje. Be serijų.",
   "Linked. In the Technogym app, turn on Apple Health too.": "Susieta. Technogym programėlėje įjunkite ir Apple Health.",
   "Linked. In the Technogym app, turn on Health Connect too.": "Susieta. Technogym programėlėje įjunkite ir Health Connect.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "Vidutinis pulsas",
+  "Highest heart rate": "Didžiausias pulsas",
+  "Average power": "Vidutinė galia",
+  "What the app counted": "Ką suskaičiavo programėlė",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kcal",
   "Accent": "Akcentas",
   "Logo": "Logotipas",
   "Portrait 4:5": "Vertikali 4:5",

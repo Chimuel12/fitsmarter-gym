@@ -214,3 +214,10 @@
 .fs-bgdot.is-light{background:#fff}
 .fs-bgdot.is-dark{background:radial-gradient(90% 60% at 50% 110%,#2f6fe0,transparent 70%),#06102A}
 .fs-bgdot.is-clear{background:repeating-conic-gradient(#5a5f6b 0 25%,#3b3f48 0 50%) 0 0/14px 14px}
+
+/* Foldables and tablets: an open foldable (about 700 to 900 px wide) uses its width instead of a
+   phone-wide strip in the middle. The body on Body is sized by the height (fitsmarter.css .fs-turn). */
+@media (min-width:700px){:root[data-fs] #app{max-width:720px}}
+/* a sheet as wide as the page, centred (from 1000 px index.css centres it at 640) */
+@media (min-width:700px) and (max-width:999px){:root[data-fs] .sheet{max-width:720px;margin-inline:auto;border-radius:var(--r-xl) var(--r-xl) 0 0}}
+@media (min-width:1000px){:root[data-fs] #app{max-width:800px}}

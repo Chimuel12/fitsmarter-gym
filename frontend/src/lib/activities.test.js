@@ -184,3 +184,25 @@ describe('gym sessions from other apps', async () => {
     expect(activitiesOf(S)).toHaveLength(1)
   })
 })
+
+describe('what the app that saved a session counted', () => {
+  const now = Date.parse('2026-12-14T20:00:00Z')
+  const at = Date.parse('2026-12-14T08:00:00Z')
+  const rec = { id: 'tg9', sport: 'strength', start: at, end: at + 45 * 60e3, origin: 'com.technogym.mywellness',
+    kcal: 312.4, km: 2.345, steps: 1820, watts: 148.6, hr: 121, hrMax: 164 }
+  it('keeps calories, distance, steps, power and heart rate', () => {
+    const S = { workouts: [] }
+    mergeHealthActivities(S, [rec], { src: 'hc', now, gym: true })
+    const [a] = activitiesOf(S)
+    expect(a).toMatchObject({ sport: 'gym', min: 45, kcal: 312, steps: 1820, watts: 149, hr: 121, hrMax: 164 })
+    expect(a.km).toBeCloseTo(2.35, 1)
+  })
+  it('leaves out totals that are missing or not believable', () => {
+    const a = readActivity({ d: '2026-12-14', sport: 'run', min: 30, kcal: 0, steps: -4, watts: 'x', hr: 400, hrMax: null })
+    expect(a).not.toHaveProperty('kcal')
+    expect(a).not.toHaveProperty('steps')
+    expect(a).not.toHaveProperty('watts')
+    expect(a).not.toHaveProperty('hr')
+    expect(a).not.toHaveProperty('hrMax')
+  })
+})

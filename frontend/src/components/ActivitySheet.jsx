@@ -25,6 +25,23 @@ const SOURCE_LINE = {
 const MI = 1.609344
 export const distText = (S, km) => (S?.unit === 'lb' ? t('{0} mi', fmtNum(Math.round(km / MI * 10) / 10)) : t('{0} km', fmtNum(Math.round(km * 10) / 10)))
 
+/** What the app that saved it counted (2.16.4): calories, distance, steps, power, heart rate. */
+function Totals({ a }) {
+  const S = useStore(s => s.S)
+  const rows = [
+    a.kcal ? [t('Calories'), t('{0} kcal', fmtNum(a.kcal))] : null,
+    a.km ? [t('Distance'), distText(S, a.km)] : null,
+    a.steps ? [t('Steps'), fmtNum(a.steps)] : null,
+    a.watts ? [t('Average power'), t('{0} W', fmtNum(a.watts))] : null,
+    a.hr ? [t('Average heart rate'), t('{0} bpm', a.hr)] : null,
+    a.hrMax ? [t('Highest heart rate'), t('{0} bpm', a.hrMax)] : null,
+  ].filter(Boolean)
+  if (!rows.length) return null
+  return <div className="act-totals" role="list" aria-label={t('What the app counted')}>
+    {rows.map(([k, v]) => <div key={k} role="listitem"><span className="muted small">{k}</span><b>{v}</b></div>)}
+  </div>
+}
+
 function ActivityLog({ id = null, day = null, close }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -53,6 +70,7 @@ function ActivityLog({ id = null, day = null, close }) {
       {had && SOURCE_LINE[had.src] ? t(SOURCE_LINE[had.src]) + '. ' : ''}
       {t('Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.')}
     </div>
+    {had && <Totals a={had} />}
     <div className="chips rec-kinds" role="radiogroup" aria-label={t('Sport')} style={{ margin: '0 0 12px', flexWrap: 'wrap' }}>
       {SPORTS.map(k => <button key={k} type="button" role="radio" aria-checked={sport === k}
         className={'chip nocap ichip' + (sport === k ? ' on' : '')} onClick={() => setSport(k)}>
@@ -86,7 +104,7 @@ export function ActivityRow({ a, showDate = true }) {
   return <div className="item act-row" data-activity={a.id} {...tappable(() => activitySheet({ id: a.id }))}>
     <span className="lrow-i act-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={SPORT_ICON[a.sport] || 'flag'} /></span>
     <div className="grow"><div className="tt">{activityName(a, t)}</div>
-      <div className="ss">{[showDate ? fmtDate(a.d, true) : null, t('{0} min', a.min), a.km ? distText(S, a.km) : null, a.note].filter(Boolean).join(' · ')}</div></div>
+      <div className="ss">{[showDate ? fmtDate(a.d, true) : null, t('{0} min', a.min), a.km ? distText(S, a.km) : null, a.kcal ? t('{0} kcal', fmtNum(a.kcal)) : null, a.hr ? t('{0} bpm', a.hr) : null, a.note].filter(Boolean).join(' · ')}</div></div>
     <Icon name="chevronRight" className="chev" />
   </div>
 }

@@ -4772,6 +4772,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness ও অন্যান্য জিম অ্যাপ: তাদের সেশন হোম, হিস্ট্রি আর আপনার ক্যালেন্ডারে দেখা যায়। সেট ছাড়া।",
   "Linked. In the Technogym app, turn on Apple Health too.": "যুক্ত হয়েছে। Technogym অ্যাপে Apple Health-ও চালু করুন।",
   "Linked. In the Technogym app, turn on Health Connect too.": "যুক্ত হয়েছে। Technogym অ্যাপে Health Connect-ও চালু করুন।",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "গড় হৃদস্পন্দন",
+  "Highest heart rate": "সর্বোচ্চ হৃদস্পন্দন",
+  "Average power": "গড় পাওয়ার",
+  "What the app counted": "অ্যাপটি যা গুনেছে",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kcal",
   "Accent": "অ্যাকসেন্ট",
   "Logo": "লোগো",
   "Portrait 4:5": "পোর্ট্রেট ৪:৫",

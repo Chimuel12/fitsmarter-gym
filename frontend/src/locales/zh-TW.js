@@ -4686,6 +4686,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym、Mywellness 和其他健身房 App：它們的訓練會顯示在首頁、紀錄和你的行事曆中。沒有組數。",
   "Linked. In the Technogym app, turn on Apple Health too.": "已連結。請在 Technogym App 中也開啟 Apple 健康。",
   "Linked. In the Technogym app, turn on Health Connect too.": "已連結。請在 Technogym App 中也開啟 Health Connect。",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "平均心率",
+  "Highest heart rate": "最高心率",
+  "Average power": "平均功率",
+  "What the app counted": "App 記錄的資料",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} 大卡",
   "Accent": "強調色",
   "Logo": "標誌",
   "Portrait 4:5": "直式 4:5",

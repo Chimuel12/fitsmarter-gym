@@ -4696,6 +4696,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness és más edzőtermi appok: az edzéseik megjelennek a Kezdőlapon, az Előzményekben és a naptáradban. Sorozatok nélkül.",
   "Linked. In the Technogym app, turn on Apple Health too.": "Összekapcsolva. A Technogym appban kapcsold be az Apple Health-et is.",
   "Linked. In the Technogym app, turn on Health Connect too.": "Összekapcsolva. A Technogym appban kapcsold be a Health Connectet is.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "Átlagos pulzus",
+  "Highest heart rate": "Legmagasabb pulzus",
+  "Average power": "Átlagos teljesítmény",
+  "What the app counted": "Amit az app mért",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kcal",
   "Accent": "Kiemelő",
   "Logo": "Logó",
   "Portrait 4:5": "Álló 4:5",

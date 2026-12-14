@@ -78,11 +78,13 @@ function GymAppsLink({ nav, ios }) {
   }, [])
   const page = () => nav('/settings/' + (ios ? 'apple-health' : 'health-connect'))
   const link = async () => {
-    if (h?.readGym) return page()
     setBusy(true)
     try {
+      // linked already: asks only for what is missing (a session's calories, distance, power and
+      // heart rate, 2.16.4), then opens the settings
+      const had = !!h?.readGym
       const r = await enableRead('gym', () => useStore.getState().S)
-      if (!r.ok) return page()
+      if (!r.ok || had) return page()
       useUI.getState().toast?.(ios ? t('Linked. In the Technogym app, turn on Apple Health too.') : t('Linked. In the Technogym app, turn on Health Connect too.'), { ms: 8000 })
     } catch { page() } finally { setBusy(false) }
   }

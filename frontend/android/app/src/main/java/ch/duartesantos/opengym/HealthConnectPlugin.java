@@ -22,7 +22,16 @@ import androidx.health.connect.client.records.SleepSessionRecord;
 import androidx.health.connect.client.records.RestingHeartRateRecord;
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord;
 import androidx.health.connect.client.records.StepsRecord;
+import androidx.health.connect.client.aggregate.AggregationResult;
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod;
+import androidx.health.connect.client.records.DistanceRecord;
+import androidx.health.connect.client.records.PowerRecord;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
+import androidx.health.connect.client.records.metadata.DataOrigin;
+import androidx.health.connect.client.request.AggregateRequest;
+import androidx.health.connect.client.units.Energy;
+import androidx.health.connect.client.units.Length;
+import androidx.health.connect.client.units.Power;
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest;
 import androidx.health.connect.client.records.metadata.Metadata;
 import androidx.health.connect.client.request.ReadRecordsRequest;
@@ -43,6 +52,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -83,7 +93,7 @@ import org.json.JSONException;
  *   await HC.readWeights({ since });        // { records: [{ t, kg, id, origin, clientId }] }
  *   await HC.readBody({ since });           // { records: [{ kind, t, v, id, origin, clientId }] } (v1.4.5)
  *   await HC.readVitals({ from: 'YYYY-MM-DD' });  // { sleep, rhr, hrv, steps, hrvKind } (v1.4.5, lib/vitals.js)
- *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, title, origin, clientId }] } (v1.4.5, lib/activities.js)
+ *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, title, origin, clientId, kcal?, km?, steps?, watts?, hr?, hrMax? }] }
  * Foreground only: no READ_HEALTH_DATA_IN_BACKGROUND. Without READ_HEALTH_DATA_HISTORY Health
  * Connect gives 30 days back from the first grant, plenty for the workout just done; weigh-ins
  * ask for it too (read: ['weight', 'history']) where Health Connect has the feature, which
@@ -114,6 +124,11 @@ public class HealthConnectPlugin extends Plugin {
     private static final String READ_STEPS = "android.permission.health.READ_STEPS";
     // Sport (v1.4.5, gm-hooks): other apps' exercise sessions, read as activities (lib/activities.js).
     private static final String READ_EXERCISE = "android.permission.health.READ_EXERCISE";
+    // What a session carries besides its time (2.16.4): its totals, from the app that saved it.
+    private static final String READ_ACTIVE_CALORIES = "android.permission.health.READ_ACTIVE_CALORIES_BURNED";
+    private static final String READ_TOTAL_CALORIES = "android.permission.health.READ_TOTAL_CALORIES_BURNED";
+    private static final String READ_DISTANCE = "android.permission.health.READ_DISTANCE";
+    private static final String READ_POWER = "android.permission.health.READ_POWER";
     // Records per page when reading, and pages at most: a few hours of heart rate fit easily.
     private static final int PAGE = 1000;
     private static final int MAX_PAGES = 50;
@@ -507,8 +522,8 @@ public class HealthConnectPlugin extends Plugin {
     /**
      * Exercise sessions since `since` (ms) that any app saved, openGym's own included (JS skips
      * those, lib/activities.js isOwnRecord), with the sport as lib/activities.js names it
-     * (HealthRead.sportName). Only with READ_EXERCISE granted; distance needs a permission of its
-     * own and is left out.
+     * (HealthRead.sportName). Only with READ_EXERCISE granted; each session's totals come along
+     * where their permissions were granted (totals()).
      */
     @PluginMethod
     public void readWorkouts(PluginCall call) {
@@ -524,7 +539,8 @@ public class HealthConnectPlugin extends Plugin {
         worker.execute(() -> {
             try {
                 JSArray records = new JSArray();
-                if (granted().contains(READ_EXERCISE)) {
+                Set<String> got = granted();
+                if (got.contains(READ_EXERCISE)) {
                     for (ExerciseSessionRecord r : read(ExerciseSessionRecord.class, TimeRangeFilter.after(Instant.ofEpochMilli(since)))) {
                         Metadata m = r.getMetadata();
                         JSObject o = new JSObject();
@@ -535,6 +551,7 @@ public class HealthConnectPlugin extends Plugin {
                         if (r.getTitle() != null) o.put("title", r.getTitle());
                         o.put("origin", m.getDataOrigin().getPackageName());
                         if (m.getClientRecordId() != null) o.put("clientId", m.getClientRecordId());
+                        totals(o, got, r.getStartTime(), r.getEndTime(), m.getDataOrigin());
                         records.put(o);
                     }
                 }
@@ -547,6 +564,43 @@ public class HealthConnectPlugin extends Plugin {
                 call.reject(String.valueOf(e.getMessage()), "failed");
             }
         });
+    }
+
+    /**
+     * A session's totals (2.16.4), each only where its permission was granted, counted from the
+     * app that saved the session (a Technogym session's calories, not the phone's own steps):
+     * kcal (active, else total), km, steps, the average power (W) and the average and highest
+     * heart rate. A total that is missing or zero is left out. Never fails the read.
+     */
+    private void totals(JSObject o, Set<String> got, Instant start, Instant end, DataOrigin origin) {
+        Set<androidx.health.connect.client.aggregate.AggregateMetric<?>> metrics = new HashSet<>();
+        if (got.contains(READ_ACTIVE_CALORIES)) metrics.add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL);
+        if (got.contains(READ_TOTAL_CALORIES)) metrics.add(TotalCaloriesBurnedRecord.ENERGY_TOTAL);
+        if (got.contains(READ_DISTANCE)) metrics.add(DistanceRecord.DISTANCE_TOTAL);
+        if (got.contains(READ_STEPS)) metrics.add(StepsRecord.COUNT_TOTAL);
+        if (got.contains(READ_POWER)) metrics.add(PowerRecord.POWER_AVG);
+        if (got.contains(READ_HEART_RATE)) { metrics.add(HeartRateRecord.BPM_AVG); metrics.add(HeartRateRecord.BPM_MAX); }
+        if (metrics.isEmpty()) return;
+        try {
+            AggregateRequest req = new AggregateRequest(metrics, TimeRangeFilter.between(start, end), Collections.singleton(origin));
+            AggregationResult res = (AggregationResult) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
+                    (scope, cont) -> client().aggregate(req, cont));
+            Energy active = res.get(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL);
+            Energy total = res.get(TotalCaloriesBurnedRecord.ENERGY_TOTAL);
+            double kcal = active != null && active.getKilocalories() > 0 ? active.getKilocalories() : total != null ? total.getKilocalories() : 0;
+            if (kcal > 0) o.put("kcal", Math.round(kcal));
+            Length dist = res.get(DistanceRecord.DISTANCE_TOTAL);
+            if (dist != null && dist.getKilometers() > 0) o.put("km", dist.getKilometers());
+            Long steps = res.get(StepsRecord.COUNT_TOTAL);
+            if (steps != null && steps > 0) o.put("steps", steps);
+            Power watts = res.get(PowerRecord.POWER_AVG);
+            if (watts != null && watts.getWatts() > 0) o.put("watts", Math.round(watts.getWatts()));
+            Long hr = res.get(HeartRateRecord.BPM_AVG), hrMax = res.get(HeartRateRecord.BPM_MAX);
+            if (hr != null && hr > 0) o.put("hr", hr);
+            if (hrMax != null && hrMax > 0) o.put("hrMax", hrMax);
+        } catch (Throwable e) {
+            // a total that cannot be read leaves the session as it was
+        }
     }
 
     private static JSObject span(Instant s, Instant e, int awake) {

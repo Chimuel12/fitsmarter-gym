@@ -118,8 +118,10 @@ async function doSync({ interactive = false } = {}) {
   try {
     const tok = await P.token({ interactive, trace, hint: cfg.email })
     const ctx = { ...cfg }
-    const local = useStore.getState().S
     const remote = parse(await P.read(tok, DATA_FILE, ctx))
+    // what the app holds now, after the read: a change made while Drive answered (a workout the
+    // AI connector sent as the app opened) is in it, and the merge keeps it
+    const local = useStore.getState().S
     const merged = remote ? mergeStates(local, remote) : local
     if (strip(merged) !== strip(local)) useStore.getState().replaceState(merged, false)
     // what an AI left in the inbox

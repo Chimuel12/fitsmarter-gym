@@ -4703,6 +4703,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness e altre app per la palestra: le loro sessioni compaiono in Home, nella Cronologia e nel tuo calendario. Senza serie.",
   "Linked. In the Technogym app, turn on Apple Health too.": "Collegato. Nell’app Technogym attiva anche Apple Salute.",
   "Linked. In the Technogym app, turn on Health Connect too.": "Collegato. Nell’app Technogym attiva anche Health Connect.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "Frequenza cardiaca media",
+  "Highest heart rate": "Frequenza cardiaca massima",
+  "Average power": "Potenza media",
+  "What the app counted": "Cosa ha contato l’app",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kcal",
   "Accent": "Accento",
   "Logo": "Logo",
   "Portrait 4:5": "Verticale 4:5",

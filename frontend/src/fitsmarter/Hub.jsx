@@ -84,7 +84,7 @@ function Body({ view, map, onMuscle, skin = 'none', level = -1, moved = {} }) {
 /* The body on a turntable: drag sideways to turn it (it keeps spinning a little and settles on
    the front or the back), the button turns it round, and it sways gently while left alone.
    A drag never counts as a tap on a muscle. */
-function Turntable({ front, back }) {
+function Turntable({ front, back, ratio = 1.8 }) {
   const [deg, setDeg] = useState(0)
   const [held, setHeld] = useState(false)
   const st = useRef({ x: 0, y: 0, d: 0, v: 0, t: 0, moved: false, raf: 0, id: null })
@@ -130,7 +130,7 @@ function Turntable({ front, back }) {
     const ease = now => { const k = Math.min(1, (now - t0) / 650), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; setDeg(start + (target - start) * e); if (k < 1) st.current.raf = requestAnimationFrame(ease) }
     st.current.raf = requestAnimationFrame(ease) }
   return <div className="fs-turnwrap">
-    <div className={'fs-turn' + (held ? ' held' : '')} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={click}>
+    <div className={'fs-turn' + (held ? ' held' : '')} style={{ '--fs-ratio': ratio }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={click}>
       <div className="fs-spin" style={{ transform: `rotateY(${deg}deg)` }}>
         <div className="fs-face front">{front}</div>
         <div className="fs-face back">{back}</div>
@@ -140,6 +140,9 @@ function Turntable({ front, back }) {
     <div className="fs-turnhint">{t('Drag to turn · tap a muscle')}</div>
   </div>
 }
+
+// The body's height over its width, from its viewBox: the figure is sized to fit the screen's height.
+const ratioOf = vb => { const [, , w, h] = String(vb || '').split(/\s+/).map(Number); return w > 0 && h > 0 ? Math.round(h / w * 1000) / 1000 : 1.8 }
 
 /** All the skins, the ones you have and the ones still ahead. */
 export function skinsSheet(level) {
@@ -329,13 +332,13 @@ function MuscleSheet({ slug, r, nx, sug, prof, close, nav }) {
   </div>
 }
 
-/** The Body screen's line about the cloud: syncing, synced, or a tap to sync. */
+/** The Body screen's line about the cloud: nothing while it syncs fine, a tap to sync when it does not. */
 function DriveLine() {
   const s = useCloud()
   if (!s.on) return null
-  if (s.busy) return <div className="fs-drive-line">☁ {t('Syncing…')}</div>
-  if (s.error) return <button className="fs-drive-line fs-drive-tap" onClick={() => syncNow({ interactive: true }).catch(() => {})}>☁ {t('Tap to sync with {0}', s.label)}</button>
-  return s.last ? <div className="fs-drive-line">☁ {t('Synced with {0} ✓', s.label)}</div> : null
+  // quiet while all is well: only a sync that needs a tap says so
+  if (s.error && !s.busy) return <button className="fs-drive-line fs-drive-tap" onClick={() => syncNow({ interactive: true }).catch(() => {})}>☁ {t('Tap to sync with {0}', s.label)}</button>
+  return null
 }
 
 export default function Hub() {
@@ -419,7 +422,7 @@ export default function Hub() {
         {level >= 7 && <div className="fs-particles" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>}
         <div className="fs-call tl">{ov ? <Gem tier={ov.tier} size={34} /> : null}<b>{t('Overall')}</b><small>{ov ? `${ov.tier.n} · ${t('top {0}%', topTxt(ov.pct))}` : t('No lifts yet')}</small></div>
         <div className="fs-call tr"><b>{t('Train next')}</b><small>{held ? `🔒 ${t(REGION_NAME[held.by])}` : ov ? t(MUSCLE_NAME[ov.weakest]) : t('Anything')}</small></div>
-        {g ? <Turntable front={<Body view={g.front} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} />}
+        {g ? <Turntable ratio={ratioOf(g.front.vb)} front={<Body view={g.front} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} />}
           back={<Body view={g.back} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} />} /> : <div className="fs-bodies ph" />}
         {g && <button className="fs-sharebtn" onClick={() => shareBody(level >= 0 ? TIERS[level] : null)} aria-label={t('Share')}>{t('Share')}</button>}
       </div>

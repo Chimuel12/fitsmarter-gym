@@ -4658,6 +4658,13 @@ export default {
   "Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.": "Technogym, Mywellness, dan aplikasi gym lain: sesinya muncul di Beranda, Riwayat, dan kalendermu. Tanpa set.",
   "Linked. In the Technogym app, turn on Apple Health too.": "Terhubung. Di aplikasi Technogym, aktifkan juga Apple Health.",
   "Linked. In the Technogym app, turn on Health Connect too.": "Terhubung. Di aplikasi Technogym, aktifkan juga Health Connect.",
+  // --- FitSmarter 2.16.4: what the app that saved a session counted ---
+  "Average heart rate": "Detak jantung rata-rata",
+  "Highest heart rate": "Detak jantung tertinggi",
+  "Average power": "Daya rata-rata",
+  "What the app counted": "Yang dihitung aplikasi",
+  "{0} W": "{0} W",
+  "{0} kcal": "{0} kkal",
   "Accent": "Aksen",
   "Logo": "Logo",
   "Portrait 4:5": "Potret 4:5",

@@ -3027,6 +3027,10 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 /* An activity's row (components/ActivitySheet.jsx): the blue of its calendar dot. */
 .act-i{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue-ink)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.act-i{background:var(--surface-3)}}
+/* What the app that saved an activity counted (ActivitySheet Totals): two to a row. */
+.act-totals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.act-totals>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.act-totals b{font-size:var(--fs-body);font-variant-numeric:tabular-nums}
 /* A planned day gone by without a workout: a hollow ring, not the plan's grey dot (that one is a
    day still to come). A trained day that was moved: the trained dot with an orange ring round it. */
 .cal-d i.miss,.cal-legend i.miss{background:transparent;box-shadow:inset 0 0 0 1.3px var(--label-2)}

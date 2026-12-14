@@ -290,8 +290,10 @@ export const BODY_READS = ['bodyFat', 'leanMass', 'boneMass', 'bodyWater', 'bmr'
 // switch for the four, each its own permission in the store's dialog.
 export const VITAL_READS = ['sleep', 'restingHeartRate', 'hrv', 'steps']
 // Sport (v1.4.5, gm-hooks, lib/activities.js): other apps' workouts (a run from Strava or the watch,
-// a padel match) as activities. One permission: the store's exercise sessions / workouts.
-export const SPORT_READS = ['exercise']
+// a padel match) as activities: the store's exercise sessions / workouts, and (2.16.4) each
+// session's totals where Health Connect keeps them apart: calories, distance, steps, power and
+// heart rate. Apple Health reads distance and energy with the workout and skips the other names.
+export const SPORT_READS = ['exercise', 'activeCalories', 'totalCalories', 'distance', 'steps', 'power', 'heartRate']
 const readKey = kind => (kind === 'hr' ? 'readHr' : kind === 'body' ? 'readBody' : kind === 'vitals' ? 'readVitals' : kind === 'sport' ? 'readSport' : kind === 'gym' ? 'readGym' : 'readWeight')
 const anyRead = h => !!(h && (h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport || h.readGym))
 
