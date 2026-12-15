@@ -29,24 +29,29 @@ const okKey = k => typeof k === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(k)
 
 /**
  * What this device should do about the link, given the synced one and its own. Pure.
- * → { cfg, share } : the device's new config, and `share` (the link to write into the synced
- *   data, when it has none yet), or null when nothing changes.
- * `synced` is S.aiLink: { key } shared, null turned off on another device, undefined never set.
+ * `synced` is S.aiLink: { key, old } shared (old: links devices had before, all still served),
+ * null turned off on another device, undefined never set.
+ * → { cfg, share }: the device's new config (null: unchanged), and what to write into the synced
+ *   data (null: nothing), or null when nothing changes at all.
  */
 export function reconcileLink(synced, local = {}) {
+  const uniq = (list, but) => [...new Set(list.filter(k => okKey(k) && k !== but))].slice(0, MAX_OLD)
   const sKey = okKey(synced?.key) ? synced.key : null, lKey = okKey(local.key) ? local.key : null
-  const old = (Array.isArray(local.old) ? local.old : []).filter(okKey)
-  if (synced === null) return lKey || old.length ? { cfg: {}, share: null } : null          // off everywhere
-  if (!sKey) return lKey ? { cfg: null, share: { key: lKey } } : null                        // share ours
-  if (sKey === lKey) return null
-  const keepOld = [lKey, ...old].filter(k => k && k !== sKey).slice(0, MAX_OLD)
-  return { cfg: { ...local, key: sKey, old: keepOld }, share: null }                         // adopt the shared one
+  const lOld = Array.isArray(local.old) ? local.old.filter(okKey) : [], sOld = Array.isArray(synced?.old) ? synced.old.filter(okKey) : []
+  if (synced === null) return lKey || lOld.length ? { cfg: {}, share: null } : null              // off everywhere
+  if (!sKey) return lKey ? { cfg: null, share: lOld.length ? { key: lKey, old: lOld } : { key: lKey } } : null   // share ours
+  // every device serves the shared link and every old one any device had
+  const old = uniq([...sOld, ...(lKey && lKey !== sKey ? [lKey] : []), ...lOld], sKey)
+  const cfg = lKey === sKey && same(old, lOld) ? null : { ...local, key: sKey, old }
+  const share = same(old, uniq(sOld, sKey)) ? null : { key: sKey, old }
+  return cfg || share ? { cfg, share } : null
 }
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
 const emit = () => subs.forEach(f => { try { f() } catch { /* */ } })
 export const linkState = () => { const c = linkCfg(); return { on: !!c.key, url: c.key ? `${AI_URL}/mcp/${c.key}` : '', live, last: c.last || null } }
 export function onLink(fn) { subs.add(fn); return () => subs.delete(fn) }
-
 const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
 const appAt = (key, path, opts = {}) => fetch(`${AI_URL}/app/${key}${path}`, { ...opts, cache: 'no-store' })
 const app = (path, opts = {}) => appAt(linkCfg().key, path, opts)
 const oldKeys = () => (Array.isArray(linkCfg().old) ? linkCfg().old : []).filter(okKey)
@@ -56,16 +61,21 @@ function toOld(path, opts) {
 }
 function dropOld(k) { const c = linkCfg(); saveCfg({ ...c, old: oldKeys().filter(x => x !== k) }) }
 
-/** Puts the link into the synced data, or takes the synced one, whichever is needed. */
+/** Puts the link into the synced data, or takes the synced one, whichever is needed.
+ *  → true when this device moved to another link. */
 function syncLink(S = useStore.getState().S) {
   const r = reconcileLink(S?.aiLink, linkCfg())
   if (!r) return false
-  if (r.share) { useStore.getState().update(s => { s.aiLink = r.share }); return false }
-  close()
-  saveCfg(r.cfg.key ? r.cfg : null)
-  lastBrief = ''; lastData = ''
-  if (r.cfg.key) { open(); briefSoon(1500) }
-  return true
+  let moved = false
+  if (r.cfg) {
+    moved = r.cfg.key !== linkCfg().key
+    if (moved) close()
+    saveCfg(r.cfg.key ? r.cfg : null)
+    lastBrief = ''; lastData = ''   // the links it serves changed: send to them all again
+    if (r.cfg.key) { if (moved) open(); briefSoon(1500) }
+  }
+  if (r.share) useStore.getState().update(s => { s.aiLink = r.share })
+  return moved
 }
 
 /** Applies a batch the AI sent, in one store update. → the results the AI gets back. */
