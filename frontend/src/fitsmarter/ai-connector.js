@@ -5,7 +5,12 @@
 // connector, it lets the AI read the training summary and send changes: "add sled hack squat to
 // today's workout". While the app is open it holds a WebSocket to the connector, so a change shows
 // up at once and the AI hears what happened; closed, the change waits and is taken on the next open.
-// The changes are applied with the same rules as the inbox and the paste box (ai-link.js).
+// The changes are applied with the same rules as the Drive inbox (ai-link.js).
+//
+// One link per account: it is kept in the synced data (`S.aiLink`), so the phone and the browser
+// serve the same connector and an AI paired on one reaches the other. A device that already had a
+// link of its own when it learned the shared one keeps serving that old link as well (brief, data
+// and the changes waiting there), so an AI paired with it goes on working without a new sign-in.
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -19,12 +24,49 @@ const subs = new Set()
 let live = false
 export const linkCfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {} } catch { return {} } }
 const saveCfg = c => { try { c ? localStorage.setItem(KEY, JSON.stringify(c)) : localStorage.removeItem(KEY) } catch { /* private */ } emit() }
+const MAX_OLD = 3
+const okKey = k => typeof k === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(k)
+
+/**
+ * What this device should do about the link, given the synced one and its own. Pure.
+ * → { cfg, share } : the device's new config, and `share` (the link to write into the synced
+ *   data, when it has none yet), or null when nothing changes.
+ * `synced` is S.aiLink: { key } shared, null turned off on another device, undefined never set.
+ */
+export function reconcileLink(synced, local = {}) {
+  const sKey = okKey(synced?.key) ? synced.key : null, lKey = okKey(local.key) ? local.key : null
+  const old = (Array.isArray(local.old) ? local.old : []).filter(okKey)
+  if (synced === null) return lKey || old.length ? { cfg: {}, share: null } : null          // off everywhere
+  if (!sKey) return lKey ? { cfg: null, share: { key: lKey } } : null                        // share ours
+  if (sKey === lKey) return null
+  const keepOld = [lKey, ...old].filter(k => k && k !== sKey).slice(0, MAX_OLD)
+  return { cfg: { ...local, key: sKey, old: keepOld }, share: null }                         // adopt the shared one
+}
 const emit = () => subs.forEach(f => { try { f() } catch { /* */ } })
 export const linkState = () => { const c = linkCfg(); return { on: !!c.key, url: c.key ? `${AI_URL}/mcp/${c.key}` : '', live, last: c.last || null } }
 export function onLink(fn) { subs.add(fn); return () => subs.delete(fn) }
 
 const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const app = (path, opts = {}) => fetch(`${AI_URL}/app/${linkCfg().key}${path}`, { ...opts, cache: 'no-store' })
+const appAt = (key, path, opts = {}) => fetch(`${AI_URL}/app/${key}${path}`, { ...opts, cache: 'no-store' })
+const app = (path, opts = {}) => appAt(linkCfg().key, path, opts)
+const oldKeys = () => (Array.isArray(linkCfg().old) ? linkCfg().old : []).filter(okKey)
+/** The same upload to the old links this device still serves; one that was turned off is dropped. */
+function toOld(path, opts) {
+  for (const k of oldKeys()) appAt(k, path, opts).then(r => { if (r.status === 410) dropOld(k) }).catch(() => {})
+}
+function dropOld(k) { const c = linkCfg(); saveCfg({ ...c, old: oldKeys().filter(x => x !== k) }) }
+
+/** Puts the link into the synced data, or takes the synced one, whichever is needed. */
+function syncLink(S = useStore.getState().S) {
+  const r = reconcileLink(S?.aiLink, linkCfg())
+  if (!r) return false
+  if (r.share) { useStore.getState().update(s => { s.aiLink = r.share }); return false }
+  close()
+  saveCfg(r.cfg.key ? r.cfg : null)
+  lastBrief = ''; lastData = ''
+  if (r.cfg.key) { open(); briefSoon(1500) }
+  return true
+}
 
 /** Applies a batch the AI sent, in one store update. → the results the AI gets back. */
 function apply(requests) {
@@ -46,7 +88,9 @@ function briefSoon(ms = 8000) {
     sendData()
     const text = aiBrief(useStore.getState().S)
     if (text === lastBrief) return
-    app('/brief', { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text }).then(r => { if (r.ok) lastBrief = text }).catch(() => {})
+    const put = { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text }
+    app('/brief', put).then(r => { if (r.ok) lastBrief = text }).catch(() => {})
+    toOld('/brief', put)
   }, ms)
 }
 
@@ -61,19 +105,24 @@ function sendData() {
   } catch { return }
   const cmp = body.replace(/"updated":"[^"]*",/, '')
   if (cmp === lastData) return
-  app('/data', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }).then(r => { if (r.ok) lastData = cmp }).catch(() => {})
+  const put = { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }
+  app('/data', put).then(r => { if (r.ok) lastData = cmp }).catch(() => {})
+  toOld('/data', put)
 }
 
-async function takePending() {
+async function takePendingAt(key) {
   try {
-    const r = await app('/pending')
+    const r = await appAt(key, '/pending')
+    if (r.status === 410 && key !== linkCfg().key) { dropOld(key); return }
     if (!r.ok) return
     for (const p of (await r.json()).pending || []) {
       const results = apply(p.requests)
-      await app('/results', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id, results }) }).catch(() => {})
+      await appAt(key, '/results', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id, results }) }).catch(() => {})
     }
   } catch { /* offline: next time */ }
 }
+// what came while the app was closed, on the link and on the old ones it still serves
+const takePending = () => Promise.all([linkCfg().key, ...oldKeys()].filter(Boolean).map(takePendingAt))
 function open() {
   if (ws || !linkCfg().key || document.visibilityState === 'hidden') return
   const sock = ws = new WebSocket(`${AI_URL.replace(/^http/, 'ws')}/app/${linkCfg().key}/ws`)
@@ -102,6 +151,7 @@ function close() { clearTimeout(retryTm); try { ws?.close() } catch { /* */ } ws
 export async function turnOn() {
   const key = b64u(crypto.getRandomValues(new Uint8Array(32)))
   saveCfg({ key })
+  useStore.getState().update(s => { s.aiLink = { key } })
   lastBrief = ''; lastData = ''
   const text = aiBrief(useStore.getState().S)
   const r = await app('/brief', { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text }).catch(() => null)
@@ -122,10 +172,12 @@ export async function pairCode() {
 /** Turns it off: the connector forgets everything, and the old link stops working. */
 export async function turnOff() {
   lastData = ''
-  const had = linkCfg().key
+  const had = linkCfg().key, old = oldKeys()
   close()
   if (had) await app('', { method: 'DELETE' }).catch(() => {})
+  for (const k of old) await appAt(k, '', { method: 'DELETE' }).catch(() => {})
   saveCfg(null)
+  useStore.getState().update(s => { s.aiLink = null })   // off on every device
 }
 
 let started = false
@@ -136,7 +188,16 @@ export function startAiLink() {
   let last = useStore.getState().S
   const check = S => { if (S?.aiToday && S.active && !S.active.editingWorkoutId) useStore.getState().update(s => { const n = takeTodayAdds(s); if (n) try { useUI.getState().toast?.(t('Added what your AI asked for today')) } catch { /* */ } }) }
   check(last)
-  useStore.subscribe(st => { if (st.S === last) return; last = st.S; check(st.S); if (linkCfg().key) briefSoon() })
+  useStore.subscribe(st => {
+    if (st.S === last) return
+    const linkMoved = st.S?.aiLink !== last?.aiLink
+    last = st.S; check(st.S)
+    if (linkMoved && syncLink(st.S)) return
+    if (linkCfg().key) briefSoon()
+  })
+  syncLink(last)
   if (linkCfg().key) { open(); briefSoon(3000) }
+  // a long-open tab still hears what came to the old links (they have no live socket here)
+  setInterval(() => { if (oldKeys().length && document.visibilityState === 'visible') oldKeys().forEach(takePendingAt) }, 60e3)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') open(); else close() })
 }

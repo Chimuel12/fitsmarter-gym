@@ -41,8 +41,8 @@ export function forget() {
 
 // The token endpoint answers a browser page only for a "single-page app" address; the phones post
 // natively (CapacitorHttp), where no browser rule applies.
-async function tokenCall(form) {
-  const body = { client_id: MS_CLIENT_ID, scope: SCOPES, ...form }
+async function tokenCall(form, scope = SCOPES) {
+  const body = { client_id: MS_CLIENT_ID, scope, ...form }
   let status, data
   if (MOBILE) {
     const { CapacitorHttp } = await import('@capacitor/core')
@@ -128,4 +128,39 @@ export async function read(tok, name) {
 export async function write(tok, name, body, type = 'application/json') {
   const r = await call(tok, item(name), { method: 'PUT', headers: { 'Content-Type': type }, body })
   if (!r.ok) throw err('http', `OneDrive ${r.status}`)
+}
+
+/* ---------- the calendar's own key (calendar-sync.js) ---------- */
+// Asked for only when you connect the calendar, so the OneDrive sign-in stays as narrow as it was.
+// Its own refresh token, on this device only, like OneDrive's.
+export const CAL_SCOPES = 'Calendars.ReadWrite User.Read offline_access'
+const CAL_RT = 'fs_ms_cal_rt'
+let calMem = null
+export function forgetCalendar() { calMem = null; try { localStorage.removeItem(CAL_RT) } catch { /* */ } }
+const keepCal = r => {
+  calMem = { token: r.access_token, exp: Date.now() + Math.min(Number(r.expires_in) || 3000, 3500) * 1e3 }
+  if (r.refresh_token) try { localStorage.setItem(CAL_RT, r.refresh_token) } catch { /* private */ }
+  return calMem.token
+}
+/** An Outlook calendar key. interactive: may open Microsoft's sign-in (only from a tap). */
+export async function calendarToken({ interactive = false, trace = () => {} } = {}) {
+  if (calMem && calMem.exp > Date.now() + 60e3) return calMem.token
+  let rt = null
+  try { rt = localStorage.getItem(CAL_RT) } catch { /* */ }
+  if (rt) {
+    try { return keepCal(await tokenCall({ grant_type: 'refresh_token', refresh_token: rt }, CAL_SCOPES)) }
+    catch (e) { trace('Microsoft key renewal: ' + e.message); if (!interactive) throw e }
+  }
+  if (!interactive) throw err('needs-tap', 'Tap Sync now to reconnect Outlook Calendar')
+  if (!MS_CLIENT_ID) throw err('auth', 'Outlook is not set up in this version yet')
+  const verifier = b64u(random(32))
+  const challenge = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
+  const state = b64u(random(16))
+  const q = new URLSearchParams({ client_id: MS_CLIENT_ID, response_type: 'code', redirect_uri: redirect(), response_mode: 'query', scope: CAL_SCOPES,
+    code_challenge: challenge, code_challenge_method: 'S256', state, prompt: 'select_account' })
+  const back = new URL(await openSignIn(`${AUTH}/authorize?${q}`))
+  const p = back.searchParams
+  if (p.get('state') !== state) throw err('auth', 'Microsoft answered another sign-in. Tap again.')
+  if (p.get('error')) throw err(p.get('error') === 'access_denied' ? 'cancelled' : 'auth', 'Microsoft: ' + (p.get('error_description') || p.get('error')))
+  return keepCal(await tokenCall({ grant_type: 'authorization_code', code: p.get('code') || '', redirect_uri: redirect(), code_verifier: verifier }, CAL_SCOPES))
 }

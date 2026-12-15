@@ -5,7 +5,7 @@
 //   "FitSmarter for AI.md"   what you did and what is planned, in words an AI reads, and how to
 //                            ask the app for changes.
 //   "FitSmarter inbox.json"  requests an AI writes ({ "requests": [...] }). The app applies them on
-//                            its next sync (or when pasted in Settings → AI) and empties the list.
+//                            its next sync and empties the list.
 // Pure helpers, no network: the cloud sync (cloud.js) and the AI screen call them.
 import { EXIDX } from '../lib/exercises.js'
 import { setLabel } from '../lib/history.js'
@@ -43,7 +43,7 @@ export function aiInstructions(unit = 'kg') {
   return [
     '## How to change things in FitSmarter',
     '',
-    'Write the changes as JSON. Either save it as the file "FitSmarter inbox.json" in this same folder (replace its content, keep the name), or give it to the user to paste in FitSmarter → Settings → AI. The app applies it on its next sync and empties the list.',
+    'If you are connected to FitSmarter as a connector, use its tools (add_exercise_today, log_workout, create_routine, ...) to change things. Otherwise write the changes as JSON and save it as the file "FitSmarter inbox.json" in this same folder (replace its content, keep the name): the app applies it on its next sync and empties the list.',
     '',
     'Request types:',
     '- `log_workout`: a session that was done. `date` (YYYY-MM-DD), optional `start` (HH:MM), `durationMin`, `name`, `note`, `unit` (kg|lb), and `exercises`: [{ `exercise` (name), `sets`: [{ `reps` or `seconds`, `weight`, optional `warmup`, `failure`, `rir`, `rpe`; cardio: `minutes` plus `speed` or `distance`, `incline` }] }].',

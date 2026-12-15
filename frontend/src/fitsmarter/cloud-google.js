@@ -20,13 +20,16 @@ const APP_ID = '935670655430'
 const ROLE = { 'FitSmarter data.json': ['data', 'fileId'], 'FitSmarter for AI.md': ['ai', 'aiId'], 'FitSmarter inbox.json': ['inbox', 'inboxId'] }
 
 /* ---------- the key to Drive ---------- */
-let mem = null
-const cached = () => {
-  if (!mem) try { mem = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null') } catch { mem = null }
-  return mem && mem.exp > Date.now() + 60e3 ? mem.token : null
+// One key per permission: Drive's, and the calendar's (calendar-sync.js), each kept on its own.
+const mem = {}
+const slot = scope => (scope === DRIVE_SCOPE ? TOKEN_KEY : TOKEN_KEY + ':' + scope)
+const cached = (scope = DRIVE_SCOPE) => {
+  if (!mem[scope]) try { mem[scope] = JSON.parse(sessionStorage.getItem(slot(scope)) || 'null') } catch { mem[scope] = null }
+  const m = mem[scope]
+  return m && m.exp > Date.now() + 60e3 ? m.token : null
 }
-const keep = (token, secs = 3000) => { mem = { token, exp: Date.now() + Math.min(secs, 3500) * 1e3 }; try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(mem)) } catch { /* private */ } return token }
-export function forget() { mem = null; try { sessionStorage.removeItem(TOKEN_KEY) } catch { /* */ } }
+const keep = (token, secs = 3000, scope = DRIVE_SCOPE) => { mem[scope] = { token, exp: Date.now() + Math.min(secs, 3500) * 1e3 }; try { sessionStorage.setItem(slot(scope), JSON.stringify(mem[scope])) } catch { /* private */ } return token }
+export function forget(scope = DRIVE_SCOPE) { mem[scope] = null; try { sessionStorage.removeItem(slot(scope)) } catch { /* */ } }
 let plugin = null
 // Never return the plugin itself from an async function: Capacitor's plugin proxy answers every
 // property, `then` included, so `await` treats it as a promise that never settles.
@@ -49,35 +52,37 @@ export async function prepare(trace) {
   } catch (e) { trace('sign-in: ' + (e?.message || e?.code || e)); if (e?.code === 'cancelled') throw e }
 }
 
-/** A Drive key. interactive: may show Google's screens (only from a tap). */
-export async function token({ interactive = false, trace = () => {}, hint = '' } = {}) {
-  const c = cached()
+/** A Drive key (or, with `scope`, a key for another Google permission). interactive: may show
+ *  Google's screens (only from a tap). */
+export async function token({ interactive = false, trace = () => {}, hint = '', scope = DRIVE_SCOPE } = {}) {
+  const what = scope === DRIVE_SCOPE ? 'Drive' : 'Google Calendar'
+  const c = cached(scope)
   if (c) return c
   if (await isAndroid()) {
     const { G } = await native()
     const sub = await Promise.resolve().then(() => G.addListener('authLog', e => trace('phone: ' + (e?.msg || '')))).catch(() => null)
     try {
       const email = await accountEmail(hint)
-      const r = await within(G.authorize({ scopes: [DRIVE_SCOPE], interactive, email }), interactive ? 150e3 : 40e3, 'Drive permission')
-        .catch(e => { if (e && e.code !== 'cancelled' && e.code !== 'needs-consent' && !e.step) e.message = 'Drive permission: ' + (e.message || e.code); throw e })
-      return keep(r.accessToken)
+      const r = await within(G.authorize({ scopes: [scope], interactive, email }), interactive ? 150e3 : 40e3, what + ' permission')
+        .catch(e => { if (e && e.code !== 'cancelled' && e.code !== 'needs-consent' && !e.step) e.message = what + ' permission: ' + (e.message || e.code); throw e })
+      return keep(r.accessToken, 3000, scope)
     } finally { try { sub?.remove?.() } catch { /* */ } }
   }
-  if (!interactive) throw Object.assign(new Error('Tap Sync now to reconnect Google Drive'), { code: 'needs-tap' })
+  if (!interactive) throw Object.assign(new Error(scope === DRIVE_SCOPE ? 'Tap Sync now to reconnect Google Drive' : 'Tap Sync now to reconnect Google Calendar'), { code: 'needs-tap' })
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw Object.assign(new Error(t('No internet connection. Connect and tap again.')), { code: 'offline' })
   // Google's own window (Google Identity Services): it talks to accounts.google.com only. The
   // Firebase window it replaces needs a hidden frame from another site, which Safari and other
   // private browsers block, and then failed with "auth/network-request-failed".
   if (await loadGis().then(() => true, () => false)) {
-    const r = await gisToken(hint)
-    return keep(r.access_token, Number(r.expires_in) || 3000)
+    const r = await gisToken(hint, scope)
+    return keep(r.access_token, Number(r.expires_in) || 3000, scope)
   }
   try {
     const { A } = await sdk()
-    const res = await signInGoogle({ scopes: [DRIVE_SCOPE], hint })
+    const res = await signInGoogle({ scopes: [scope], hint })
     const tok = A.GoogleAuthProvider.credentialFromResult(res)?.accessToken
-    if (!tok) throw new Error('Google gave no Drive access')
-    return keep(tok)
+    if (!tok) throw new Error('Google gave no ' + what + ' access')
+    return keep(tok, 3000, scope)
   } catch (e) { throw friendly(e) }
 }
 
@@ -96,11 +101,11 @@ export function loadGis() {
   })
   return gisLoad
 }
-function gisToken(hint) {
+function gisToken(hint, scope = DRIVE_SCOPE) {
   return new Promise((ok, no) => {
     const fail = (code, msg) => no(friendly(Object.assign(new Error(msg || code), { code })))
     const client = window.google.accounts.oauth2.initTokenClient({
-      client_id: GOOGLE_WEB_CLIENT, scope: DRIVE_SCOPE, hint,
+      client_id: GOOGLE_WEB_CLIENT, scope, hint,
       callback: r => (r?.access_token ? ok(r) : fail(r?.error || 'auth', r?.error_description)),
       error_callback: e => fail(e?.type === 'popup_closed' ? 'cancelled' : e?.type || 'auth', e?.message),
     })

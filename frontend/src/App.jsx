@@ -394,6 +394,7 @@ function Shell() {
   useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
   // FitSmarter: the cloud sync (fitsmarter/cloud.js), once the profile is loaded.
   useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/cloud.js').then(m => m.startCloudSync()).catch(() => {}) }, [ready])
+  useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/calendar-sync.js').then(m => m.startCalendarSync()).catch(() => {}) }, [ready])
   // FitSmarter: the AI connector (fitsmarter/ai-connector.js): Claude or ChatGPT changing the app live.
   useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/ai-connector.js').then(m => m.startAiLink()).catch(() => {}) }, [ready])
   // FitSmarter: after a workout, a note with the muscles that moved up or down (fitsmarter/progress.js).

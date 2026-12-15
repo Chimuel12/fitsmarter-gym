@@ -7,8 +7,9 @@ import { t } from '../lib/i18n.js'
 import { MOBILE } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.js'
 import { IOS_APP } from './Compete.jsx'
-import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS, applyPasted, aiBriefNow } from './cloud.js'
+import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS } from './cloud.js'
 import { AI_URL, turnOn, turnOff, pairCode } from './ai-connector.js'
+import { calState, onCal, connectCalendar, disconnectCalendar, syncCalendar, calAvailable } from './calendar-sync.js'
 import './fitsmarter.css'
 
 const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
@@ -32,13 +33,6 @@ function Steps({ log }) {
   if (!log?.length) return null
   return <pre className="fs-small fs-muted" style={{ whiteSpace: 'pre-wrap', fontSize: 11, marginTop: 12, userSelect: 'text' }}>{log.join('\n')}</pre>
 }
-function Results({ list }) {
-  if (!list?.length) return null
-  return <ul className="fs-small" style={{ margin: 0, paddingInlineStart: 18 }}>
-    {list.map((r, i) => <li key={i} className={r.ok ? '' : 'fs-warn'}>{r.ok ? '✓ ' : '✗ '}{r.said}</li>)}
-  </ul>
-}
-
 function CloudCard({ s }) {
   const google = !IOS_APP, microsoft = PROVIDERS.microsoft.available()
   if (!s.on) return <div className="card fs-drive">
@@ -93,19 +87,29 @@ function ConnectorCard() {
   </div>
 }
 
-function AiCard({ s }) {   // copy the data, paste the AI's answer, apply: no more than that
-  const [text, setText] = useState(''), [res, setRes] = useState(null)
-  const copy = async () => toast(await copyText(aiBriefNow()) ? t('Copied. Paste it in your AI chat.') : t('Could not copy.'))
-  const apply = () => {
-    const r = applyPasted(text)
-    if (r.error) { setRes([{ ok: false, said: r.error }]); return }
-    setRes(r.results); if (r.results.some(x => x.ok)) setText('')
-  }
+/* Your plan and workouts in Google Calendar or Outlook: a calendar of its own, "FitSmarter",
+ * kept in sync by itself. calendar-sync.js. */
+function CalendarCard() {
+  const [s, set] = useState(calState)
+  useEffect(() => onCal(() => set(calState())), [])
+  const google = !IOS_APP, microsoft = calAvailable('microsoft')
+  if (!s.on) return <div className="card fs-drive">
+    <h3 style={{ margin: 0 }}>{t('Calendar')}</h3>
+    <p className="fs-muted">{t('Your planned sessions and finished workouts in your own calendar, in a calendar of their own called FitSmarter. They stay in sync by themselves and show on every device where you use that calendar.')}</p>
+    {google && <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCalendar('google').then(() => toast(t('Synced'))).catch(fail)}>{s.busy ? t('Connecting…') : t('Connect Google Calendar')}</button>}
+    {microsoft && <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCalendar('microsoft').then(() => toast(t('Synced'))).catch(fail)}>{s.busy ? t('Connecting…') : t('Connect Outlook Calendar')}</button>}
+  </div>
   return <div className="card fs-drive">
-    <button className="btn fs-full" onClick={copy}>{t('Copy my data for an AI')}</button>
-    <textarea className="input" rows={4} value={text} onChange={e => setText(e.target.value)} placeholder='{"requests": [...]}' style={{ width: '100%', fontFamily: 'monospace', fontSize: 12 }} />
-    <button className="btn fs-full fs-primary" disabled={!text.trim()} onClick={apply}>{t('Apply changes')}</button>
-    <Results list={res || s.aiResults} />
+    <h3 style={{ margin: 0 }}>{t('Calendar')}</h3>
+    <div className="fs-kv"><span>{t('Calendar')}</span><b>{s.label} · FitSmarter</b></div>
+    {s.email && <div className="fs-kv"><span>{t('Account')}</span><b>{s.email}</b></div>}
+    <div className="fs-kv"><span>{t('Last sync')}</span><b>{s.busy ? t('Syncing…') : when(s.last)}</b></div>
+    {s.error && <p className="fs-small fs-warn">{s.error === 'tap' ? t('Tap Sync now to reconnect {0}.', s.label) : s.error}</p>}
+    <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => syncCalendar({ interactive: true }).then(() => toast(t('Synced'))).catch(fail)}>{t('Sync now')}</button>
+    <div className="fs-two">
+      <button className="btn" disabled={s.busy} onClick={() => disconnectCalendar().catch(fail)}>{t('Disconnect')}</button>
+      <button className="btn fs-danger" disabled={s.busy} onClick={() => { if (confirm(t('Remove the FitSmarter events from your calendar and disconnect?'))) disconnectCalendar({ clear: true }).catch(fail) }}>{t('Remove events')}</button>
+    </div>
   </div>
 }
 
@@ -117,7 +121,7 @@ export default function Cloud() {
     <div className="sp-nav"><button className="sp-back" onClick={() => nav('/settings')}><span>‹ {t('Settings')}</span></button></div>
     <div className="hdr"><div style={{ flex: 1 }}><h1>{t('Cloud & AI')}</h1><div className="sub">{t('Your data, in your own cloud, on every device')}</div></div></div>
     <CloudCard s={s} />
+    <CalendarCard />
     <ConnectorCard />
-    <AiCard s={s} />
   </div>
 }
