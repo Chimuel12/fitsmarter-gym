@@ -38,6 +38,23 @@ const localIso = t => {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 }
 const nameKey = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim()
+// A name as people type it: case, hyphens and punctuation do not matter ("pull up" is "Pull-Up").
+const looseKey = n => String(n || '').toLowerCase().replace(/[^a-z0-9°]+/g, ' ').trim()
+let byLoose = null
+/** The catalogue ids whose name is exactly `text`, loosely, each under its canonical id. */
+function exactCatalogue(text) {
+  if (!byLoose) {
+    byLoose = new Map()
+    for (const id of Object.keys(EXIDX)) {
+      const k = looseKey(EXIDX[id].n), c = canonicalExId(id)
+      if (!k || !Object.hasOwn(EXIDX, c)) continue
+      const list = byLoose.get(k) || []
+      if (!list.includes(c)) list.push(c)
+      byLoose.set(k, list)
+    }
+  }
+  return byLoose.get(looseKey(text)) || []
+}
 // Enough to tell candidates apart when the user is asked: the catalogue spells some names twice.
 const candidateOf = id => ({ id, name: EXIDX[id].n, equipment: EXIDX[id].eq || null, bodyPart: EXIDX[id].bp || null })
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -63,6 +80,10 @@ export function resolveExercise(S, ref) {
   }
   const { id, candidates, kind } = exerciseCandidates(text)
   if (id && EXIDX[id]) return { id, name: EXIDX[id].n }
+  // The exact name of one catalogue exercise wins over the ones that only contain it
+  // ("pull-up" is not "weighted pull-up"); names the catalogue spells twice still ask.
+  const exact = exactCatalogue(text)
+  if (exact.length === 1) return { id: exact[0], name: EXIDX[exact[0]].n }
   return {
     problem: kind === 'none' || !candidates.length
       ? 'no exercise in the library matches' + (candidates.length ? '; these only share a word with it' : '')

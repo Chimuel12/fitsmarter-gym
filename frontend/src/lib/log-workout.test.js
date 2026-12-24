@@ -59,6 +59,11 @@ describe('what the user said becomes the workout Finish would have saved', () =>
     expect(r.problems[0].problem).toMatch(/no exercise|more than one/)
   })
 
+  it('the exact name of one catalogue exercise wins over the ones that contain it, however it is typed', () => {
+    for (const n of ['pull-up', 'pull up', 'Pull-Up', 'PULL UP']) expect(resolveExercise(profile(), n)).toMatchObject({ id: '0652', name: 'pull-up' })
+    expect(resolveExercise(profile(), 'weighted pull-up')).toMatchObject({ id: '0841' })
+  })
+
   it("the user's own exercise is found by name, and two of the same name ask which", () => {
     const own = { id: 'c1', n: 'Grip Trainer', custom: true, bp: 'lower arms' }
     expect(resolveExercise(profile({ customEx: [own] }), 'grip trainer')).toMatchObject({ id: 'c1', custom: true })

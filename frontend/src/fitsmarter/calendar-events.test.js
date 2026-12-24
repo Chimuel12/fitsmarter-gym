@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { calendarEvents, planChanges } from './calendar-events.js'
+import { calendarEvents, planChanges, preferredCalendar } from './calendar-events.js'
 
 const routines = [{ id: 'r1', name: 'Push', emoji: '💪', ex: [{ id: 'mine' }] }, { id: 'r2', name: 'Pull', ex: [] }]
 const customEx = [{ id: 'mine', name: 'Sled hack squat' }]
@@ -57,5 +57,25 @@ describe('planChanges', () => {
     const r = planChanges([], { gone: { id: 'G', hash: 'x', date: '2026-12-20' }, old: { id: 'O', hash: 'x', date: '2026-11-01' } }, { today: TODAY })
     expect(r.remove).toEqual([{ key: 'gone', id: 'G' }])
     expect(r.forget).toEqual(['old'])
+  })
+})
+
+describe('preferredCalendar', () => {
+  it('follows the calendar used before, then the connected cloud', () => {
+    expect(preferredCalendar({ last: 'microsoft', cloud: 'google' })).toBe('microsoft')
+    expect(preferredCalendar({ cloud: 'microsoft' })).toBe('microsoft')
+    expect(preferredCalendar({ cloud: 'google', email: 'a@outlook.com' })).toBe('google')
+  })
+  it('reads the account email when no cloud is connected', () => {
+    expect(preferredCalendar({ email: 'someone@hotmail.de' })).toBe('microsoft')
+    expect(preferredCalendar({ email: 'someone@gmail.com', ios: true })).toBe('google')
+  })
+  it('an iPhone without hints gets Outlook, anything else Google', () => {
+    expect(preferredCalendar({ ios: true, can: { google: false, microsoft: true } })).toBe('microsoft')
+    expect(preferredCalendar({})).toBe('google')
+  })
+  it('never offers a calendar this build cannot connect', () => {
+    expect(preferredCalendar({ last: 'google', can: { google: false, microsoft: true } })).toBe('microsoft')
+    expect(preferredCalendar({ can: { google: false, microsoft: false } })).toBe(null)
   })
 })

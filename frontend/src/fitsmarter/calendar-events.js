@@ -92,3 +92,21 @@ export function planChanges(events, sent = {}, { today, from = addDays(today, -P
   }
   return { create, update, remove, forget }
 }
+
+const MS_MAIL = /@(outlook|hotmail|live|msn)\.[a-z.]+$/i
+const G_MAIL = /@(gmail|googlemail)\.com$/i
+/**
+ * Which calendar to offer first: the one the user already lives in. In order: the calendar they
+ * used here before, the cloud they connected (Google Drive → Google, OneDrive → Outlook), their
+ * account's email, then the phone (an iPhone has no Google sign-in here), else Google.
+ * `can`: which providers this build offers, { google, microsoft }.
+ */
+export function preferredCalendar({ last, cloud, email, ios = false, can = { google: true, microsoft: true } } = {}) {
+  const ok = id => !!can[id]
+  if (ok(last)) return last
+  if (ok(cloud)) return cloud
+  if (MS_MAIL.test(email || '') && ok('microsoft')) return 'microsoft'
+  if (G_MAIL.test(email || '') && ok('google')) return 'google'
+  if (ios && ok('microsoft')) return 'microsoft'
+  return ok('google') ? 'google' : ok('microsoft') ? 'microsoft' : null
+}

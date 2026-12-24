@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { handle, TOOLS } from '../src/mcp.js'
+import { handle, TOOLS, INSTRUCTIONS } from '../src/mcp.js'
 
 const box = (over = {}) => ({ brief: async () => ({ text: '# FitSmarter: my training', at: 0 }), send: async () => ({ delivered: true, results: [{ ok: true, said: 'Sled hack squat added to the workout in progress' }] }), ...over })
 
@@ -96,4 +96,15 @@ test('new changes go to the app as their request types; an old app is told to up
   const old = await call('log_measurements', { values: { waist: 80 } }, { send: async () => ({ delivered: true, results: [{ ok: false, said: 'unknown request type (log_workout, ...)' }] }) })
   assert.match(old.result.content[0].text, /2\.16\.0/)
   for (const t of TOOLS) assert.ok(t.annotations.title && typeof t.annotations.readOnlyHint === 'boolean', t.name)
+})
+
+test('Google Connected Apps policy: every tool that changes data is destructive, every read is read-only, and the instructions name no tool', () => {
+  for (const t of TOOLS) {
+    const a = t.annotations
+    assert.equal(typeof a.readOnlyHint, 'boolean', t.name); assert.equal(typeof a.destructiveHint, 'boolean', t.name)
+    if (t.name.startsWith('get_')) assert.ok(a.readOnlyHint && !a.destructiveHint, t.name + ' reads only')
+    else assert.ok(!a.readOnlyHint && a.destructiveHint, t.name + ' asks to confirm')
+    assert.doesNotMatch(t.description, /\b(MUST|CRITICAL|IMPORTANT|ALWAYS)\b/, t.name)
+  }
+  for (const t of TOOLS) assert.ok(!INSTRUCTIONS.includes(t.name), 'instructions do not name ' + t.name)
 })

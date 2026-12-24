@@ -4,7 +4,7 @@
 //   POST /mcp/<secret>        the MCP endpoint an AI connects to (the link the app shows)
 //   POST /mcp                 the same with a sign-in token (AI app directories: oauth.js)
 //   /app/<secret>/...         the app's side: ws, brief, pending, results, pair, DELETE
-//   /authorize, /token, /register, /.well-known/...   sign-in with a code from the app (oauth.js)
+//   /authorize, /token, /register, /revoke, /.well-known/...   sign-in with a code from the app (oauth.js)
 //
 // The secret in the link is the only key: the app makes it (32 random bytes), and whoever has
 // the link can use the connector, so the app says to keep it private. Each secret is its own
@@ -30,18 +30,19 @@ export default {
     if (o) return o
     let fwd = req, via = 'link', m
     if (url.pathname === '/mcp' || url.pathname === '/mcp/') {
-      const s = await bearer(req, env, url)
-      if (s instanceof Response) return s
-      const u = new URL(req.url); u.pathname = '/mcp/' + s
+      const who = await bearer(req, env, url)
+      if (who instanceof Response) return who
+      const u = new URL(req.url); u.pathname = '/mcp/' + who.s
       fwd = new Request(u, req)
       fwd.headers.set('X-FS-Via', 'oauth')
-      m = [null, 'mcp', s]; via = 'oauth'
+      fwd.headers.set('X-FS-Client', String(who.h || ''))   // the box refuses a revoked client
+      m = [null, 'mcp', who.s]; via = 'oauth'
     } else {
       m = KEY.exec(url.pathname)
       if (!m) return new Response(url.pathname === '/' ? 'FitSmarter AI connector. Turn it on in FitSmarter → Settings → Cloud & AI.' : 'not found', { status: url.pathname === '/' ? 200 : 404 })
       // the app's side only from the app's own pages (or no browser at all); MCP from anywhere
       if (m[1] === 'app' && req.headers.get('Origin') && !c) return new Response('{"error":"origin not allowed"}', { status: 403 })
-      fwd = new Request(req); fwd.headers.delete('X-FS-Via')
+      fwd = new Request(req); fwd.headers.delete('X-FS-Via'); fwd.headers.delete('X-FS-Client')
     }
     let res
     if (m[1] === 'app' && m[3] === '/pair' && req.method === 'POST') res = await makePair(env, m[2])

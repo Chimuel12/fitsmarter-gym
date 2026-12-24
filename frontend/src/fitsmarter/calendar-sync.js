@@ -164,7 +164,7 @@ export async function disconnectCalendar({ clear = false } = {}) {
     } catch { /* leave them: the calendar can be deleted by hand */ }
   }
   P.forget()
-  writeCal({})
+  writeCal(cfg.provider ? { last: cfg.provider } : {})   // offered first next time (calendar-events.js preferredCalendar)
   setStatus({ busy: false, error: null })
 }
 

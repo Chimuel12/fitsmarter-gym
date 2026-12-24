@@ -6,7 +6,7 @@ import worker, { Box } from '../src/index.js'
 function fakeEnv() {
   const boxes = new Map()
   const storage = () => { const m = new Map(); return {
-    get: async k => m.get(k), put: async (k, v) => { m.set(k, v) }, deleteAll: async () => m.clear(),
+    get: async k => m.get(k), put: async (k, v) => { m.set(k, v) }, delete: async k => m.delete(k), deleteAll: async () => m.clear(),
     setAlarm: async () => {}, deleteAlarm: async () => {} } }
   const BOX = { idFromName: n => n, get: id => {
     if (!boxes.has(id)) boxes.set(id, new Box({ storage: storage(), getWebSockets: () => [], acceptWebSocket() {} }))
@@ -67,10 +67,23 @@ test('the whole sign-in: register, app code, authorize, token, MCP, refresh, tur
   const ref = await (await tok({ grant_type: 'refresh_token', refresh_token: t.refresh_token })).json()
   assert.equal(ref.refresh_token, t.refresh_token, 'the same refresh token comes back')
 
+  // the AI app unlinks (RFC 7009): its tokens stop at once; a new sign-in with a fresh code undoes it
+  const meta = await (await call(env, '/.well-known/oauth-authorization-server')).json()
+  assert.equal(meta.revocation_endpoint, W + '/revoke')
+  const rv = await call(env, '/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: t.refresh_token, client_id: reg.client_id }) })
+  assert.equal(rv.status, 200)
+  assert.equal((await mcp(ref.access_token, rpc('tools/list'))).status, 401, 'access tokens of a revoked client stop')
+  assert.equal((await tok({ grant_type: 'refresh_token', refresh_token: t.refresh_token })).status, 400, 'its refresh token too')
+  assert.equal((await call(env, '/revoke', { method: 'POST', body: new URLSearchParams({ token: 'junk' }) })).status, 200, 'any token answers 200')
+  const { code: code2 } = await (await call(env, `/app/${secret}/pair`, { method: 'POST' })).json()
+  const back2 = new URL((await post(code2)).headers.get('Location'))
+  const t2 = await (await tok({ grant_type: 'authorization_code', code: back2.searchParams.get('code'), redirect_uri: redirect, code_verifier: verifier })).json()
+  assert.equal((await mcp(t2.access_token, rpc('tools/list'))).status, 200, 'signing in again gives access back')
+
   // turning the connector off in the app ends the link and every sign-in
   await call(env, `/app/${secret}`, { method: 'DELETE' })
-  assert.equal((await mcp(ref.access_token, rpc('tools/list'))).status, 401)
-  assert.equal((await tok({ grant_type: 'refresh_token', refresh_token: t.refresh_token })).status, 400)
+  assert.equal((await mcp(t2.access_token, rpc('tools/list'))).status, 401)
+  assert.equal((await tok({ grant_type: 'refresh_token', refresh_token: t2.refresh_token })).status, 400)
   assert.equal((await call(env, `/mcp/${secret}`, { method: 'POST', body: rpc('tools/list') })).status, 404)
   assert.equal((await call(env, `/app/${secret}/pair`, { method: 'POST' })).status, 410)
 })

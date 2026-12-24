@@ -63,11 +63,15 @@ export class Box {
   async internal(path, req) {
     const st = this.state.storage, b = req.method === 'GET' ? {} : await req.json().catch(() => ({}))
     if (path === 'alive') return json({ off: !!(await st.get('off')) })
+    // A client (an AI app, by its hash) the user unlinked: refused until it signs in again.
+    if (path === 'check') return json({ off: !!(await st.get('off')), revoked: !!(b.h && await st.get('rv:' + b.h)) })
+    if (path === 'revoke') { if (b.h && !(await st.get('off'))) await st.put('rv:' + b.h, Date.now()); return json({ ok: true }) }
     if (path === 'use') {   // an authorization code is good once
       if (await st.get('off')) return json({ ok: false })
       const k = 'code:' + String(b.j || '')
       if (await st.get(k)) return json({ ok: false })
       await st.put(k, Date.now())
+      if (b.h) await st.delete('rv:' + b.h)   // a new sign-in undoes an old revoke
       await this.touch()
       return json({ ok: true })
     }
@@ -86,6 +90,8 @@ export class Box {
     const url = new URL(req.url), path = url.pathname.replace(/^\/(mcp|app)\/[^/]+/, '/$1').replace(/\/+$/, '')
     const off = await this.state.storage.get('off')
     if (off && path === '/mcp') return req.headers.get('X-FS-Via') === 'oauth' ? json({ error: 'off' }, 401) : json({ error: 'This FitSmarter connector was turned off.' }, 404)
+    const client = req.headers.get('X-FS-Via') === 'oauth' ? req.headers.get('X-FS-Client') : null
+    if (client && path === '/mcp' && await this.state.storage.get('rv:' + client)) return json({ error: 'revoked' }, 401)
     if (off && path.startsWith('/app') && req.method !== 'DELETE') return json({ error: 'off' }, 410)
     if (path === '/mcp' && req.method === 'POST') {
       let msg

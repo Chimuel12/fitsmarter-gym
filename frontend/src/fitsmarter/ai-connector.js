@@ -16,6 +16,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { aiBrief, applyAiRequests, takeTodayAdds } from './ai-link.js'
 import { aiData } from './ai-data.js'
+import { MOBILE } from '../lib/mobile.js'
 
 export const AI_URL = String(import.meta.env.VITE_AI_URL || 'https://fitsmarter-ai.fitsmarter-push.workers.dev').replace(/\/+$/, '')
 const KEY = 'fs_ai_link'
@@ -91,12 +92,23 @@ function apply(requests) {
 
 /* ---------- the summary the AI reads ---------- */
 let briefTm = null, lastBrief = ''
+// The phone's vitals (lib/health-sync.js), when its health data is read: they go in the summary's
+// Health part (ai-link.js healthLines). Kept here, as they are not in S.
+let vitalsStore = null
+function watchVitals() {
+  if (!MOBILE) return
+  import('../lib/health-sync.js').then(m => {
+    const up = () => m.loadHealth().then(h => { vitalsStore = h?.readVitals ? h.vitals : null; briefSoon(2000) }).catch(() => {})
+    up()
+    m.onHealthChange?.(up)
+  }).catch(() => {})
+}
 function briefSoon(ms = 8000) {
   clearTimeout(briefTm)
   briefTm = setTimeout(() => {
     if (!linkCfg().key) return
     sendData()
-    const text = aiBrief(useStore.getState().S)
+    const text = aiBrief(useStore.getState().S, { vitals: vitalsStore })
     if (text === lastBrief) return
     const put = { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text }
     app('/brief', put).then(r => { if (r.ok) lastBrief = text }).catch(() => {})
@@ -163,7 +175,7 @@ export async function turnOn() {
   saveCfg({ key })
   useStore.getState().update(s => { s.aiLink = { key } })
   lastBrief = ''; lastData = ''
-  const text = aiBrief(useStore.getState().S)
+  const text = aiBrief(useStore.getState().S, { vitals: vitalsStore })
   const r = await app('/brief', { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text }).catch(() => null)
   if (!r?.ok) { saveCfg(null); throw new Error(t('The AI connector could not be reached. Check the internet connection and tap again.')) }
   lastBrief = text
@@ -195,6 +207,7 @@ let started = false
 export function startAiLink() {
   if (started) return
   started = true
+  watchVitals()
   let last = useStore.getState().S
   const check = S => { if (S?.aiToday && S.active && !S.active.editingWorkoutId) useStore.getState().update(s => { const n = takeTodayAdds(s); if (n) try { useUI.getState().toast?.(t('Added what your AI asked for today')) } catch { /* */ } }) }
   check(last)

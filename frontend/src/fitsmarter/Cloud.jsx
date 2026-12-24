@@ -10,6 +10,7 @@ import { IOS_APP } from './Compete.jsx'
 import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS } from './cloud.js'
 import { AI_URL, turnOn, turnOff, pairCode } from './ai-connector.js'
 import { calState, onCal, connectCalendar, disconnectCalendar, syncCalendar, calAvailable } from './calendar-sync.js'
+import { preferredCalendar } from './calendar-events.js'
 import './fitsmarter.css'
 
 const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
@@ -88,27 +89,32 @@ function ConnectorCard() {
 }
 
 /* Your plan and workouts in Google Calendar or Outlook: a calendar of its own, "FitSmarter",
- * kept in sync by itself. calendar-sync.js. */
-function CalendarCard() {
+ * kept in sync by itself (calendar-sync.js). One button, for the calendar the user already uses
+ * (calendar-events.js preferredCalendar); the other one is a small link under it. */
+const CAL_NAME = { google: () => t('Google Calendar'), microsoft: () => t('Outlook') }
+function CalendarCard({ cloud }) {
   const [s, set] = useState(calState)
+  const [pick, setPick] = useState(null)
   useEffect(() => onCal(() => set(calState())), [])
-  const google = !IOS_APP, microsoft = calAvailable('microsoft')
-  if (!s.on) return <div className="card fs-drive">
+  const can = { google: !IOS_APP, microsoft: calAvailable('microsoft') }
+  const best = preferredCalendar({ last: s.last, cloud: cloud.provider, email: cloud.email, ios: IOS_APP, can })
+  const id = pick && can[pick] ? pick : best
+  const other = id === 'google' ? 'microsoft' : 'google'
+  if (!id) return null
+  if (!s.on) return <div className="card fs-drive fs-cal">
     <h3 style={{ margin: 0 }}>{t('Calendar')}</h3>
-    <p className="fs-muted">{t('Your planned sessions and finished workouts in your own calendar, in a calendar of their own called FitSmarter. They stay in sync by themselves and show on every device where you use that calendar.')}</p>
-    {google && <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCalendar('google').then(() => toast(t('Synced'))).catch(fail)}>{s.busy ? t('Connecting…') : t('Connect Google Calendar')}</button>}
-    {microsoft && <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCalendar('microsoft').then(() => toast(t('Synced'))).catch(fail)}>{s.busy ? t('Connecting…') : t('Connect Outlook Calendar')}</button>}
+    <p className="fs-muted">{t('Your plan and workouts in {0}, in a calendar called FitSmarter. It keeps itself up to date.', CAL_NAME[id]())}</p>
+    <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCalendar(id).then(() => toast(t('Synced'))).catch(fail)}>{s.busy ? t('Connecting…') : t('Add to {0}', CAL_NAME[id]())}</button>
+    {can[other] && !s.busy && <button className="fs-textlink" onClick={() => setPick(other)}>{t('Use {0} instead', CAL_NAME[other]())}</button>}
   </div>
-  return <div className="card fs-drive">
+  const name = CAL_NAME[s.provider]?.() || s.label
+  return <div className="card fs-drive fs-cal">
     <h3 style={{ margin: 0 }}>{t('Calendar')}</h3>
-    <div className="fs-kv"><span>{t('Calendar')}</span><b>{s.label} · FitSmarter</b></div>
-    {s.email && <div className="fs-kv"><span>{t('Account')}</span><b>{s.email}</b></div>}
-    <div className="fs-kv"><span>{t('Last sync')}</span><b>{s.busy ? t('Syncing…') : when(s.last)}</b></div>
-    {s.error && <p className="fs-small fs-warn">{s.error === 'tap' ? t('Tap Sync now to reconnect {0}.', s.label) : s.error}</p>}
-    <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => syncCalendar({ interactive: true }).then(() => toast(t('Synced'))).catch(fail)}>{t('Sync now')}</button>
+    <div className="fs-kv"><span>{name}</span><b>{s.busy ? t('Syncing…') : when(s.last)}</b></div>
+    {s.error && <p className="fs-small fs-warn">{s.error === 'tap' ? t('Tap Sync now to reconnect {0}.', name) : s.error}</p>}
     <div className="fs-two">
-      <button className="btn" disabled={s.busy} onClick={() => disconnectCalendar().catch(fail)}>{t('Disconnect')}</button>
-      <button className="btn fs-danger" disabled={s.busy} onClick={() => { if (confirm(t('Remove the FitSmarter events from your calendar and disconnect?'))) disconnectCalendar({ clear: true }).catch(fail) }}>{t('Remove events')}</button>
+      <button className="btn fs-primary" disabled={s.busy} onClick={() => syncCalendar({ interactive: true }).then(() => toast(t('Synced'))).catch(fail)}>{t('Sync now')}</button>
+      <button className="btn" disabled={s.busy} onClick={() => { if (confirm(t('Turn off the calendar? The FitSmarter events are taken out of {0}.', name))) disconnectCalendar({ clear: true }).catch(fail) }}>{t('Turn off')}</button>
     </div>
   </div>
 }
@@ -121,7 +127,7 @@ export default function Cloud() {
     <div className="sp-nav"><button className="sp-back" onClick={() => nav('/settings')}><span>‹ {t('Settings')}</span></button></div>
     <div className="hdr"><div style={{ flex: 1 }}><h1>{t('Cloud & AI')}</h1><div className="sub">{t('Your data, in your own cloud, on every device')}</div></div></div>
     <CloudCard s={s} />
-    <CalendarCard />
+    <CalendarCard cloud={s} />
     <ConnectorCard />
   </div>
 }

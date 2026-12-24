@@ -14,6 +14,8 @@ import { applyAdapt } from '../lib/coach-adapt.js'
 import { createRoutine, updateRoutine, routineWeekdays } from '../lib/routine-write.js'
 import { addWeighIn } from '../lib/weigh-ins.js'
 import { applyMoreRequest, MORE_TYPES } from './ai-data.js'
+import { formDays, formScore } from '../lib/daily-form.js'
+import { isOn } from '../lib/modules.js'
 
 export const AI_FILE = 'FitSmarter for AI.md'
 export const INBOX_FILE = 'FitSmarter inbox.json'
@@ -62,7 +64,40 @@ export function aiInstructions(unit = 'kg') {
 }
 
 /** Everything an AI needs, in Markdown: profile, plan, recent sessions, body weight, how to ask. */
-export function aiBrief(S, { now = Date.now(), workouts = 40, weighIns = 30 } = {}) {
+/**
+ * The Health module's part of the summary, so an AI can write a health report: the daily
+ * check-ins (lib/daily-form.js) and the phone's vitals (lib/vitals.js store: { days: { iso:
+ * { sleepMin, rhr, hrv, steps } } }), the last `days` days that have any. Nothing with the module off.
+ */
+export function healthLines(S, vitals = null, days = 14) {
+  if (!isOn(S, 'health')) return []
+  const out = []
+  const forms = formDays(S).slice(-days).reverse()
+  if (forms.length) {
+    out.push('Daily check-ins, 1 to 5 (sleep and energy: higher is better; soreness and stress: lower is better):')
+    for (const f of forms) {
+      const parts = [['sleep', f.sleep], ['energy', f.energy], ['soreness', f.sore], ['stress', f.stress]].filter(([, v]) => v != null).map(([k, v]) => `${k} ${v}`)
+      const sc = formScore(f)
+      out.push(`- ${f.d}: ${parts.join(', ')}${sc != null ? ` (form ${sc}/5)` : ''}${f.lighter ? ', chose a lighter session' : ''}`)
+    }
+  }
+  const vd = vitals && typeof vitals.days === 'object' && vitals.days ? vitals.days : {}
+  const vk = Object.keys(vd).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse()
+  const rows = []
+  for (const d of vk) {
+    const v = vd[d] || {}, parts = []
+    if (v.sleepMin > 0) parts.push(`slept ${Math.round(v.sleepMin / 6) / 10} h`)
+    if (v.rhr > 0) parts.push(`resting pulse ${Math.round(v.rhr)} bpm`)
+    if (v.hrv > 0) parts.push(`HRV ${Math.round(v.hrv)} ms`)
+    if (v.steps > 0) parts.push(`${Math.round(v.steps)} steps`)
+    if (parts.length) rows.push(`- ${d}: ${parts.join(', ')}`)
+    if (rows.length >= days) break
+  }
+  if (rows.length) { if (out.length) out.push(''); out.push('From the phone\'s health data:', ...rows) }
+  return out
+}
+
+export function aiBrief(S, { now = Date.now(), workouts = 40, weighIns = 30, vitals = null } = {}) {
   S = S || {}
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const out = ['# FitSmarter: my training', '', `Updated ${iso(now)}. Weights are in ${unit}. Written by the FitSmarter app for an AI assistant: read it to answer questions about my training, and see the end to change things.`, '']
@@ -103,6 +138,9 @@ export function aiBrief(S, { now = Date.now(), workouts = 40, weighIns = 30 } = 
 
   const bw = (S.bodyweight || []).filter(b => b && b.d && b.w > 0).slice().sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, weighIns)
   if (bw.length) out.push('## Body weight', '', bw.map(b => `- ${b.d}: ${b.w} ${unit}`).join('\n'), '')
+
+  const health = healthLines(S, vitals)
+  if (health.length) out.push('## Health', '', ...health, '')
 
   out.push(aiInstructions(unit), '')
   return out.join('\n')

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { aiBrief, parseInbox, applyAiRequests, inboxAfter, INBOX_EXAMPLE } from './ai-link.js'
+import { aiBrief, healthLines, parseInbox, applyAiRequests, inboxAfter, INBOX_EXAMPLE } from './ai-link.js'
 
 const NOW = new Date('2026-12-11T20:00:00').getTime()
 const base = () => ({ unit: 'kg', workouts: [], routines: [], week: {}, bodyweight: [], customEx: [] })
@@ -59,5 +59,25 @@ describe('add an exercise to today', () => {
   it('asks back when the name is unclear', () => {
     const [r] = applyAiRequests(base(), [{ type: 'add_exercise_today', exercise: 'Zzzz lift' }], { now: NOW })
     expect(r.ok).toBe(false)
+  })
+})
+
+describe('healthLines: the Health part of the summary', () => {
+  const S = { modules: { health: true }, dayForm: { '2026-12-20': { sleep: 4, energy: 3, sore: 2, stress: 1, _ts: 1 }, '2026-12-22': { sleep: 2, energy: 2, _ts: 2 } } }
+  const vitals = { days: { '2026-12-22': { sleepMin: 432, rhr: 57.6, hrv: 44.2, steps: 8231 }, '2026-12-21': { steps: 3000 } } }
+  it('lists the check-ins newest first, then the phone vitals', () => {
+    const l = healthLines(S, vitals)
+    expect(l[0]).toMatch(/^Daily check-ins/)
+    expect(l[1]).toMatch(/^- 2026-12-22: sleep 2, energy 2/)
+    expect(l[2]).toBe('- 2026-12-20: sleep 4, energy 3, soreness 2, stress 1 (form 4/5)')
+    expect(l).toContain('- 2026-12-22: slept 7.2 h, resting pulse 58 bpm, HRV 44 ms, 8231 steps')
+    expect(l).toContain('- 2026-12-21: 3000 steps')
+  })
+  it('says nothing with the Health module off or no data', () => {
+    expect(healthLines({ ...S, modules: { health: false } }, vitals)).toEqual([])
+    expect(healthLines({ modules: { health: true } }, null)).toEqual([])
+  })
+  it('lands in the summary under ## Health', () => {
+    expect(aiBrief(S, { vitals })).toContain('## Health')
   })
 })

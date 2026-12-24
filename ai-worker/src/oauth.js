@@ -65,6 +65,8 @@ export const metadata = url => ({
   client_id_metadata_document_supported: true,
   authorization_response_iss_parameter_supported: true,
   scopes_supported: ['fitsmarter'],
+  revocation_endpoint: base(url) + '/revoke',
+  revocation_endpoint_auth_methods_supported: ['none', 'client_secret_post', 'client_secret_basic'],
   service_documentation: 'https://chimuel12.github.io/fitsmarter-gym/ai.html',
 })
 export const resourceMetadata = url => ({
@@ -222,15 +224,16 @@ async function token(req, env) {
     if (!z || z.h !== hash || z.e < Date.now()) return oerr('invalid_grant', 'The code is not valid or has expired.')
     if (f.redirect_uri && f.redirect_uri !== z.ru) return oerr('invalid_grant', 'redirect_uri does not match.')
     if (!f.code_verifier || await sha256u(f.code_verifier) !== z.cc) return oerr('invalid_grant', 'PKCE check failed.')
-    const used = await internal(boxOf(env, z.s), 'use', { j: z.j })
+    const used = await internal(boxOf(env, z.s), 'use', { j: z.j, h: hash })
     if (!used.ok) return oerr('invalid_grant', 'The code was already used, or the connector is off.')
     return json(await tokens(env, z.s, hash, await seal(env, 'r', { s: z.s, h: hash })))
   }
   if (f.grant_type === 'refresh_token') {
     const r = await open(env, 'r', f.refresh_token)
     if (!r || r.h !== hash) return oerr('invalid_grant', 'The refresh token is not valid.')
-    const alive = await internal(boxOf(env, r.s), 'alive', null, 'GET')
+    const alive = await internal(boxOf(env, r.s), 'check', { h: hash })
     if (alive.off) return oerr('invalid_grant', 'The connector was turned off in FitSmarter.')
+    if (alive.revoked) return oerr('invalid_grant', 'This sign-in was revoked. Connect again with a new code.')
     return json(await tokens(env, r.s, hash, f.refresh_token))   // the same refresh token, as Google asks
   }
   return oerr('unsupported_grant_type', 'Use authorization_code or refresh_token.')
@@ -239,11 +242,25 @@ async function tokens(env, s, h, refresh) {
   return { access_token: await seal(env, 'a', { s, h, e: Date.now() + ACCESS_S * 1000 }), token_type: 'Bearer', expires_in: ACCESS_S, refresh_token: refresh, scope: 'fitsmarter' }
 }
 
-/** Bearer token on /mcp → the box secret, or a 401 Response that tells the client where to sign in. */
+/**
+ * POST /revoke (RFC 7009): an AI app unlinking FitSmarter. The token's client loses access to that
+ * connector at once (its access tokens and its refresh token); a new sign-in with a code from the
+ * app gives it back. Answers 200 for any token, as the RFC asks.
+ */
+async function revoke(req, env) {
+  const type = req.headers.get('Content-Type') || ''
+  const f = type.includes('application/json') ? await req.json().catch(() => ({})) : Object.fromEntries((await req.formData().catch(() => new FormData())).entries())
+  const tok = String(f.token || '')
+  const t = (await open(env, 'r', tok)) || (await open(env, 'a', tok))
+  if (t?.s && t?.h) await internal(boxOf(env, t.s), 'revoke', { h: t.h }).catch(() => null)
+  return new Response(null, { status: 200, headers: { 'Cache-Control': 'no-store' } })
+}
+
+/** Bearer token on /mcp → { s: the box secret, h: the client }, or a 401 Response that tells the client where to sign in. */
 export async function bearer(req, env, url) {
   const m = /^Bearer (\S+)$/i.exec(req.headers.get('Authorization') || '')
   const a = m ? await open(env, 'a', m[1]) : null
-  if (a && a.e > Date.now()) return a.s
+  if (a && a.e > Date.now()) return { s: a.s, h: a.h }
   return unauthorized(url, m ? 'invalid_token' : null)
 }
 export function unauthorized(url, error) {
@@ -254,7 +271,7 @@ export function unauthorized(url, error) {
 /** The sign-in routes. → a Response, or null when the path is not one of them. */
 export async function oauthRoute(req, env, url) {
   const p = url.pathname
-  if (req.method === 'OPTIONS' && (p.startsWith('/.well-known/') || p === '/register' || p === '/token'))
+  if (req.method === 'OPTIONS' && (p.startsWith('/.well-known/') || p === '/register' || p === '/token' || p === '/revoke'))
     return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, Mcp-Protocol-Version', 'Access-Control-Max-Age': '86400' } })
   if (req.method === 'GET' && (p === '/.well-known/oauth-authorization-server' || p === '/.well-known/openid-configuration' || p === '/.well-known/oauth-authorization-server/mcp')) return json(metadata(url))
   if (req.method === 'GET' && (p === '/.well-known/oauth-protected-resource' || p === '/.well-known/oauth-protected-resource/mcp')) return json(resourceMetadata(url))
@@ -264,6 +281,7 @@ export async function oauthRoute(req, env, url) {
   }
   if (p === '/register' && req.method === 'POST') return register(req, env)
   if (p === '/token' && req.method === 'POST') return token(req, env)
+  if (p === '/revoke' && req.method === 'POST') return revoke(req, env)
   if (p === '/authorize' && req.method === 'GET') {
     const q = Object.fromEntries(KEEP.map(k => [k, url.searchParams.get(k) || '']))
     const c = await checkAuthorize(env, q)

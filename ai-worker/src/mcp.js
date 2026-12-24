@@ -5,11 +5,11 @@
 export const VERSION = '1.0.0'
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
+// What the server is, not how to use its tools (Google's MCP guidance for server instructions).
 export const INSTRUCTIONS = [
-  'FitSmarter is the user\'s gym and body-weight tracker. get_my_training gives an overview (plan, recent workouts, body weight); the other get_ tools read one part in full: get_workouts (any date range or exercise), get_exercise_history, get_personal_records, get_body (weight, goal, measurements), get_plan, get_stats.',
-  'Changes go to the app on their phone: they show up at once when FitSmarter is open, otherwise the next time it opens.',
-  'Use the user\'s words for exercises ("sled hack squat"); when a name matches several exercises the answer lists candidates: ask the user which one, then call again.',
-  'Only change what the user asked for, and confirm with the user before deleting anything.',
+  'FitSmarter is the user\'s own gym and body-weight tracker: their training plan, logged workouts with every set, personal records, body weight and measurements, and the daily health check-ins they keep in the app.',
+  'Changes are applied by the FitSmarter app on the user\'s phone or browser: at once while it is open, otherwise the next time it opens.',
+  'Exercises are named the way the user says them; when a name fits several exercises the answer lists the candidates for the user to choose from.',
 ].join(' ')
 
 const ex = { type: 'string', description: 'Exercise name as the user said it, e.g. "sled hack squat", or an id from an earlier answer.' }
@@ -18,12 +18,14 @@ const weekdays = { type: 'array', items: { type: 'string', enum: ['monday', 'tue
 const slot = { type: 'object', required: ['exercise'], properties: { exercise: ex, sets: { type: 'integer', minimum: 1 }, reps: { type: 'integer', minimum: 1 }, seconds: { type: 'integer', minimum: 1 }, weight: { type: 'number', minimum: 0 }, rest_sec: { type: 'integer', minimum: 0 }, note: { type: 'string' } } }
 const loggedSet = { type: 'object', properties: { reps: { type: 'integer', minimum: 1 }, seconds: { type: 'number', minimum: 1 }, weight: { type: 'number', minimum: 0 }, warmup: { type: 'boolean' }, failure: { type: 'boolean' }, rir: { type: 'number' }, rpe: { type: 'number' }, minutes: { type: 'integer' }, speed: { type: 'number' }, distance: { type: 'number' }, incline: { type: 'number' } } }
 const ro = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
-const rw = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
-const rwReplace = { ...rw, destructiveHint: true }   // can replace a routine's exercises
+// Every tool that changes the user's data is marked destructive, so the AI app asks the user to
+// confirm it (Google's Connected Apps policy: tools that alter persistent state or delete data).
+const rw = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }
+const rwReplace = rw
 
 export const TOOLS = [
   { name: 'get_my_training', title: 'Read my training', annotations: ro,
-    description: 'The user\'s FitSmarter data: profile, routines and weekly plan, recent workouts with every set, body weight.',
+    description: 'An overview of the user\'s FitSmarter data: profile, routines and weekly plan, recent workouts with every set, body weight, and the health check-ins (sleep, energy, soreness, stress) and phone vitals when the user keeps them.',
     inputSchema: { type: 'object', properties: {} } },
   { name: 'add_exercise_today', title: 'Add an exercise to today\'s workout', annotations: rw,
     description: 'Adds an exercise to the workout in progress in FitSmarter, or, when none is running, to today\'s workout as soon as it starts. E.g. "add sled hack squat to today\'s workout, 3 x 10".',

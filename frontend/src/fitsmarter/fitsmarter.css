@@ -393,3 +393,5 @@
 .narrow .hdr.fs-subhdr>.grow{flex:1;min-width:0}
 .fs-subhdr h1{font-size:28px}
 .fs-promo svg.fs-promo-ic{width:40px;height:40px}
+.fs-textlink{display:block;margin:10px auto 0;background:none;border:0;color:var(--acc);font:inherit;font-size:14px;cursor:pointer}
+.fs-cal .fs-two{margin-top:10px}
