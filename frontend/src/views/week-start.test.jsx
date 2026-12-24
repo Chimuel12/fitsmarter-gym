@@ -92,7 +92,7 @@ describe('Settings — week starts on', () => {
 })
 
 describe('Plan — the week schedule follows the setting', () => {
-  const mount = () => act(() => root.render(<Plan />))
+  const mount = () => act(() => root.render(<Plan view="schedule" />))
   const planDays = () => [...host.querySelectorAll('.plan-day')].map(e => e.getAttribute('aria-label'))
 
   it('runs Monday to Sunday by default', () => {
@@ -119,7 +119,7 @@ describe('Plan — the week schedule follows the setting', () => {
 })
 
 describe('Plan — a combined day (combine routines)', () => {
-  const mount = () => act(() => root.render(<Plan />))
+  const mount = () => act(() => root.render(<Plan view="schedule" />))
   const day = name => [...host.querySelectorAll('.plan-day')].find(el => el.getAttribute('aria-label') === name)
 
   beforeEach(() => {

@@ -55,8 +55,8 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
 // the mocked store is not reactive: re-mount to see a write render
-const mount = over => { mocks.S = baseS(over); act(() => root.render(<Plan />)) }
-const remount = () => act(() => root.render(<Plan key={Math.random()} />))
+const mount = over => { mocks.S = baseS(over); act(() => root.render(<Plan view="schedule" />)) }
+const remount = () => act(() => root.render(<Plan view="schedule" key={Math.random()} />))
 const rows = () => [...host.querySelectorAll('.rotation-row')]
 const names = () => rows().map(r => r.querySelector('.tt').textContent)
 const click = el => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })))
@@ -338,26 +338,21 @@ describe('Plan — Schedule extras', () => {
     expect(host.querySelector('.plan-link')).toBe(null)
   })
 
-  it('switches to Routines and remembers it for next time', () => {
-    mount()
-    const seg = label => [...host.querySelectorAll('.plan-views button')].find(b => b.textContent === label)
-    click(seg('Routines'))
-    expect(localStorage.getItem('gym_plan_view')).toBe('routines')
+  it('the Workout tab shows routine cards; the schedule and the list are screens of their own', () => {
+    mocks.S = baseS(); act(() => root.render(<Plan />))
     expect(host.querySelector('.plan-mode')).toBe(null)
+    expect([...host.querySelectorAll('.fs-wbtn')].map(b => b.textContent)).toEqual(['Start empty workout', 'New routine', 'Explore'])
+    act(() => root.render(<Plan view="routines" />))
     expect(host.querySelector('.plan-routines')).toBeTruthy()
-    act(() => root.unmount()); root = createRoot(host)
-    act(() => root.render(<Plan />))
-    expect(seg('Routines').className).toContain('on')
-    click(seg('Schedule'))
-    expect(localStorage.getItem('gym_plan_view')).toBe('schedule')
+    act(() => root.render(<Plan view="schedule" />))
     expect(host.querySelector('.plan-mode')).toBeTruthy()
   })
 
-  it('one Plan menu holds share, print, import, the QR scanner, the starter plans and the programmes', () => {
-    mount()
+  it('one Plan menu holds the schedule, the list, share, print, import, the QR scanner and the programmes', () => {
+    mocks.S = baseS(); act(() => root.render(<Plan />))
     click(byLabel('Plan options'))
     const items = menuSheet.mock.calls.at(-1)[0].items.filter(Boolean)
-    expect(items.map(i => i.label)).toEqual(['Export plan file', 'Print / Save as PDF', 'Import a plan file', 'Scan a QR code', 'Load starter plan', 'Routine from a past workout', 'Programmes'])
+    expect(items.map(i => i.label)).toEqual(['Weekly schedule', 'Manage routines', 'Export plan file', 'Print / Save as PDF', 'Import a plan file', 'Scan a QR code', 'Routine from a past workout', 'Programmes'])
     // #1010: off until there is a workout to start from.
     expect(items.find(i => i.label === 'Routine from a past workout').disabled).toBe(!(mocks.S.workouts || []).length)
   })

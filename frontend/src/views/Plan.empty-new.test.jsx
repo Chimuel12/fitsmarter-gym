@@ -38,7 +38,7 @@ afterEach(() => { act(() => root.unmount()); host.remove() })
 
 describe('Plan with no routines', () => {
   it('offers New routine right in the empty state, and it opens the new routine\'s editor', () => {
-    act(() => root.render(<Plan />))
+    act(() => root.render(<Plan view="schedule" />))
     const empty = host.querySelector('.plan-empty')
     const labels = [...empty.querySelectorAll('button')].map(b => b.textContent.trim())
     expect(labels).toEqual(['Load starter plan', 'New routine'])

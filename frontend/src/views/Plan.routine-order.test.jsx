@@ -31,7 +31,7 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => root.unmount()); host.remove(); localStorage.removeItem('gym_plan_view') })
 
-const mount = () => act(() => root.render(<Plan />))
+const mount = () => act(() => root.render(<Plan view="routines" />))
 const rows = () => [...host.querySelectorAll('.plan-routines .plan-routine')]
 const names = () => rows().map(e => e.querySelector('.tt').textContent)
 const stored = () => useStore.getState().S.routines.map(r => r.name)

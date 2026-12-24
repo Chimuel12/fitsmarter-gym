@@ -57,7 +57,7 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Plan />))
+const mount = () => act(() => root.render(<Plan view="schedule" />))
 const day = name => host.querySelector(`.plan-day[aria-label="${name}"]`)
 
 describe('Plan — the weekday rows', () => {
@@ -87,6 +87,8 @@ describe('Plan — the weekday rows', () => {
 })
 
 describe('Plan — the menu', () => {
+  // The menu and the Coach button sit on the Workout tab itself.
+  const mount = () => act(() => root.render(<Plan />))
   const openMenu = () => {
     act(() => host.querySelector('button[aria-label="Plan options"]').click())
     return menuSheet.mock.calls.at(-1)[0]

@@ -47,7 +47,7 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Plan />))
+const mount = () => act(() => root.render(<Plan view="schedule" />))
 // a single routine says how many exercises it has; a combined day says how many routines
 const countOn = day => host.querySelector(`.plan-day[aria-label="${day}"] .ss`)?.textContent
 

@@ -303,27 +303,36 @@ export function loadStarterPlan(planId, profile) {
 // Intl joins the days the way each language does it — "and" vs "und", "、" in Chinese.
 const dayList = days => new Intl.ListFormat(dateLocale()).format(days.map(d => t(DAYN[d])))
 
+/** A starter plan's name and one-line description, in the language on screen. */
+export const starterPlanCopy = id => PLAN_COPY[id]?.() || null
+
+/**
+ * Loads starter plan `id` (fitted to equipment profile `fit`, or as written), asking first when
+ * one of its weekdays already holds a routine that still exists.
+ */
+export function chooseStarterPlan(id, fit = null) {
+  const { week, routines } = S()
+  const days = starterPlanDays(id)
+  if (!days) return
+  const name = PLAN_COPY[id]().name
+  // A confirmation is only worth showing when one of those days is actually occupied — by a
+  // routine that still exists, not by a stale id the Plan already shows as "Rest".
+  const taken = day => [].concat(week[day] || []).some(id => routines.some(r => r.id === id))
+  if (!days.some(taken)) { loadStarterPlan(id, fit); return }
+  confirmSheet({
+    title: t('Load {0}?', name),
+    message: t('The new plan goes on {0}. Your existing routines stay; only those days of the weekly plan change.', dayList(days)),
+    confirmText: t('Load plan'),
+    onConfirm: () => loadStarterPlan(id, fit)
+  })
+}
+
 function StarterPlanChooser({ close }) {
-  const week = useStore(s => s.S.week)
-  const routines = useStore(s => s.S.routines)
   const profiles = useStore(s => s.S.equipProfiles) || []
   // Fitting starts on for the profile you already filter by; '' leaves the plan as written.
   const [fitId, setFitId] = useState(() => activeProfile(useStore.getState().S)?.id || '')
   const fit = profiles.find(p => p.id === fitId) || null
-  const choose = (id, name) => {
-    const days = starterPlanDays(id)
-    close()
-    // A confirmation is only worth showing when one of those days is actually occupied — by a
-    // routine that still exists, not by a stale id the Plan already shows as "Rest".
-    const taken = day => [].concat(week[day] || []).some(id => routines.some(r => r.id === id))
-    if (!days.some(taken)) { loadStarterPlan(id, fit); return }
-    confirmSheet({
-      title: t('Load {0}?', name),
-      message: t('The new plan goes on {0}. Your existing routines stay; only those days of the weekly plan change.', dayList(days)),
-      confirmText: t('Load plan'),
-      onConfirm: () => loadStarterPlan(id, fit)
-    })
-  }
+  const choose = id => { close(); chooseStarterPlan(id, fit) }
   return <>
     <h3>{t('Choose starter plan')}</h3>
     {profiles.length > 0
@@ -338,7 +347,7 @@ function StarterPlanChooser({ close }) {
       <div className="list">
         {list.map(({ id, days }) => {
           const { name, about } = PLAN_COPY[id]()
-          return <div key={id} className="item" data-plan={id} {...tappable(() => choose(id, name))}>
+          return <div key={id} className="item" data-plan={id} {...tappable(() => choose(id))}>
             <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name={gi ? (id === 'hotel' ? 'bed' : id === 'dumbbells' ? 'dumbbell' : 'house') : 'clipboard'} /></span>
             <div className="grow"><div className="tt">{name}</div><div className="ss">{t('{0} days per week', days)} · {about}</div></div>
             <Icon name="chevronRight" className="chev" />

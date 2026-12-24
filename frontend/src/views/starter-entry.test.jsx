@@ -33,7 +33,9 @@ afterEach(() => {
 
 const starterButton = () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Load starter plan')
 
-describe.each([['Home', Home], ['Plan', Plan]])('%s empty state', (_name, View) => {
+// FitSmarter: the schedule screen keeps the starter-plan offer; the Workout tab sends you to Explore.
+const Schedule = () => <Plan view="schedule" />
+describe.each([['Home', Home], ['Plan', Schedule]])('%s empty state', (_name, View) => {
   it('opens the starter plan chooser instead of loading one plan blind', () => {
     act(() => root.render(<View />))
     const button = starterButton()

@@ -36,7 +36,7 @@ function mount(view, extra = {}) {
   }, extra)
   useStore.setState({ S, user: null })
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  act(() => root.render(<Plan />))
+  act(() => root.render(<Plan view={view === 'routines' ? 'routines' : 'schedule'} />))
 }
 const S = () => useStore.getState().S
 const swrows = () => [...host.querySelectorAll('.swrow')]

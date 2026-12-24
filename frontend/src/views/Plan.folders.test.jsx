@@ -24,7 +24,7 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
-const mount = () => act(() => root.render(<Plan />))
+const mount = () => act(() => root.render(<Plan view="routines" />))
 const names = () => [...host.querySelectorAll('.plan-routines .plan-routine .tt')].map(e => e.textContent)
 const folder = name => [...host.querySelectorAll('.plan-folder')].find(b => b.textContent.includes(name))
 const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) })

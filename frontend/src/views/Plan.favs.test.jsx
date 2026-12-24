@@ -46,7 +46,7 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => { localStorage.setItem(KEY, 'routines'); act(() => root.render(<Plan />)) }
+const mount = () => { localStorage.setItem(KEY, 'routines'); act(() => root.render(<Plan view="routines" />)) }
 
 describe('Plan: favourite routines', () => {
   it('lists the starred routine first under Favourites, and not again in its folder', () => {

@@ -6,9 +6,11 @@ import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayIS
 import { t } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import {
-  dayAssignSheet, starterPlanSheet, confirmSheet, menuSheet,
+  dayAssignSheet, starterPlanSheet, confirmSheet, menuSheet, startFlow,
   planHasRoutines, exportPlanFile, printWholePlan, importPlanFile,
 } from '../sheets.jsx'
+import { startOrPreview } from '../components/StartSheets.jsx'
+import { exName } from '../lib/trainer-api.js'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -32,7 +34,7 @@ import {
   chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
 } from '../lib/rotation.js'
 import { isOn } from '../lib/modules.js'
-import { groupRoutines, folderOpen, setFolderOpen, folderOf } from '../lib/routine-folders.js'
+import { groupRoutines, folderOpen, setFolderOpen, folderOf, foldersOf, cleanFolder, FOLDER_MAX } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
@@ -41,9 +43,6 @@ import { routineSources } from '../lib/session-routines.js'
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it
 // lives in this browser's storage and not in S.
 export const PLAN_VIEW_KEY = 'gym_plan_view'
-const readView = () => {
-  try { return localStorage.getItem(PLAN_VIEW_KEY) === 'routines' ? 'routines' : 'schedule' } catch { return 'schedule' }
-}
 
 /* Undo for Plan's two removals (v1.3.11). Both go through the store's normal update, so sync
    sees an ordinary edit (a routine put back clears its own removal stamp, lib/sync-merge.js). */
@@ -136,7 +135,7 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }) {
 // The flash a row lands with when a swipe brought it (a duplicate, an undo): one per new value.
 let flashSeq = 0
 
-export default function Plan() {
+export default function Plan({ view: forced } = {}) {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -144,31 +143,28 @@ export default function Plan() {
   const coachMode = useStore(s => s.coachLocal?.mode)
   const user = useStore(s => s.user)
   const fileRef = useRef(null)
-  const [view, setViewState] = useState(readView)
-  const setView = v => {
-    setViewState(v)
-    try { localStorage.setItem(PLAN_VIEW_KEY, v) } catch { /* private mode: the view just isn't remembered */ }
-  }
+  // FitSmarter: Plan is the Workout tab (routines as cards, folders, Explore); the weekly
+  // schedule is its own screen, /plan/schedule, one tap from the menu and from Home.
+  const view = forced === 'schedule' || forced === 'routines' ? forced : 'workout'
 
-  /* The Coach's way in from Plan: its own button in the header (a banner over the week was too
-     loud, the last entry of the share menu too hidden). Gated by the same predicate every other
+  /* The Coach's way in: its own button in the header. Gated by the same predicate every other
      Coach surface uses, so an instance without the feature sees exactly the header it would have
      without it. */
   const showCoach = isOn(S, 'coach') && coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode })
 
-  // Share, print, import and starter plans: one menu behind the header button, so the
-  // two views below are only about the plan itself.
+  // Share, print, import, the schedule and reordering: one menu behind the header button.
   const openMenu = () => {
     const has = planHasRoutines(S)
     menuSheet({
-      title: t('Plan'),
+      title: t('Workout'),
       subtitle: has ? null : t('Add an exercise to a routine first. An empty plan has nothing to share.'),
       items: [
+        { icon: 'calendar', label: t('Weekly schedule'), sub: t('Which routine you train on which day.'), onClick: () => nav('/plan/schedule') },
+        { icon: 'list', label: t('Manage routines'), sub: t('Reorder, duplicate and delete them in a list.'), disabled: !S.routines.length, onClick: () => nav('/plan/routines') },
         { icon: 'share', label: t('Export plan file'), sub: t('A small file a friend can import into their own openGym. Routines only, none of your workouts or weigh-ins.'), disabled: !has, onClick: exportPlanFile },
         { icon: 'note', label: t('Print / Save as PDF'), disabled: !has, onClick: printWholePlan },
         { icon: 'download', label: t('Import a plan file'), onClick: () => fileRef.current?.click() },
         { icon: 'qr', label: t('Scan a QR code'), sub: t('A routine from a friend’s phone, the website or the poster by the squat rack.'), onClick: () => import('../components/ScanCode.jsx').then(m => m.scanQrCode()) },
-        { icon: 'clipboard', label: t('Load starter plan'), onClick: starterPlanSheet },
         { icon: 'history', label: t('Routine from a past workout'), disabled: !routineSources(S.workouts, 1).length, onClick: () => routineFromWorkoutSheet(id => nav('/plan/r/' + id)) },
         { icon: 'calendar', label: t('Programmes'), sub: t('Your routines as a block of weeks, with starter programmes to try.'), onClick: () => nav('/plan/programmes') },
       ],
@@ -177,28 +173,173 @@ export default function Plan() {
   const pickFile = ev => { const f = ev.target.files[0]; ev.target.value = ''; importPlanFile(f) }
 
   const mode = scheduleModeOf(S)
-  // A running programme wrote the schedule below (lib/programmes.js); the strip says whose it is.
+  // A running programme wrote the schedule (lib/programmes.js); the strip says whose it is.
   const progChip = programmeChip(S)
+  const strip = progChip && <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
+    <Icon name="calendar" /><span className="grow">{S.programmes?.[S.programme?.id]?.name || t('Programme')}</span><span className="tag acc">{progChip}</span>
+  </button>
 
-  return <div className="narrow plan">
+  if (view !== 'workout') return <div className="narrow plan">
+    <div className="hdr fs-subhdr">
+      <button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Back')} title={t('Back')}><Icon name="chevronLeft" /></button>
+      {view === 'schedule'
+        ? <div className="grow"><h1>{t('Weekly schedule')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
+        : <div className="grow"><h1>{t('Manage routines')}</h1><div className="sub">{routineCount(S.routines.length)}</div></div>}
+    </div>
+    {strip}
+    {view === 'schedule'
+      ? <Schedule S={S} update={update} nav={nav} mode={mode} />
+      : <Routines S={S} update={update} nav={nav} />}
+  </div>
+
+  return <div className="narrow plan fs-workout">
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
-      <div><h1>{t('Plan')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
+      <div><h1>{t('Workout')}</h1><div className="sub">{t('Routines and programmes')}</div></div>
       <div className="hdr-actions">
         {showCoach && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/coach')}>{t('Coach')}</Button>}
-        <button className="iconbtn" data-tour="plan-menu" onClick={openMenu} aria-label={t('Plan options')} title={t('Plan options')}><Icon name="share" /></button>
+        <button className="iconbtn" data-tour="plan-menu" onClick={openMenu} aria-label={t('Plan options')} title={t('Plan options')}><Icon name="more" /></button>
       </div>
     </div>
     <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
-    <Segmented className="plan-views" tour="plan-views" value={view} onChange={setView}
-      options={[{ value: 'schedule', label: t('Schedule') }, { value: 'routines', label: t('Routines') }]} />
-    {progChip && <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
-      <Icon name="calendar" /><span className="grow">{S.programmes?.[S.programme?.id]?.name || t('Programme')}</span><span className="tag acc">{progChip}</span>
-    </button>}
-    {view === 'routines'
-      ? <Routines S={S} update={update} nav={nav} />
-      : <Schedule S={S} update={update} nav={nav} mode={mode} />}
+    <WorkoutHub S={S} update={update} nav={nav} strip={strip} />
   </div>
+}
+
+/* ============================ Workout tab ============================ */
+
+// The routines as cards, each with its exercises, its days and a Start button; folders fold
+// away under their name, starred routines first. Routines in no folder sit under "My routines".
+function WorkoutHub({ S, update, nav, strip }) {
+  const [openFolders, setOpenFolders] = useState({})
+  const MINE = '\u0000mine'
+  const isOpen = f => openFolders[f.toLowerCase()] ?? folderOpen(f)
+  const toggle = f => { const o = !isOpen(f); setFolderOpen(f, o); setOpenFolders(x => ({ ...x, [f.toLowerCase()]: o })) }
+  const order = weekOrder(weekStartOf(S))
+  const daysOf = id => order.filter(d => [].concat(S.week[d] || []).includes(id)).map(d => t(DAYS[d]))
+  const routines = S.routines
+  const groups = [...(routines.some(isFavRoutine) ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }] : []),
+    ...groupRoutines(routines.filter(r => !isFavRoutine(r)))].filter(g => g.routines.length)
+
+  const card = r => <RoutineCard key={r.id} r={r} days={daysOf(r.id)} S={S} update={update} nav={nav} />
+  return <>
+    <button type="button" className="fs-wbtn fs-wbtn-wide" onClick={() => startFlow([])}>
+      <span className="fs-wbtn-i"><Icon name="plus" /></span><span>{t('Start empty workout')}</span>
+    </button>
+    {strip}
+    <div className="fs-sec">
+      <h2>{t('Routines')}</h2>
+      <button className="iconbtn" onClick={() => newFolderSheet(S, nav)} aria-label={t('New folder')} title={t('New folder')}><Icon name="folderPlus" /></button>
+    </div>
+    <div className="fs-grid2">
+      <button type="button" className="fs-wbtn" data-tour="plan-new" onClick={() => newRoutine(update, nav)}>
+        <span className="fs-wbtn-i"><Icon name="clipboard" /></span><span>{t('New routine')}</span>
+      </button>
+      <button type="button" className="fs-wbtn" onClick={() => nav('/plan/explore')}>
+        <span className="fs-wbtn-i"><Icon name="magnifier" /></span><span>{t('Explore')}</span>
+      </button>
+    </div>
+    {!routines.length && <EmptyState icon="clipboard" title={t('No routines yet.')} text={t('Make one, or find a ready-made plan in Explore.')}>
+      <Button variant="tinted" icon="magnifier" onClick={() => nav('/plan/explore')}>{t('Explore')}</Button>
+    </EmptyState>}
+    {groups.map(g => {
+      const key = g.fav ? '*' : g.folder || MINE
+      const name = g.fav ? t('Favourites') : g.folder || t('My routines')
+      const open = g.fav || (g.folder ? isOpen(g.folder) : isOpen(MINE))
+      return <div key={key} className="fs-folder" data-folder={g.folder || undefined}>
+        <button type="button" className="fs-fold" aria-expanded={open} onClick={g.fav ? undefined : () => toggle(g.folder || MINE)} disabled={g.fav}>
+          {!g.fav && <Icon name="chevronRight" className={'chev' + (open ? ' open' : '')} />}
+          <Icon name={g.fav ? 'starFill' : g.folder ? 'folder' : 'list'} />
+          <span>{name} ({g.routines.length})</span>
+        </button>
+        {open && <div className="fs-cards">{g.routines.map(card)}</div>}
+      </div>
+    })}
+  </>
+}
+
+function RoutineCard({ r, days, S, update, nav }) {
+  const names = r.ex.map(e => exName(e.id, S.customEx)).filter(Boolean)
+  const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ', ' + t('+{0} more', names.length - 4) : '')
+  const menu = () => menuSheet({
+    title: r.name,
+    items: [
+      { icon: 'pencil', label: t('Edit routine'), onClick: () => nav('/plan/r/' + r.id) },
+      { icon: 'copy', label: t('Duplicate'), onClick: () => {
+        const copy = copyRoutine(r, t('Copy'))
+        update(s => { const at = s.routines.findIndex(x => x.id === r.id); s.routines.splice(at < 0 ? s.routines.length : at + 1, 0, copy) })
+        useUI.getState().toast(t('Copied as “{0}”.', copy.name))
+      } },
+      { icon: 'folder', label: t('Move to folder'), onClick: () => moveToFolderSheet(r) },
+      { icon: 'trash', label: t('Delete routine'), danger: true, onClick: () => deleteRoutineWithUndo(r.id) },
+    ],
+  })
+  return <div className="card fs-rcard">
+    <div className="fs-rtop" {...tappable(() => nav('/plan/r/' + r.id))}>
+      <span className="fs-rglyph"><Icon name={glyphOf(r.emoji)} /></span>
+      <div className="grow">
+        <div className="fs-rname">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div>
+        <div className="fs-rex">{shown || t('No exercises yet')}</div>
+      </div>
+      <button type="button" className="iconbtn fs-rmore" onClick={e => { e.stopPropagation(); menu() }} aria-label={t('Options for {0}', said(r.name))}><Icon name="more" /></button>
+    </div>
+    {(days.length > 0 || r._by?.kind === 'trainer') && <div className="fs-rtags">
+      {days.length > 0 && <span className="tag acc">{days.join(' · ')}</span>}
+      {r._by?.kind === 'trainer' && r._by.name && <span className="tag">{t('from {0}', r._by.name)}</span>}
+    </div>}
+    <Button variant="primary" icon="play" className="fs-rstart" disabled={!r.ex.length} onClick={() => startOrPreview([r.id])}>{t('Start routine')}</Button>
+  </div>
+}
+
+// A new folder: its name, then which routines go in it. A folder is only a name on its
+// routines (lib/routine-folders.js), so with none picked it starts with a new, empty routine.
+function newFolderSheet(S, nav) {
+  useUI.getState().openSheet(close => <FolderDialog close={close} routines={S.routines} onSave={(name, ids) => {
+    const st = useStore.getState()
+    if (ids.length) st.update(s => { for (const r of s.routines) if (ids.includes(r.id)) r.folder = name })
+    else {
+      const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [], folder: name }
+      st.update(s => { s.routines.push(r) })
+      nav('/plan/r/' + r.id)
+    }
+    setFolderOpen(name, true)
+  }} />, { kind: 'center' })
+}
+
+function FolderDialog({ close, routines, onSave, initial = '' }) {
+  const [name, setName] = useState(initial)
+  const [ids, setIds] = useState([])
+  const clean = cleanFolder(name)
+  const flip = id => setIds(x => x.includes(id) ? x.filter(y => y !== id) : [...x, id])
+  return <div className="fs-dialog">
+    <h3>{t('New folder')}</h3>
+    <input className="input" autoFocus value={name} maxLength={FOLDER_MAX} placeholder={t('Folder name')} aria-label={t('Folder name')}
+      onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && clean) { close(); onSave(clean, ids) } }} />
+    {routines.length > 0 && <>
+      <div className="small dim" style={{ margin: '12px 0 6px' }}>{t('Move routines into it (optional)')}</div>
+      <div className="list fs-pick">{routines.map(r => <label key={r.id} className="item">
+        <input type="checkbox" checked={ids.includes(r.id)} onChange={() => flip(r.id)} />
+        <div className="grow"><div className="tt">{r.name}</div>{folderOf(r) && <div className="ss">{folderOf(r)}</div>}</div>
+      </label>)}</div>
+    </>}
+    <Button variant="primary" className="fs-dialog-save" disabled={!clean} onClick={() => { close(); onSave(clean, ids) }}>{t('Save')}</Button>
+    <Button variant="ghost" onClick={close}>{t('Cancel')}</Button>
+  </div>
+}
+
+// Which folder a routine sits in: one it could join, a new one, or none.
+function moveToFolderSheet(r) {
+  const st = useStore.getState()
+  const set = f => st.update(s => { const x = s.routines.find(y => y.id === r.id); if (!x) return; if (f) x.folder = f; else delete x.folder })
+  const cur = folderOf(r)
+  menuSheet({
+    title: t('Move to folder'),
+    items: [
+      ...foldersOf(st.S.routines).map(f => ({ icon: 'folder', label: f, on: cur.toLowerCase() === f.toLowerCase(), onClick: () => set(f) })),
+      { icon: 'plus', label: t('New folder'), onClick: () => useUI.getState().openSheet(close => <FolderDialog close={close} routines={[]} onSave={name => { set(name); setFolderOpen(name, true) }} />, { kind: 'center' }) },
+      { icon: 'xmark', label: t('No folder'), on: !cur, onClick: () => set('') },
+    ],
+  })
 }
 
 /* ================================ Schedule ================================ */
