@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "fitsmarter": {
+      "type": "streamable-http",
+      "url": "https://fitsmarter-ai.fitsmarter-push.workers.dev/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://fitsmarter-ai.fitsmarter-push.workers.dev/authorize",
+            "tokenUrl": "https://fitsmarter-ai.fitsmarter-push.workers.dev/token",
+            "registrationUrl": "https://fitsmarter-ai.fitsmarter-push.workers.dev/register",
+            "client": { "mode": "dcr" },
+            "baseScopes": ["fitsmarter"]
+          }
+        }
+      }
+    }
+  }
+}

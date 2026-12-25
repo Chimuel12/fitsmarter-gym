@@ -192,6 +192,15 @@ export async function makePair(env, secret) {
   return json({ code: code.slice(0, 4) + '-' + code.slice(4), expires: exp })
 }
 
+// The fixed code for app-directory reviewers (a Worker secret; unset: there is none). Each sign-in
+// opens a new box with sample training (demo.js). Its name has a colon, so no link can reach it.
+const isReview = (env, code) => normPair(env.REVIEW_CODE).length === 8 && code === normPair(env.REVIEW_CODE)
+async function reviewBox(env) {
+  const s = 'review:' + crypto.randomUUID()
+  await internal(boxOf(env, s), 'seed-demo')
+  return { s }
+}
+
 async function authorizePost(req, env, url) {
   const f = await req.formData().catch(() => null)
   if (!f) return page('Something went wrong', '<p>Go back to your AI app and try connecting again.</p>', 400)
@@ -200,7 +209,7 @@ async function authorizePost(req, env, url) {
   if (c.error) return c.error
   const code = normPair(f.get('pair'))
   if (code.length !== 8) return codeForm(p, c.client, 'The code has 8 letters and numbers, like ABCD-2345.')
-  const got = await internal(pairBox(env, code), 'pair-take')
+  const got = isReview(env, code) ? await reviewBox(env) : await internal(pairBox(env, code), 'pair-take')
   if (!got?.s) return codeForm(p, c.client, 'That code is not valid or has expired. Get a new one in FitSmarter.')
   const z = await seal(env, 'z', { s: got.s, h: await sha256u(p.client_id), ru: p.redirect_uri, cc: p.code_challenge, e: Date.now() + CODE_MS, j: crypto.randomUUID() })
   return redirect(p.redirect_uri, { code: z, state: p.state, iss: base(url) })

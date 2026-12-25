@@ -8,6 +8,7 @@
 // so old links and sign-ins stop working (the mark goes after 400 days); a box unused for 120 days
 // deletes itself. A box named "pair:<code>" only holds a sign-in code for 10 minutes (oauth.js).
 import { handle } from './mcp.js'
+import { demoData, demoBrief, applyDemo } from './demo.js'
 
 const OFF_MS = 400 * 86400e3, WAIT_MS = 20000, MAX_BRIEF = 400000, MAX_DATA = 1900000, MAX_QUEUE = 50, IDLE_MS = 120 * 86400e3
 const json = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
@@ -35,6 +36,7 @@ export class Box {
 
   /** Hands requests to the app. → { delivered, results } */
   async send(requests) {
+    if (await this.state.storage.get('demo')) return this.demo(requests)
     const id = crypto.randomUUID()
     const q = await this.queue()
     q.push({ id, requests, at: Date.now() })
@@ -50,6 +52,19 @@ export class Box {
     for (const ws of live) try { ws.send(msg) } catch { /* closing */ }
     const results = await answer
     return results ? { delivered: true, results } : { delivered: false }
+  }
+  /** A reviewer's sample account (demo.js): no app behind it, the change is made to the sample here. */
+  async demo(requests) {
+    const D = JSON.parse((await this.state.storage.get('data')).text)
+    const results = requests.map(q => applyDemo(D, q))
+    await this.keepDemo(D)
+    return { delivered: true, results }
+  }
+  async keepDemo(D) {
+    const at = Date.now()
+    await this.state.storage.put('data', { text: JSON.stringify(D), at })
+    await this.state.storage.put('brief', { text: demoBrief(D), at })
+    await this.touch()
   }
   /** The app says what it did with a batch: it leaves the queue, and a waiting AI call gets it. */
   async done(id, results) {
@@ -75,6 +90,7 @@ export class Box {
       await this.touch()
       return json({ ok: true })
     }
+    if (path === 'seed-demo') { await st.put('demo', true); await this.keepDemo(demoData()); return json({ ok: true }) }
     if (path === 'pair' && req.method === 'PUT') { await st.put('pair', { s: b.s, e: b.e }); await st.setAlarm(b.e); return json({ ok: true }) }
     if (path === 'pair-take') {
       const p = await st.get('pair')

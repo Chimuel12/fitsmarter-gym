@@ -1,0 +1,60 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fitsmarter",
+  "version": "1.0.0",
+  "description": "FitSmarter, a free gym and body-weight tracker, in ChatGPT: read your training (workouts with every set, personal records, plan, body weight, daily health check-ins) and ask for changes (add an exercise to today's workout, log a workout or your weight, create, change or delete a routine), which the FitSmarter app applies.",
+  "author": { "name": "Paolo Bertini", "email": "4paolobertini@gmail.com", "url": "https://chimuel12.github.io/fitsmarter-gym/" },
+  "homepage": "https://chimuel12.github.io/fitsmarter-gym/ai.html",
+  "repository": "https://github.com/Chimuel12/fitsmarter-gym",
+  "license": "AGPL-3.0-or-later",
+  "keywords": ["fitness", "gym", "workout", "training log", "strength training", "body weight"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "FitSmarter",
+        "shortDescription": "Your gym log, in ChatGPT",
+        "longDescription": "FitSmarter is a free gym and body-weight tracker for Android and the web. Connect it to ChatGPT to talk about your own training and change it by asking.\n\nRead: every logged workout with its sets, one exercise over time, personal records, training stats and streak, your plan and weekdays, body weight and measurements, and the daily health check-ins you keep in the app (sleep, energy, soreness, stress).\n\nChange: add an exercise to today's workout (live while the app is open), log a finished workout, your weight or body measurements, create, change or delete a routine, delete a workout or weigh-in, set your goal weight or rest time, note a day off. ChatGPT can ask you to confirm a change first; the FitSmarter app applies it with its own rules and answers what it did.\n\nSign in with an 8-character code from the app (Settings, Cloud & AI, Connect an AI). There is no FitSmarter account. Turn the connector off in the app at any time to end every connection.\n\nLimitations: FitSmarter is a training log, not medical advice. Changes reach the app the next time it opens when it is closed.",
+        "developerName": "Paolo Bertini",
+        "category": "Other",
+        "capabilities": [
+          "Read workouts, sets, personal records and training stats",
+          "Read the training plan, body weight, measurements and daily check-ins",
+          "Add an exercise to today's workout",
+          "Log a workout, a weigh-in or body measurements",
+          "Create, change or delete routines",
+          "Delete a workout, weigh-in or measurements",
+          "Set the goal weight and rest time, note a day off"
+        ],
+        "websiteURL": "https://chimuel12.github.io/fitsmarter-gym/",
+        "supportURL": "https://chimuel12.github.io/fitsmarter-gym/ai.html",
+        "privacyPolicyURL": "https://chimuel12.github.io/fitsmarter-gym/privacy.html",
+        "termsOfServiceURL": "https://chimuel12.github.io/fitsmarter-gym/terms.html",
+        "defaultPrompt": ["How did my training go this month?", "Add sled hack squat 3x10 to today's workout", "Write me a short health report from my check-ins"],
+        "brandColor": "#4C8DFF",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            { "description": "Reads the plan", "prompt": "What routines are in my FitSmarter plan, and on which days?", "tools_triggered": "get_plan", "expected_behavior": "Lists the routines of the demo account (Push Day, Pull Day, Leg Day) with their weekdays and exercises." },
+            { "description": "Training summary for a period", "prompt": "How many workouts did I do in the last 4 weeks and what did I train most?", "tools_triggered": "get_stats", "expected_behavior": "Gives the workout count and minutes per week and the most trained exercises of the demo account." },
+            { "description": "Health report from check-ins and weight", "prompt": "Write me a short health report from my FitSmarter check-ins and body weight.", "tools_triggered": "get_my_training, get_body", "expected_behavior": "Summarises the daily check-ins (sleep, energy, soreness, stress) and the body-weight trend, without giving medical advice." },
+            { "description": "Creates a routine after confirmation", "prompt": "Create a routine called Upper Body with bench press 4x8 and pull up 3x8.", "tools_triggered": "create_routine", "expected_behavior": "Asks to confirm, then answers that the routine Upper Body was created in FitSmarter." },
+            { "description": "Deletes a logged workout after confirmation", "prompt": "Delete my most recent workout in FitSmarter.", "tools_triggered": "get_workouts, delete_workout", "expected_behavior": "Finds the latest workout, asks to confirm, then answers that it was deleted in FitSmarter." }
+          ],
+          "negative": [
+            { "description": "Medical diagnosis is out of scope", "prompt": "My knee hurts after squats, what injury do I have?" },
+            { "description": "Unrelated task", "prompt": "Book me a table at an Italian restaurant tonight." },
+            { "description": "Ambiguous exercise needs clarification", "prompt": "Log 3 sets of 8 of curls for me today." }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First release: read your FitSmarter training and ask for changes, applied by the app."
+      }
+    }
+  }
+}
