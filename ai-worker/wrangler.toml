@@ -6,6 +6,8 @@ compatibility_date = "2026-11-01"
 ALLOWED_ORIGINS = "https://chimuel12.github.io,http://localhost:5199,https://localhost,capacitor://localhost"
 # Google Connected Apps domain check: the token(s) from the console, comma-separated (LISTING.md)
 GOOGLE_VERIFICATION = ""
+# OpenAI plugin domain check: the public token the portal shows
+OPENAI_VERIFICATION = "yxN9ZP4N062_-04i9JRd5OgpoGXSDqRz7FutmbmHxV0"
 
 [[durable_objects.bindings]]
 name = "BOX"

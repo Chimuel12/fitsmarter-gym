@@ -116,7 +116,9 @@ export async function getClient(env, id, fetcher = fetch) {
     const d = JSON.parse(text)
     const uris = Array.isArray(d.redirect_uris) ? d.redirect_uris.map(String) : []
     if (d.client_id !== id || !uris.length || !uris.every(okRedirect)) return null
-    if (d.token_endpoint_auth_method && d.token_endpoint_auth_method !== 'none') return null
+    // public clients only (PKCE); ChatGPT prefers private_key_jwt but lists "none" as supported too
+    const auth = [d.token_endpoint_auth_method || 'none', ...(Array.isArray(d.token_endpoint_auth_methods_supported) ? d.token_endpoint_auth_methods_supported : [])]
+    if (!auth.includes('none')) return null
     const c = { r: uris, n: String(d.client_name || u.hostname).slice(0, 60), cimd: true }
     cimdCache.set(id, { c, at: Date.now() })
     return c
@@ -284,6 +286,11 @@ export async function oauthRoute(req, env, url) {
     return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, Mcp-Protocol-Version', 'Access-Control-Max-Age': '86400' } })
   if (req.method === 'GET' && (p === '/.well-known/oauth-authorization-server' || p === '/.well-known/openid-configuration' || p === '/.well-known/oauth-authorization-server/mcp')) return json(metadata(url))
   if (req.method === 'GET' && (p === '/.well-known/oauth-protected-resource' || p === '/.well-known/oauth-protected-resource/mcp')) return json(resourceMetadata(url))
+  // OpenAI's plugin portal checks the domain: the exact token, as plain text
+  if (req.method === 'GET' && p === '/.well-known/openai-apps-challenge') {
+    const t = String(env.OPENAI_VERIFICATION || '').trim()
+    return t ? new Response(t, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } }) : new Response('not found', { status: 404 })
+  }
   if (req.method === 'GET' && p === '/.well-known/google-connected-apps') {
     const t = String(env.GOOGLE_VERIFICATION || '').split(',').map(s => s.trim()).filter(Boolean)
     return t.length ? json({ verification_tokens: t }) : json({ error: 'not set' }, 404)

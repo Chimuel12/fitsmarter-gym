@@ -11,7 +11,7 @@ function fakeEnv() {
   const BOX = { idFromName: n => n, get: id => {
     if (!boxes.has(id)) boxes.set(id, new Box({ storage: storage(), getWebSockets: () => [], acceptWebSocket() {} }))
     const b = boxes.get(id); return { fetch: r => b.fetch(r) } } }
-  return { BOX, TOKEN_KEY: Buffer.alloc(32, 7).toString('base64url'), ALLOWED_ORIGINS: 'http://localhost:5199', GOOGLE_VERIFICATION: 'tok123' }
+  return { BOX, TOKEN_KEY: Buffer.alloc(32, 7).toString('base64url'), ALLOWED_ORIGINS: 'http://localhost:5199', GOOGLE_VERIFICATION: 'tok123', OPENAI_VERIFICATION: 'oa-tok' }
 }
 const W = 'https://fitsmarter-ai.example.workers.dev'
 const call = (env, path, init) => worker.fetch(new Request(W + path, init), env)
@@ -25,6 +25,8 @@ test('metadata, domain file, and /mcp without a token points to sign-in', async 
   assert.equal(m.issuer, W); assert.deepEqual(m.code_challenge_methods_supported, ['S256']); assert.ok(m.registration_endpoint)
   assert.equal((await (await call(env, '/.well-known/oauth-protected-resource')).json()).resource, W + '/mcp')
   assert.deepEqual(await (await call(env, '/.well-known/google-connected-apps')).json(), { verification_tokens: ['tok123'] })
+  assert.equal(await (await call(env, '/.well-known/openai-apps-challenge')).text(), 'oa-tok')
+  assert.equal((await call({ ...env, OPENAI_VERIFICATION: '' }, '/.well-known/openai-apps-challenge')).status, 404)
   const r = await call(env, '/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: rpc('tools/list') })
   assert.equal(r.status, 401)
   assert.match(r.headers.get('WWW-Authenticate'), /resource_metadata=".+\/.well-known\/oauth-protected-resource"/)
@@ -97,6 +99,10 @@ test('CIMD clients (Claude, VS Code) and loopback ports', async () => {
   assert.deepEqual(await getClient(env, id, f(doc)), { r: doc.redirect_uris, n: 'Claude', cimd: true })
   assert.equal(await getClient(env, 'https://evil.example/x', f(doc)), null, 'client_id must match the document URL')
   assert.equal(await getClient(env, 'http://claude.ai/x', f(doc)), null)
+  const gpt = { client_id: 'https://chatgpt.com/oauth/client.json', client_name: 'ChatGPT', redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'], token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'] }
+  assert.equal((await getClient(env, gpt.client_id, f(gpt)))?.n, 'ChatGPT', 'prefers a key but supports none')
+  const only = 'https://key.example/client.json'
+  assert.equal(await getClient(env, only, f({ ...gpt, client_id: only, token_endpoint_auth_methods_supported: undefined })), null, 'a key-only client is refused')
   assert.ok(matchRedirect(['http://127.0.0.1:3118/callback'], 'http://127.0.0.1:50211/callback'))
   assert.ok(!matchRedirect(['http://127.0.0.1:3118/callback'], 'http://127.0.0.1:50211/other'))
   assert.ok(!matchRedirect(['https://a.com/cb'], 'https://a.com:444/cb'))

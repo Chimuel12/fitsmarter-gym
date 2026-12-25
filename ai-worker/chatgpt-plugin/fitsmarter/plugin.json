@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fitsmarter",
   "version": "1.0.0",
-  "description": "FitSmarter, a free gym and body-weight tracker, in ChatGPT: read your training (workouts with every set, personal records, plan, body weight, daily health check-ins) and ask for changes (add an exercise to today's workout, log a workout or your weight, create, change or delete a routine), which the FitSmarter app applies.",
+  "description": "FitSmarter, a gym and body-weight tracker, in ChatGPT: read your training (workouts with every set, personal records, plan, body weight, daily health check-ins) and ask for changes (add an exercise to today's workout, log a workout or your weight, create, change or delete a routine), which the FitSmarter app applies.",
   "author": { "name": "Paolo Bertini", "email": "4paolobertini@gmail.com", "url": "https://chimuel12.github.io/fitsmarter-gym/" },
   "homepage": "https://chimuel12.github.io/fitsmarter-gym/ai.html",
   "repository": "https://github.com/Chimuel12/fitsmarter-gym",
@@ -13,9 +13,9 @@
       "interface": {
         "displayName": "FitSmarter",
         "shortDescription": "Your gym log, in ChatGPT",
-        "longDescription": "FitSmarter is a free gym and body-weight tracker for Android and the web. Connect it to ChatGPT to talk about your own training and change it by asking.\n\nRead: every logged workout with its sets, one exercise over time, personal records, training stats and streak, your plan and weekdays, body weight and measurements, and the daily health check-ins you keep in the app (sleep, energy, soreness, stress).\n\nChange: add an exercise to today's workout (live while the app is open), log a finished workout, your weight or body measurements, create, change or delete a routine, delete a workout or weigh-in, set your goal weight or rest time, note a day off. ChatGPT can ask you to confirm a change first; the FitSmarter app applies it with its own rules and answers what it did.\n\nSign in with an 8-character code from the app (Settings, Cloud & AI, Connect an AI). There is no FitSmarter account. Turn the connector off in the app at any time to end every connection.\n\nLimitations: FitSmarter is a training log, not medical advice. Changes reach the app the next time it opens when it is closed.",
+        "longDescription": "FitSmarter is a gym and body-weight tracker for Android and the web. Connect it to ChatGPT to talk about your own training and change it by asking.\n\nRead: every logged workout with its sets, one exercise over time, personal records, training stats and streak, your plan and weekdays, body weight and measurements, and the daily health check-ins you keep in the app (sleep, energy, soreness, stress).\n\nChange: add an exercise to today's workout (live while the app is open), log a finished workout, your weight or body measurements, create, change or delete a routine, delete a workout or weigh-in, set your goal weight or rest time, note a day off. ChatGPT can ask you to confirm a change first; the FitSmarter app applies it with its own rules and answers what it did.\n\nSign in with an 8-character code from the app (Settings, Cloud & AI, Connect an AI). There is no FitSmarter account. Turn the connector off in the app at any time to end every connection.\n\nLimitations: FitSmarter is a training log, not medical advice. Changes reach the app the next time it opens when it is closed.",
         "developerName": "Paolo Bertini",
-        "category": "Other",
+        "category": "Healthcare",
         "capabilities": [
           "Read workouts, sets, personal records and training stats",
           "Read the training plan, body weight, measurements and daily check-ins",
