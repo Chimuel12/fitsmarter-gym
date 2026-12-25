@@ -77,7 +77,7 @@ function refresh(D) {
 
 /** The overview get_my_training reads. */
 export function demoBrief(D) {
-  const out = ['# FitSmarter: sample account', '', 'Made-up training for app reviewers. Weights are in kg.', '', '## My plan', '']
+  const out = ['# FitSmarter: sample account', '', 'Made-up training to try FitSmarter with. Weights are in kg.', '', '## My plan', '']
   for (const r of D.routines) out.push(`### ${r.name}${r.weekdays?.length ? ` (${r.weekdays.join(', ')})` : ''}`, ...r.exercises.map(e => `- ${e.exercise}: ${e.sets} × ${e.seconds ? e.seconds + ' s' : e.reps}${e.weight ? ` @ ${e.weight} kg` : ''}`), '')
   if (D.today.length) out.push('## Added to today', '', ...D.today.map(x => '- ' + x), '')
   out.push('## Recent workouts', '')

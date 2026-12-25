@@ -12,10 +12,10 @@ function fakeEnv(over = {}) {
   return { BOX, boxes, TOKEN_KEY: Buffer.alloc(32, 7).toString('base64url'), ALLOWED_ORIGINS: '', REVIEW_CODE: 'TEST-2345', ...over }
 }
 const call = (env, path, init) => worker.fetch(new Request(W + path, init), env)
-async function signIn(env, code) {
+async function signIn(env, code, extra = {}) {
   const verifier = 'v'.repeat(50), cc = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))).toString('base64url')
   const reg = await (await call(env, '/register', { method: 'POST', body: JSON.stringify({ client_name: 'ChatGPT', redirect_uris: [REDIRECT] }) })).json()
-  const f = new URLSearchParams({ client_id: reg.client_id, redirect_uri: REDIRECT, response_type: 'code', code_challenge: cc, code_challenge_method: 'S256', pair: code })
+  const f = new URLSearchParams({ client_id: reg.client_id, redirect_uri: REDIRECT, response_type: 'code', code_challenge: cc, code_challenge_method: 'S256', pair: code, ...extra })
   const r = await call(env, '/authorize', { method: 'POST', body: f, redirect: 'manual' })
   if (r.status !== 302) return null
   const t = await (await call(env, '/token', { method: 'POST', body: new URLSearchParams({ client_id: reg.client_id, grant_type: 'authorization_code', code: new URL(r.headers.get('Location')).searchParams.get('code'), redirect_uri: REDIRECT, code_verifier: verifier }) })).json()
@@ -55,4 +55,11 @@ test('an unclear exercise asks which one, and an unknown one is refused', async 
   assert.match(findExercise('curls').problem, /several exercises/); assert.match(findExercise('zercher frob').problem, /no exercise/)
   const c = await signIn(fakeEnv(), 'TEST-2345')
   assert.equal((await c('log_workout', { exercises: [{ exercise: 'curls', sets: [{ reps: 8 }] }] })).isError, true)
+})
+
+test('"Try with sample data" opens a sample account without a code, even with no review code set', async () => {
+  const env = fakeEnv({ REVIEW_CODE: undefined }), c = await signIn(env, '', { sample: '1' })
+  assert.match((await c('get_my_training')).content[0].text, /sample account/)
+  assert.ok([...env.boxes.keys()].every(k => k.startsWith('review:')))
+  assert.equal(await signIn(env, '', { sample: '0' }), null)
 })

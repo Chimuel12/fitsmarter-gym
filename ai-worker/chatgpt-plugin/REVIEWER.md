@@ -10,3 +10,5 @@ It opens a sample account with made-up training: 3 routines, 18 workouts, body w
 measurements and daily check-ins. Every sign-in gets a fresh, separate sample. On this account the
 server applies changes to the sample itself, because there is no phone behind it, and each answer
 says "sample account". For real users the FitSmarter app applies the change.
+
+The same page also has a "Try with sample data" button that opens the sample account without a code.

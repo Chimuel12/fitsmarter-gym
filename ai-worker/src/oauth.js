@@ -162,6 +162,7 @@ main{max-width:420px;width:100%;padding:32px 20px}h1{font-size:22px;margin:12px 
 img{width:56px;height:56px;border-radius:14px}ol{padding-left:20px;color:#c9c9cc}
 input{width:100%;box-sizing:border-box;font:600 26px/1 ui-monospace,monospace;letter-spacing:4px;text-align:center;text-transform:uppercase;padding:14px;border-radius:12px;border:1px solid #444;background:#18181b;color:#fff}
 button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#3b82f6;color:#fff;font:600 17px system-ui,sans-serif}
+button.alt{background:none;color:#93c5fd;border:1px solid #333;margin-top:10px}
 .err{background:#3b1414;color:#fca5a5;padding:10px 12px;border-radius:10px}.small{font-size:13px;color:#9a9aa0}a{color:#93c5fd}
 </style></head><body><main><img src="https://chimuel12.github.io/fitsmarter-gym/icon-180.png" alt=""><h1>${esc(title)}</h1>${body}</main></body></html>`,
   { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src https:; frame-ancestors 'none'", 'Referrer-Policy': 'no-referrer' } })
@@ -173,7 +174,9 @@ function codeForm(p, client, error = '') {
 ${error ? `<p class="err">${esc(error)}</p>` : ''}
 <form method="post" action="/authorize">${KEEP.map(k => p[k] ? `<input type="hidden" name="${k}" value="${esc(p[k])}">` : '').join('')}
 <input name="pair" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" maxlength="9" required autofocus>
-<button type="submit">Connect</button></form>
+<button type="submit">Connect</button>
+<button type="submit" class="alt" name="sample" value="1" formnovalidate>Try with sample data</button></form>
+<p class="small">Sample data is a made-up account to try things on: your own training is not touched.</p>
 <p class="small">No FitSmarter yet? It also works in your browser: <a href="https://chimuel12.github.io/fitsmarter-gym/" target="_blank" rel="noopener">open FitSmarter</a>. You can turn the connection off at any time in the same place.</p>`)
 }
 export const normPair = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -209,9 +212,10 @@ async function authorizePost(req, env, url) {
   const p = Object.fromEntries(KEEP.map(k => [k, f.get(k) ? String(f.get(k)) : '']))
   const c = await checkAuthorize(env, p)
   if (c.error) return c.error
+  const sample = f.get('sample') === '1'   // the button: a made-up account, no code needed
   const code = normPair(f.get('pair'))
-  if (code.length !== 8) return codeForm(p, c.client, 'The code has 8 letters and numbers, like ABCD-2345.')
-  const got = isReview(env, code) ? await reviewBox(env) : await internal(pairBox(env, code), 'pair-take')
+  if (!sample && code.length !== 8) return codeForm(p, c.client, 'The code has 8 letters and numbers, like ABCD-2345.')
+  const got = sample || isReview(env, code) ? await reviewBox(env) : await internal(pairBox(env, code), 'pair-take')
   if (!got?.s) return codeForm(p, c.client, 'That code is not valid or has expired. Get a new one in FitSmarter.')
   const z = await seal(env, 'z', { s: got.s, h: await sha256u(p.client_id), ru: p.redirect_uri, cc: p.code_challenge, e: Date.now() + CODE_MS, j: crypto.randomUUID() })
   return redirect(p.redirect_uri, { code: z, state: p.state, iss: base(url) })
