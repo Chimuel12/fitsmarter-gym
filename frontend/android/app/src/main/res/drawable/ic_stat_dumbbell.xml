@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The logo mark (assets/logo/opengym-mark.svg) for the status bar: an alpha mask, so white. -->
+<!-- FitSmarter: the spider (src/fitsmarter/mark.js) as an alpha mask, so white. Written by scripts/fitsmarter-icons.mjs. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M2.00,11.20h20.00v1.59h-20.00zM2.00,8.76h2.05v6.48h-2.05zM4.90,7.06h2.67v9.89h-2.67zM16.43,7.06h2.67v9.89h-2.67zM19.95,8.76h2.05v6.48h-2.05z" />
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="32" android:strokeLineJoin="miter" android:strokeMiterLimit="6" android:pathData="M268 196 L350 136 L364 76 M244 196 L162 136 L148 76 M280 212 L398 184 L448 124 M232 212 L114 184 L64 124 M280 238 L398 276 L446 346 M232 238 L114 276 L66 346 M268 254 L342 336 L348 414 M244 254 L170 336 L164 414" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M377 80.2 L372 28 L350.4 75.8Z M161.6 75.8 L140 28 L135 80.2Z M457.1 134.1 L476 90 L436.3 117Z M75.7 117 L36 90 L54.9 134.1Z M432.8 349.5 L464 388 L457.6 338.8Z M54.4 338.8 L48 388 L79.2 349.5Z M334.4 412.5 L350 474 L361.4 411.6Z M150.6 411.6 L162 474 L177.6 412.5Z M238.8 137 L273.2 137 L295 160 L273.2 183 L238.8 183 L217 160Z M241 176 H271 V256 H241Z M256 244 L322 272 L312 348 L256 430 L200 348 L190 272Z" />
 </vector>

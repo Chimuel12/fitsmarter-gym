@@ -33,10 +33,12 @@ export const LOOKS = ['clean', 'detailed']
 export const SHOW_KEYS = ['heart', 'next', 'elapsed', 'picture', 'effort', 'record', 'calories']
 export const BUTTON_KEYS = ['adjust', 'addRest', 'nextEx', 'pause']
 
+// FitSmarter shows the exercise's still beside the set unless it is switched off.
+const PICTURE = import.meta.env?.VITE_STANDALONE === '1'
 export const DEFAULTS = Object.freeze({
   v: GLANCE_VERSION,
   look: 'detailed',
-  show: Object.freeze({ heart: true, next: true, elapsed: false, picture: false, effort: true, record: true, calories: false }),
+  show: Object.freeze({ heart: true, next: true, elapsed: false, picture: PICTURE, effort: true, record: true, calories: false }),
   buttons: Object.freeze({ adjust: false, addRest: true, nextEx: true, pause: false }),
   card: false,
   kinds: Object.freeze({}),

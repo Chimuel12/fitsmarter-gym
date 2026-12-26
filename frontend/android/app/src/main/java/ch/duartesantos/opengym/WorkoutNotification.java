@@ -292,7 +292,7 @@ final class WorkoutNotification {
         } else {
             b.setShowWhen(false);
         }
-        android.graphics.Bitmap still = g.optBoolean("pic", false) && "work".equals(phase) ? stillOf(ctx, WorkoutCard.stillPath(state)) : null;
+        android.graphics.Bitmap still = g.optBoolean("pic", false) && !"done".equals(phase) ? stillOf(ctx, WorkoutCard.stillPath(state)) : null;
         if (still != null) b.setLargeIcon(still);
         if (detailed) progress(b, state.optInt("done", 0), state.optInt("total", 0), accent);
         else if (!note.isEmpty() && Build.VERSION.SDK_INT < 36) b.setStyle(new Notification.BigTextStyle().bigText(words[1] + "\n" + note));
@@ -358,16 +358,27 @@ final class WorkoutNotification {
         }
     }
 
-    /** The exercise's still from the app package, 128 px at most, or null. Never an animation. */
+    /** The middle of a picture as a white-backed circle, `size` px across. */
+    private static android.graphics.Bitmap round(android.graphics.Bitmap src, int size) {
+        android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+        p.setColor(0xFFFFFFFF);
+        c.drawCircle(size / 2f, size / 2f, size / 2f, p);
+        p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+        int side = Math.min(src.getWidth(), src.getHeight());
+        int x = (src.getWidth() - side) / 2, y = (src.getHeight() - side) / 2;
+        c.drawBitmap(src, new android.graphics.Rect(x, y, x + side, y + side), new android.graphics.Rect(0, 0, size, size), p);
+        return out;
+    }
+
+    /** The exercise's still from the app package, round, 128 px at most, or null. Never an animation. */
     private static android.graphics.Bitmap stillOf(Context ctx, String path) {
         if (path == null) return null;
         try (java.io.InputStream in = ctx.getAssets().open("public/" + path)) {
             android.graphics.Bitmap full = android.graphics.BitmapFactory.decodeStream(in);
             if (full == null) return null;
-            int max = Math.max(full.getWidth(), full.getHeight());
-            if (max <= 128) return full;
-            float k = 128f / max;
-            return android.graphics.Bitmap.createScaledBitmap(full, Math.max(1, Math.round(full.getWidth() * k)), Math.max(1, Math.round(full.getHeight() * k)), true);
+            return round(full, Math.min(128, Math.min(full.getWidth(), full.getHeight())));
         } catch (Exception e) {
             return null;
         }
@@ -394,6 +405,9 @@ final class WorkoutNotification {
             if (Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(true);
         }
         if (cur != null) b.setContentText(upNextText(attrs, state, cur));
+        JSONObject g = WorkoutCard.glance(state);
+        android.graphics.Bitmap still = g != null && g.optBoolean("pic", false) ? stillOf(ctx, WorkoutCard.stillPath(state)) : null;
+        if (still != null) b.setLargeIcon(still);
         int total = (int) Math.max(1, Math.round(totalMs / 1000.0));
         int gone = (int) Math.max(0, total - RestCountdownPlan.clockSeconds(left));
         if (Build.VERSION.SDK_INT >= 36) {

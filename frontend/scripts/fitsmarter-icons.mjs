@@ -80,5 +80,17 @@ writeFileSync(join(RES, 'drawable/ic_launcher_monochrome.xml'), `<?xml version="
     </group>
 </vector>
 `)
+// The notification icon (status bar, lock screen): the same spider, filling its 24 dp.
+writeFileSync(join(RES, 'drawable/ic_stat_dumbbell.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<!-- FitSmarter: the spider (src/fitsmarter/mark.js) as an alpha mask, so white. Written by scripts/fitsmarter-icons.mjs. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="${LEG_W + 5}" android:strokeLineJoin="miter" android:strokeMiterLimit="6" android:pathData="${LEGS}" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="${TIPS} ${BODY}" />
+</vector>
+`)
 writeFileSync(join(RES, 'values/ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${NAVY}</color>\n</resources>`)
 rmSync(tmp, { recursive: true, force: true })

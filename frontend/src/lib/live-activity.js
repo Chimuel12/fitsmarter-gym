@@ -749,7 +749,15 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
   // send drains again, which would come straight back here for as long as a tap cannot be acknowledged.
   const direct = () => { if (supported && !early && !liveOff() && !useStore.getState().tourSandbox) send() }
   sendNow = direct
+  // FitSmarter: the card is a notification on Android, so a workout that starts asks for that
+  // permission (once ever, lib/rest-alert.js), not only the first rest: the lock screen has it from set one.
+  const started = A => !!A && !A.editingWorkoutId && !A.backfill
+  const askOnStart = () => {
+    if (import.meta.env?.VITE_STANDALONE !== '1' || liveOff() || useStore.getState().tourSandbox) return
+    import('./rest-alert.js').then(m => m.askNotifPermissionOnce()).then(ok => { if (ok) { last = null; schedule() } }).catch(() => {})
+  }
   const offStore = useStore.subscribe((s, prev) => {
+    if (s.ready && prev.ready && started(s.S?.active) && !started(prev.S?.active)) askOnStart()
     if (s.ready && !prev.ready) { drainLiveEvents(); schedule() }
     else if (s.S !== prev.S) schedule()
   })
