@@ -133,7 +133,6 @@ export default function CompeteLive() {
     {step === 'sent' && <Waiting text={t('Waiting for {0} to say yes…', peer?.name || t('the other person'))} onCancel={() => reset()} />}
     {step === 'duel' && peer?.stats && me && <Duel S={S} me={me} them={peer.stats} endAt={endAt} onEnd={finish} />}
     {step === 'done' && <Done onAgain={() => setStep('start')} />}
-    {step === 'start' && <OldAccount />}
   </>
 }
 
@@ -141,14 +140,12 @@ function Start({ name, setName, onHold, onShowQr, onScanQr }) {
   const [v, setV] = useState(name)
   return <div className="card fs-live">
     <div className="fs-live-art" aria-hidden="true"><span className="ph a" /><span className="ph b" /><span className="wave" /></div>
-    <p className="fs-muted">{t('Both of you open Compete live and tap the button. Hold the phones back to back, say yes on both, and see who trains more. After five minutes it is deleted, nothing is saved.')}</p>
-    <label className="fs-live-name"><span>{t('Your name')}</span>
-      <TextField value={v} maxLength={24} placeholder={t('Your name')} onChange={e => setV(e.target.value)} onBlur={() => setName(v)} /></label>
+    <TextField value={v} maxLength={24} placeholder={t('Your name')} aria-label={t('Your name')} onChange={e => setV(e.target.value)} onBlur={() => setName(v)} />
     <Button variant="primary" icon="phoneScreen" className="fs-full" onClick={() => { setName(v); onHold() }}>{t('Hold phones together')}</Button>
     <div className="fs-live-or">{t('No Bluetooth? Use a QR code')}</div>
     <div className="fs-live-two">
-      <Button icon="qr" onClick={() => { setName(v); onShowQr() }}>{t('Show my code')}</Button>
-      <Button icon="camera" onClick={() => { setName(v); onScanQr() }}>{t('Scan their code')}</Button>
+      <Button icon="qr" onClick={() => { setName(v); onShowQr() }}>{t('My code')}</Button>
+      <Button icon="camera" onClick={() => { setName(v); onScanQr() }}>{t('Scan')}</Button>
     </div>
   </div>
 }
@@ -168,7 +165,7 @@ function ShowQr({ text, onCancel }) {
   return <div className="card fs-live fs-live-center">
     <canvas ref={ref} className="fs-live-qr" aria-label={t('Show my code')} />
     <h3>{t('Let them scan this code')}</h3>
-    <p className="fs-muted">{t('On their phone: Compete live, then Scan their code.')}</p>
+    <p className="fs-muted">{t('On their phone: Compete live, then Scan.')}</p>
     <Button onClick={onCancel}>{t('Cancel')}</Button>
   </div>
 }
@@ -242,35 +239,5 @@ function Done({ onAgain }) {
     <h3>{t('Compete live ended')}</h3>
     <p className="fs-muted">{t('Everything you saw is deleted from this phone.')}</p>
     <Button variant="primary" onClick={onAgain}>{t('Compete again')}</Button>
-  </div>
-}
-
-/** The old Compete (groups, feed) kept an account; who had one can still download or delete it. */
-function OldAccount() {
-  const open = () => useUI.getState().openSheet(close => <OldAccountSheet close={close} />)
-  return <button type="button" className="fs-live-old" onClick={open}>{t('Old Compete account')}</button>
-}
-function OldAccountSheet({ close }) {
-  const [st, setSt] = useState({ loading: true })
-  useEffect(() => {
-    let off
-    ;(async () => {
-      const c = await import('./compete.js')
-      off = await c.watchUser(async user => {
-        if (!user) { setSt({ user: null }); return }
-        const groups = await new Promise(res => { let o; c.watchGroups(user.uid, gs => { res(gs); o?.() }).then(f => { o = f }) })
-        setSt({ user, groups, c })
-      })
-    })().catch(() => setSt({ user: null }))
-    return () => off?.()
-  }, [])
-  const old = async () => import('./Compete.jsx')
-  return <div className="fs-sheet">
-    <h2>{t('Old Compete account')}</h2>
-    {st.loading ? <p className="fs-muted">{t('Loading…')}</p> : !st.user ? <p className="fs-muted">{t('You have no old Compete account on this phone.')}</p> : <>
-      <p className="fs-muted">{t('Groups and the feed are gone. You can still download or delete what you shared there.')}</p>
-      <Button onClick={async () => { try { (await old()).download(await st.c.exportMine(st.user, st.groups), 'fitsmarter-friends-data.json') } catch { toast(t('Could not download. Try again.')) } }}>{t('Download my data')}</Button>
-      <Button className="fs-danger" onClick={async () => { close(); (await old()).deleteSheet(st.user, st.groups) }}>{t('Delete my account')}</Button>
-    </>}
   </div>
 }

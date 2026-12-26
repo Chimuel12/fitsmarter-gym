@@ -137,7 +137,6 @@ function Turntable({ front, back, ratio = 1.8 }) {
       </div>
     </div>
     <button className="fs-turnbtn" onClick={turn} aria-label={t('Turn the body around')}>↻</button>
-    <div className="fs-turnhint">{t('Drag to turn · tap a muscle')}</div>
   </div>
 }
 
@@ -247,8 +246,6 @@ function unlockSheet(tier) {
 }
 
 const REGION_NAME = { push: 'chest, shoulders and triceps', pull: 'back and biceps', legs: 'legs', core: 'abs and lower back' }
-// the region holding the body back, if any muscle is held
-const heldBy = map => Object.values(map).find(r => r.capped)?.capped || null
 const nameOf = id => { const ex = exerciseOf(id); return ex ? exerciseNameFor(ex) : id }
 const fmtW = (kg, unit) => { const v = unit === 'lb' ? kg / LB : kg; return `${Math.round(v * 2) / 2} ${unit}` }
 const setText = (id, s, unit) => (isRepsRated(id) ? t('{0} reps', s.r) : `${+(+s.w).toFixed(1)} ${unit} × ${s.r}`)
@@ -350,7 +347,7 @@ export default function Hub() {
   const [height, setHeight] = useState(readHeight)
   const prof = useMemo(() => profileOf(S, { height }), [S, height])
   const map = useMemo(() => muscleTiers(S, prof), [S, prof])
-  const ov = overall(map), held = heldBy(map)
+  const ov = overall(map)
   const g = geo && (geo[prof.sex === 'f' ? 'female' : 'male'] || geo.male)
   const trained = Object.entries(map).sort((a, b) => b[1].pct - a[1].pct)
   const onMuscle = slug => muscleSheet(slug, map, prof, nav)
@@ -401,17 +398,20 @@ export default function Hub() {
     const tm = setTimeout(() => prepareShare(level >= 0 ? TIERS[level] : null, ov, map).catch(() => {}), 1500)
     return () => clearTimeout(tm)
   }, [g, forced, level, JSON.stringify(Object.entries(map).map(([m, r]) => [m, r.tier.id]))])
-  return <>
-    <div className="hdr"><div style={{ flex: 1 }}><h1>{t('Body')}</h1><div className="sub">{t('Your strength level, muscle by muscle')}</div>{STANDALONE && <DriveLine />}</div>
+  // Body is one screen: everything on it fits, so the page under it does not scroll.
+  useEffect(() => { const c = document.documentElement.classList; c.add('fs-fit'); return () => c.remove('fs-fit') }, [])
+  const profile = () => useUI.getState().openSheet(() => <ProfileSheet prof={prof} height={height} saveHeight={saveHeight} />)
+  return <div className="fs-fitpage">
+    <div className="hdr"><div style={{ flex: 1 }}><h1>{t('Body')}</h1>{STANDALONE && <DriveLine />}</div>
       <button className="btn fs-lvlbtn" onClick={() => nav('/stats')}>{t('Stats')}</button></div>
     <div className="fs-hub">
       <GemDefs /><LookDefs />
       <div className="fs-tiers">{TIERS.slice(1).map(tr => <button key={tr.id} className={(forced ? forced === tr.id : ov?.tier.id === tr.id) ? 'on' : ''}
         onClick={() => setPeek(p => (p === tr.id ? null : tr.id))} aria-label={t('See the body at {0}', tr.n)} aria-pressed={forced === tr.id}>
         <Gem tier={tr} size={24} /><small>{t('{0}%', tr.top)}</small></button>)}</div>
-      <div className="fs-peekbar">{forced
+      <div className={'fs-peekbar' + (forced || missing ? '' : ' alone')}>{forced
         ? <><span>{t('Preview: {0}', TIERS[tierIndex(forced)].n)}</span><button onClick={() => { setPeek(null); if (location.hash.includes('skin=')) location.hash = '#/body' }}>{t('Back to my body')}</button></>
-        : <><span>{t('Tap a level to see your body at it')}</span><button onClick={() => levelsSheet(prof)}>{t('What the levels mean')}</button></>}</div>
+        : <>{missing && <button onClick={profile}>{t('For accurate levels')}</button>}<button onClick={() => levelsSheet(prof)}>{t('What the levels mean')}</button></>}</div>
       <div className={'fs-stage skin-' + skin + ' ' + skinClasses(level) + (fx ? ' fx-now-' + fx.dir : '')} style={{ '--skin-a': SKINS[skin].stops[0], '--skin-b': SKINS[skin].stops.at(-1) }}>
         {moves.length > 0 && <div className="fs-delta" role="status" onClick={() => setMoves([])}>{[...moves.filter(x => x.dir === 'up').slice(0, 3), ...moves.filter(x => x.dir === 'down').slice(0, 2)].map(x => <div key={x.slug} className={x.dir}>
           <i>{x.dir === 'up' ? '▲' : '▼'}</i><b>{t(MUSCLE_NAME[x.slug])}</b><span>{x.from ? x.from.n : t('Untrained')} → {x.to ? x.to.n : t('Untrained')}</span></div>)}
@@ -421,7 +421,6 @@ export default function Hub() {
           {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--i': i, '--x': ((i * 37) % 100) + '%' }} />)}<b>{fx.dir === 'up' ? '▲' : '▼'}</b></div>}
         {level >= 7 && <div className="fs-particles" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>}
         <div className="fs-call tl">{ov ? <Gem tier={ov.tier} size={34} /> : null}<b>{t('Overall')}</b><small>{ov ? `${ov.tier.n} · ${t('top {0}%', topTxt(ov.pct))}` : t('No lifts yet')}</small></div>
-        <div className="fs-call tr"><b>{t('Train next')}</b><small>{held ? `🔒 ${t(REGION_NAME[held.by])}` : ov ? t(MUSCLE_NAME[ov.weakest]) : t('Anything')}</small></div>
         {g ? <Turntable ratio={ratioOf(g.front.vb)} front={<Body view={g.front} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} />}
           back={<Body view={g.back} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} />} /> : <div className="fs-bodies ph" />}
         {g && <button className="fs-sharebtn" onClick={() => shareBody(level >= 0 ? TIERS[level] : null)} aria-label={t('Share')}>{t('Share')}</button>}
@@ -434,14 +433,19 @@ export default function Hub() {
       </button>
       {!trained.length && <p className="fs-empty">{t('Log weights and reps: your muscles light up and grow. Tap a gem for the levels.')}</p>}
     </div>
-    {missing && <div className="card fs-prof">
-      <h3>{t('For accurate levels')}</h3>
-      <label className="fs-field">{t('Height (cm)')}<input type="number" inputMode="numeric" min="120" max="230" defaultValue={height || ''} onBlur={e => saveHeight(e.target.value)} /></label>
-      <p className="fs-small fs-muted">{t('Sex: {0} · Birth year: {1} · Body weight: {2}', prof.sex === 'f' ? t('Female') : t('Male'), S?.birthYear || '–', prof.weight ? fmtW(prof.weight, prof.unit) : '–')}</p>
-      <div className="fs-two">
-        {!prof.weight && <button className="btn" onClick={() => bwSheet()}>{t('Body weight')}</button>}
-        {!S?.birthYear && <button className="btn" onClick={() => aboutYouSheet()}>{t('Sex and birth year')}</button>}
-      </div>
-    </div>}
-  </>
+  </div>
+}
+
+/** What the levels still need to know about you: height, body weight, sex and birth year. */
+function ProfileSheet({ prof, height, saveHeight }) {
+  const S = useStore(s => s.S)
+  return <div className="fs-sheet">
+    <h2>{t('For accurate levels')}</h2>
+    <label className="fs-field">{t('Height (cm)')}<input className="input" type="number" inputMode="numeric" min="120" max="230" defaultValue={height || ''} onChange={e => { const n = Number(e.target.value); if (!e.target.value || (n >= 120 && n <= 230)) saveHeight(e.target.value) }} /></label>
+    <p className="fs-small fs-muted">{t('Sex: {0} · Birth year: {1} · Body weight: {2}', prof.sex === 'f' ? t('Female') : t('Male'), S?.birthYear || '–', prof.weight ? fmtW(prof.weight, prof.unit) : '–')}</p>
+    <div className="fs-two">
+      {!prof.weight && <button className="btn" onClick={() => bwSheet()}>{t('Body weight')}</button>}
+      {!S?.birthYear && <button className="btn" onClick={() => aboutYouSheet()}>{t('Sex and birth year')}</button>}
+    </div>
+  </div>
 }

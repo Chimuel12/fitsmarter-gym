@@ -963,7 +963,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {onNoProg && <button type="button" className="chip" onClick={() => onNoProg(false)}>{t('Undo')}</button>}
     </div>}
     {/* compact view keeps the plan line: it is what the rows are measured against */}
-    {dense && planLine}
+    {dense && !STANDALONE && planLine}
     {wc.pairButtons && !compact && !dense && (onPairPrev || onPairNext) && <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
       {onPairPrev && <Button size="xs" variant="tinted" icon="link" title={t('Make superset with previous')} aria-label={several ? inEx(t('Make superset with previous')) : undefined} onClick={onPairPrev}>{t('Make superset with previous')}</Button>}
       {onPairNext && <Button size="xs" variant="tinted" icon="link" title={t('Make superset with next')} aria-label={several ? inEx(t('Make superset with next')) : undefined} onClick={onPairNext}>{t('Make superset with next')}</Button>}
@@ -980,9 +980,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {!cardio && isPerSide(cfg) && <span className="tag acc nocap"><Icon name="sides" />{t('Per side')}</span>}
       {/* Tempo (#572): the next set's, which is the exercise's unless that set has its own. */}
       {tempoNow && <TempoTag tempo={tempoNow} onClick={openTempoGuide} />}
-      {(ex.tg || ex.bp) && <span className="tag">{t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp)}</span>}
-      {ex.eq && <span className="tag">{t(ex.eq)}</span>}
-      {best > 0 && <span className="tag nocap">{t('Best:')} {fmtWeight(best, S.unit)}</span>}
+      {/* FitSmarter keeps this screen to what you do in it: the muscle, the equipment, the plan,
+          last time and the progression's reason are in the exercise's details and the ⋯ menu. */}
+      {!STANDALONE && (ex.tg || ex.bp) && <span className="tag">{t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp)}</span>}
+      {!STANDALONE && ex.eq && <span className="tag">{t(ex.eq)}</span>}
+      {!STANDALONE && best > 0 && <span className="tag nocap">{t('Best:')} {fmtWeight(best, S.unit)}</span>}
       {splitTag && <span className="tag nocap"><Icon name="mapPin" />{splitTag}</span>}
     </div>
     {/* Three notes can apply to one exercise and they are not interchangeable, so each keeps its
@@ -1000,9 +1002,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.js). */}
     {entry.sessionTarget && <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}><Icon name="calendar" style={{ fontSize: 'var(--fs-footnote)', flex: 'none', transform: 'translateY(1px)' }} />
       <span>{entry.sessionTarget.by ? t('Today’s rows come from {0}. Your routine stays as it is.', entry.sessionTarget.by) : t('Today’s rows were planned for this day. Your routine stays as it is.')}</span></div>}
-    {planLine}
-    {refLine}
-    {guidance && onProgressionSettings && <button type="button" className={'progline' + (plan.kind === 'deload' ? ' warn' : '')}
+    {!STANDALONE && planLine}
+    {!STANDALONE && refLine}
+    {!STANDALONE && guidance && onProgressionSettings && <button type="button" className={'progline' + (plan.kind === 'deload' ? ' warn' : '')}
       aria-label={inEx(t('Open exercise settings'))} onClick={onProgressionSettings}>
       <Icon name={plan.kind === 'up' ? 'arrowUp' : plan.kind === 'deload' || plan.prog?.deload ? 'arrowDown' : plan.kind === 'programme' ? 'calendar' : 'lightbulb'} />
       <span><strong>{t(guidance.policyLabel)}</strong> · {t(...guidance.why)}{guidance.prog?.rpe != null && <> · {t('aim for {0}', (r => `${r.k} ${fmtNum(r.v)}`)(rpeAs(guidance.prog.rpe, effortOf(S))))}</>}</span>
@@ -1017,7 +1019,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={byDist ? t('Log speed instead') : t('Log distance instead')}
           title={byDist ? t('Log speed instead') : t('Log distance instead')}>{col2.hd}<Icon name="swap" /></button>
         : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
-      {rule && ruleParts(rule, S.unit, t) && (how => <div className="fs-rule fs-rule-card" role="note"><b>⚖️ {how.head}</b><span>{how.detail}</span>
+      {rule && ruleParts(rule, S.unit, t) && (how => <div className="fs-rule fs-rule-card" role="note"><span>⚖️ {how.detail}</span>
         {(line => line && <em>{line}</em>)(sideTotalText(rule, [...entry.sets].reverse().find(x => !isWarmupRow(x) && Number(x.w) > 0)?.w, S.unit, t))}</div>)(ruleParts(rule, S.unit, t))}
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
@@ -2384,18 +2386,17 @@ function ActiveWorkout() {
     const e = st.active?.entries?.[idx]
     const row = side ? e?.sets?.[i]?.sides?.[side] : e?.sets?.[i]
     if (editing || !row || row.done || modeAt(idx) !== 'reps') return toggle(idx, i, side, opts)
-    // FitSmarter: a set several levels above where you were asks first, in its own words, and
-    // stands in for the check below (fitsmarter/jump-check.js), so one question at a time.
-    if (STANDALONE && !opts?.jumpOk) {
-      import('../fitsmarter/JumpSheet.jsx')
-        .then(x => x.askJump(idx, i, () => toggle(idx, i, side, opts)) || checkedToggle(idx, i, side, { ...opts, jumpOk: true }))
-        .catch(() => checkedToggle(idx, i, side, { ...opts, jumpOk: true }))
-      return
-    }
-    const last = lastEntryFor(st, e.id, e.rid)
-    const odd = oddValues(row, bestsFor(st.workouts, e.id), {
+    // FitSmarter asks in its own sheet, for these and for a set several levels above where you
+    // were (fitsmarter/jump-check.js): one question at a time.
+    const last = lastEntryFor(st, e.id, e.rid), bests = bestsFor(st.workouts, e.id)
+    const odd = oddValues(row, bests, {
       unit: st.unit, assisted: isAssisted(e.id), last: lastRowFor(last?.sets, e.sets, i, side),
     })
+    if (STANDALONE) {
+      const go = () => toggle(idx, i, side, opts)
+      import('../fitsmarter/JumpSheet.jsx').then(x => x.askUnusual(idx, i, side, { odd, bests }, go) || go()).catch(go)
+      return
+    }
     if (!odd.length) return toggle(idx, i, side, opts)
     const kg = v => fmtNum(v) + ' ' + st.unit
     const say = ({ f, typed, ref, low }) => f === 'w'
@@ -2936,6 +2937,8 @@ function ActiveWorkout() {
     {(() => {
       const exDone = A.entries.filter(e => e.sets.length && e.sets.every(s => s.done)).length
       const allDone = A.entries.length > 0 && exDone === A.entries.length
+      // FitSmarter: the header's Finish is the early way out, so no second one down here
+      if (STANDALONE && !allDone && !editing) return null
       return <button className={allDone ? 'btn primary' : 'btn ghost dim'} onClick={finishWorkout}>
         {editing ? t('Save changes') : allDone ? t('Finish workout') : t('Finish workout early · {0} exercises', exDone + '/' + A.entries.length)}
       </button>

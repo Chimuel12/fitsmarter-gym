@@ -33,8 +33,9 @@ const sidesOf = s => (isSideSet(s) ? [s.sides.L, s.sides.R] : [s])
 export const liveRecordsOn = S => S?.liveRecords !== false
 /** Whether a record also sounds (when the app's sounds are on). On unless switched off. */
 export const recordSoundOn = S => S?.recordSound !== false
-/** Whether the line before a set says how close it is to a record. On unless switched off. */
-export const recordHintsOn = S => S?.recordHints !== false
+/** Whether the line before a set says how close it is to a record. On unless switched off; in
+ *  FitSmarter off unless switched on, for a quieter workout screen. */
+export const recordHintsOn = S => (import.meta.env?.VITE_STANDALONE === '1' ? S?.recordHints === true : S?.recordHints !== false)
 
 // Every done work set (side) of one entry, as { w, r, rir }.
 function doneSets(entry) {

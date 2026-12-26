@@ -1,68 +1,74 @@
-// FitSmarter: "Diamond? Check the weight". Asked before a set is ticked when it would jump several
-// levels (jump-check.js), in place of openGym's own typo question. It says what was logged in the
-// exercise's own terms (per side, one dumbbell, the stack). "It's right" ticks the set; "Fix the
-// weight" leaves it unticked and takes you to its weight with the field selected.
+// FitSmarter: "Did you really do 80 reps?" Asked before a set is ticked when a number does not fit
+// (jump-check.js unusualValue), in place of openGym's own typo question. The set lights up amber
+// behind the sheet. "Edit set" leaves it unticked with the number selected; "Dismiss" ticks it.
+import { useEffect } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import Icon from '../components/Icon.jsx'
 import { exerciseOf } from '../lib/exercises.js'
-import { exerciseNameFor } from '../lib/i18n-core.js'
+import { exerciseNameFor, exerciseNameClass } from '../lib/i18n-core.js'
+import { isWarmupRow } from '../lib/workout-model.js'
+import { fmtNum } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { profileOf } from './tiers.js'
-import { suspiciousJump } from './jump-check.js'
-import { weightRule, ruleParts } from './weight-rule.js'
-import { Gem, GemDefs } from './Hub.jsx'
+import { unusualValue } from './jump-check.js'
+import { weightRule } from './weight-rule.js'
 
 const r2 = v => Math.round(v * 100) / 100
-const asked = new Set()   // a set you already said is right is not asked about again
+const asked = new Set()   // a number you already said is right is not asked about again this session
 
-/** What the set means, said the way the exercise is logged. */
-export function loggedText(rule, set, unit) {
-  const w = Number(set.w) || 0
-  switch (rule.kind) {
-    case 'side': return t('You entered {0} {1} per side: {2} {1} on the bar in total.', r2((w - rule.base) / 2), unit, r2(w))
-    case 'bell': return t('You entered {0} {1} for one dumbbell.', r2(w), unit)
-    case 'bellTotal': return t('You entered {0} {1} for both dumbbells together.', r2(w), unit)
-    case 'bw': return t('You entered {0} reps with {1} {2} added.', set.r, r2(w), unit)
-    default: return t('You entered {0} {1} × {2}.', r2(w), unit, set.r)
-  }
+/** The question's words around its number: { before, value, after }, the weight as it is typed. */
+export function question(odd, rule, unit) {
+  if (odd.f === 'r') return { before: t('Did you really do'), value: fmtNum(odd.typed), after: t('reps?') }
+  const side = rule.kind === 'side'
+  return { before: t('Did you really lift'), value: `${fmtNum(side ? r2((odd.typed - rule.base) / 2) : r2(odd.typed))} ${unit}`, after: side ? t('per side?') : '?' }
 }
 
-// The set's weight field: scrolled to, focused and selected, ready to retype.
-function focusWeight(idx, i) {
+const rowOf = (idx, i, side) => {
   const scope = document.querySelector(`[data-exidx="${idx}"]`) || document
-  const row = scope.querySelectorAll('.setrow, .setrow-side')[i]
-  const input = row?.querySelector('input')
+  const row = scope.querySelectorAll('.setrow:not(.side), .setrow-side')[i]
+  return (side && row?.querySelectorAll('.setrow.side')[side === 'R' ? 1 : 0]) || row
+}
+// The odd field: scrolled to, focused and selected, ready to retype.
+function edit(row, f) {
+  const inputs = row?.querySelectorAll('input') || []
+  const input = f === 'r' ? inputs[1] || inputs[0] : inputs[0]
   row?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   if (input) setTimeout(() => { input.focus(); input.select?.() }, 350)
 }
 
-/** Before a set is ticked: true when it asked ("It's right" then runs `onRight`), false to go on. */
-export function askJump(idx, i, onRight) {
+function OddSheet({ odd, rule, unit, row, where, close, onRight }) {
+  useEffect(() => {
+    row?.classList.add('fs-odd')
+    return () => row?.classList.remove('fs-odd')
+  }, [])
+  const q = question(odd, rule, unit)
+  return <div className="fs-sheet fs-oddsheet">
+    <Icon name="warning" className="fs-odd-icon" />
+    <h2>{odd.f === 'r' ? t('Unusual reps') : t('Unusual weight')}</h2>
+    <p className="fs-odd-where">{where}</p>
+    <hr />
+    <p className="fs-odd-q">{q.before} <b>{q.value}</b>{q.after === '?' ? '?' : <> {q.after}</>}</p>
+    <button className="btn fs-full fs-primary" onClick={() => { close(); edit(row, odd.f) }}>{t('Edit set')}</button>
+    <button className="btn fs-full" onClick={() => { close(); onRight?.() }}>{t('Dismiss')}</button>
+  </div>
+}
+
+/** Before a set is ticked: true when it asked ("Dismiss" then runs `onRight`), false to go on. */
+export function askUnusual(idx, i, side, { odd, bests }, onRight) {
   const S = useStore.getState().S
-  const entry = S.active?.entries?.[idx], set = entry?.sets?.[i]
-  if (!set) return false
-  const key = `${S.active.start || ''}:${idx}:${i}:${set.w}:${set.r}`
+  const entry = S.active?.entries?.[idx], set = entry?.sets?.[i], row = side ? set?.sides?.[side] : set
+  if (!row) return false
+  const key = `${S.active.start || ''}:${entry.id}:${row.w}:${row.r}`
   if (asked.has(key)) return false
   let height = 0
   try { height = Number(localStorage.getItem('fs_height')) || 0 } catch { /* private mode */ }
-  const jump = suspiciousJump(S, entry, set, profileOf(S, { height }))
-  if (!jump) return false
-  asked.add(key)
-  const rule = weightRule(S, { id: entry.id }), how = ruleParts(rule, S.unit, t)
-  const ex = exerciseOf(entry.id), name = ex ? exerciseNameFor(ex) : entry.id
-  useUI.getState().openSheet(close => <div className="fs-sheet fs-jump">
-    <GemDefs />
-    <div className="fs-jump-gems">{jump.from ? <><Gem tier={jump.from} size={40} /><span>→</span></> : null}<Gem tier={jump.to} size={56} /></div>
-    <h2>{t('{0}? Check the weight', jump.to.n)}</h2>
-    <p>{jump.from
-      ? t('This set takes {0} from {1} straight to {2}. That is rare in one session, and usually a typo.', name, jump.from.n, jump.to.n)
-      : t('This set puts {0} at {1} on your first log, the top {2}% of gym-goers. Make sure the weight is right.', name, jump.to.n, jump.to.top)}</p>
-    <p className="fs-jump-logged">{loggedText(rule, set, S.unit)}</p>
-    {how && <p className="fs-rule"><b>{how.head}</b>{how.detail && <span>{how.detail}</span>}</p>}
-    <div className="fs-two">
-      <button className="btn fs-primary" onClick={() => { close(); focusWeight(idx, i) }}>{t('Fix the weight')}</button>
-      <button className="btn" onClick={() => { close(); onRight?.() }}>{t('It’s right')}</button>
-    </div>
-  </div>, { kind: 'center' })
+  const found = unusualValue(S, entry, row, profileOf(S, { height }), { odd, bests })
+  if (!found) return false
+  const ex = exerciseOf(entry.id), warm = isWarmupRow(set)
+  const n = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
+  const where = <>{warm ? t('Warm-up') : t('Set {0}', n)} · <span className={ex ? exerciseNameClass(ex) : undefined}>{ex ? exerciseNameFor(ex) : entry.id}</span></>
+  useUI.getState().openSheet(close => <OddSheet odd={found} rule={weightRule(S, { id: entry.id })} unit={S.unit === 'lb' ? 'lb' : 'kg'}
+    row={rowOf(idx, i, side)} where={where} close={close} onRight={() => { asked.add(key); onRight?.() }} />)
   return true
 }

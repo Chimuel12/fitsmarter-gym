@@ -660,7 +660,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </Row>}
         <Row icon="target" iconTint="var(--blue)" title={t('How close to a record')}
           subtitle={t('Under the next set: its share of your best e1RM and the reps a record needs.')}>
-          <Switch aria-label={t('How close to a record')} checked={S.recordHints !== false} onChange={v => update(s => { s.recordHints = v })} />
+          <Switch aria-label={t('How close to a record')} checked={recordHintsOn(S)} onChange={v => update(s => { s.recordHints = v })} />
         </Row>
         {/* QOL Q10: 2 × 8 instead of 3 × 10 for everything you add (lib/history.js newExDefaultsOf). */}
         <Row icon="plus" iconTint="var(--green)" title={t('New exercises start with')} value={newExLine(S)} accessory="chevron"

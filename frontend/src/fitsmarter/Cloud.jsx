@@ -11,6 +11,7 @@ import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, choo
 import { AI_URL, turnOn, turnOff, pairCode } from './ai-connector.js'
 import { calState, onCal, connectCalendar, disconnectCalendar, syncCalendar, calAvailable } from './calendar-sync.js'
 import { preferredCalendar } from './calendar-events.js'
+import OldAccount from './OldAccount.jsx'
 import './fitsmarter.css'
 
 const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
@@ -123,5 +124,6 @@ export default function Cloud() {
     <CloudCard s={s} />
     <CalendarCard cloud={s} />
     <ConnectorCard />
+    <OldAccount />
   </div>
 }

@@ -23,6 +23,21 @@ export function baselineOf(S, exId, prof) {
   return ov ? { tier: ov.tier, by: 'overall' } : null
 }
 
+export const MANY_REPS = 50   // a first time with this many reps in a set is asked about
+
+/**
+ * The one number of a set to ask about, or null: { f: 'w' | 'r', typed }. In turn: far from your own
+ * numbers (lib/typo-check.js `odd`), very many reps with nothing logged to compare, or a set
+ * several levels up (suspiciousJump), where the reps are the odd part when there is no weight.
+ */
+export function unusualValue(S, entry, row, prof, { odd = [], bests = {} } = {}) {
+  if (odd.length) return { f: odd[0].f, typed: odd[0].typed }
+  const r = Number(row?.r) || 0, w = Number(row?.w) || 0
+  if (!(bests.r > 0) && r >= MANY_REPS) return { f: 'r', typed: r }
+  if (!suspiciousJump(S, entry, row, prof)) return null
+  return w > 0 ? { f: 'w', typed: w } : { f: 'r', typed: r }
+}
+
 /** null, or { from, to, by } when this set is suspiciously far above where you were. */
 export function suspiciousJump(S, entry, set, prof) {
   if (!entry || !set || !rateOf(entry.id) || !(Number(set.r) > 0)) return null
