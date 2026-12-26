@@ -44,6 +44,8 @@ const gTime = ev => (ev.start ? { start: { dateTime: new Date(ev.start).toISOStr
 const gBody = ev => ({ summary: ev.title, description: ev.notes || '', ...gTime(ev), transparency: 'transparent', extendedProperties: { private: { fitsmarter: ev.key } } })
 const GOOGLE = {
   label: 'Google Calendar',
+  seen: '',   // the account, as Google names it on an event it made (this permission tells no more)
+  pick: () => google.pick(),
   token: o => google.token({ ...o, scope: GOOGLE_CAL_SCOPE }),
   forget: () => google.forget(GOOGLE_CAL_SCOPE),
   async calendar(tok, cfg) {
@@ -51,7 +53,12 @@ const GOOGLE = {
     const c = await gCall(tok, '/calendars', { method: 'POST', body: JSON.stringify({ summary: CAL_NAME, timeZone: tz() }) })
     return c.id
   },
-  create: async (tok, cal, ev) => (await gCall(tok, `/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(gBody(ev)) })).id,
+  async create(tok, cal, ev) {
+    const r = await gCall(tok, `/calendars/${encodeURIComponent(cal)}/events`, { method: 'POST', body: JSON.stringify(gBody(ev)) })
+    const who = r.creator?.email || ''
+    if (who && !who.endsWith('calendar.google.com')) GOOGLE.seen = who
+    return r.id
+  },
   update: (tok, cal, ev) => gCall(tok, `/calendars/${encodeURIComponent(cal)}/events/${encodeURIComponent(ev.id)}`, { method: 'PATCH', body: JSON.stringify(gBody(ev)) }),
   remove: (tok, cal, id) => gCall(tok, `/calendars/${encodeURIComponent(cal)}/events/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   email: async () => '',
@@ -95,11 +102,11 @@ export const calAvailable = id => (id === 'microsoft' ? onedrive.available() : t
 function nextDay(iso) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10) }
 
 /* ---------- the sync ---------- */
-let running = null
+let running = null, connecting = false
 /** Brings the calendar in line with the app. interactive: may show a sign-in (only from a tap). */
 export function syncCalendar({ interactive = false } = {}) {
   const cfg = readCal()
-  if (!cfg.on) return Promise.resolve(null)
+  if (!cfg.on || connecting) return Promise.resolve(null)
   if (running) return running
   running = run(cfg, interactive).finally(() => { running = null })
   return running
@@ -108,7 +115,7 @@ async function run(cfg, interactive) {
   const P = CALENDARS[cfg.provider] || GOOGLE
   setStatus({ busy: true, error: null })
   try {
-    const tok = await P.token({ interactive })
+    const tok = await P.token({ interactive, hint: cfg.email || '' })
     const calId = await P.calendar(tok, cfg)
     // a new calendar (made again after it was deleted) has none of the old events
     const sent = calId === cfg.calId ? { ...(cfg.sent || {}) } : {}
@@ -131,7 +138,7 @@ async function run(cfg, interactive) {
       sent[ev.key] = { id: await P.create(tok, calId, ev), hash: ev.hash, date: ev.date }
       if (++n % 20 === 0) save()   // a long first sync that stops halfway keeps what it made
     }
-    writeCal({ ...readCal(), calId, sent, last: Date.now() })
+    writeCal({ ...readCal(), calId, sent, email: readCal().email || P.seen || '', last: Date.now() })
     setStatus({ busy: false, error: null })
     return Date.now()
   } catch (e) {
@@ -140,15 +147,27 @@ async function run(cfg, interactive) {
   }
 }
 
-/** Connects a calendar (from a tap) and fills it. */
+async function removeAll(P, tok, cfg) {
+  for (const was of Object.values(cfg.sent || {})) { try { await P.remove(tok, cfg.calId, was.id) } catch { /* gone already */ } }
+}
+/** Connects a calendar (from a tap), asking which account, and fills it. With one connected already
+ *  this changes the account: the old one stays until the new one answered, then its events go. */
 export async function connectCalendar(id = 'google') {
   const P = CALENDARS[id] || GOOGLE
+  if (running) await running.catch(() => {})
+  connecting = true
   setStatus({ busy: true, error: null })
+  const old = readCal(), O = CALENDARS[old.provider] || GOOGLE
   try {
-    const tok = await P.token({ interactive: true })
-    const email = await P.email(tok).catch(() => '')
+    const oldTok = old.on ? await O.token({ hint: old.email || '' }).catch(() => null) : null
+    const hint = await P.pick?.() || ''
+    const tok = await P.token({ interactive: true, hint, fresh: true })
+    const email = await P.email(tok).catch(() => '') || hint
+    if (oldTok) await removeAll(O, oldTok, old)
+    if (old.on && O !== P) O.forget()
+    P.seen = ''
     writeCal({ on: true, provider: id, label: P.label, email, sent: {} })
-  } catch (e) { setStatus({ busy: false, error: null }); throw e }
+  } catch (e) { setStatus({ busy: false, error: null }); throw e } finally { connecting = false }
   setStatus({ busy: false })
   return syncCalendar({ interactive: true })
 }
@@ -159,8 +178,7 @@ export async function disconnectCalendar({ clear = false } = {}) {
   if (clear && cfg.on) {
     setStatus({ busy: true })
     try {
-      const tok = await P.token({ interactive: true })
-      for (const [, was] of Object.entries(cfg.sent || {})) { try { await P.remove(tok, cfg.calId, was.id) } catch { /* gone already */ } }
+      await removeAll(P, await P.token({ interactive: true, hint: cfg.email || '' }), cfg)
     } catch { /* leave them: the calendar can be deleted by hand */ }
   }
   P.forget()

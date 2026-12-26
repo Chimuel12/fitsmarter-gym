@@ -98,7 +98,8 @@
 .fs-kv b{font-weight:600;text-align:right;overflow-wrap:anywhere}
 .fs-kv a{color:var(--acc);text-decoration:none}
 .fs-primary{background:var(--acc)!important;color:var(--on-acc,#fff)!important}
-.fs-warn{color:var(--orange,#ff9f0a)}
+.fs-warn,.fs-kv b.fs-warn{color:var(--orange,#ff9f0a)}
+.fs-kv b.fs-good{color:var(--green,#30d158)}
 
 /* Body: trend, progressive overload */
 .fs-trend{font-style:normal;font-weight:700;font-size:11px;margin-left:4px}

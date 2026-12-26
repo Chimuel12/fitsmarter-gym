@@ -53,7 +53,8 @@ export function cancelConnect() {
   trace('stopped by you')
   setStatus({ busy: false })
 }
-/** From a tap: sign in to `id` ('google' | 'microsoft') and do the first sync. */
+/** From a tap: choose an account of `id` ('google' | 'microsoft'), sign in and do the first sync.
+ *  Also how the account is changed: the old connection stays until the new one has answered. */
 export async function connectCloud(id = 'google') {
   if (connecting) return null
   const P = PROVIDERS[id]
@@ -64,18 +65,21 @@ export async function connectCloud(id = 'google') {
   setStatus({ busy: true, error: null })
   const old = readCfg()
   try {
-    await P.prepare?.(trace)
+    const hint = await P.pick?.(trace) || ''
     if (!live()) return null
     trace(`asking ${P.label} for permission`)
-    const tok = await P.token({ interactive: true, trace, hint: old.provider === id ? old.email : '' })
-    if (!live()) return null
+    const tok = await P.token({ interactive: true, trace, hint, fresh: true })
+    if (!live()) { P.forget(); return null }   // the new key must not meet the old connection's files
     trace(`${P.label} key received, reading your account`)
-    const ctx = old.provider === id || (!old.provider && id === 'google') ? { ...old } : {}
-    const acc = await P.account(tok, ctx).catch(e => { trace('account check: ' + (e?.message || e)); return {} })
-    if (!live()) return null
+    const acc = await P.account(tok).catch(e => { trace('account check: ' + (e?.message || e)); return {} })
+    if (!live()) { P.forget(); return null }
+    if (running) await running.catch(() => {})   // a sync of the old connection ends before its settings go
+    const email = acc.email || hint
+    // the file ids belong to one account: kept only when it is the same one again
+    const ctx = (old.provider || 'google') === id && email && email === old.email ? { ...old } : {}
     // another cloud before: this one takes over, with everything on this device
     if (old.on && (old.provider || 'google') !== id) providerOf(old).forget()
-    writeCfg({ ...ctx, on: true, provider: id, email: acc.email || ctx.email || '', folderUrl: acc.folderUrl || null, folderName: acc.folderName || ctx.folderName || null })
+    writeCfg({ ...ctx, on: true, provider: id, email, folderUrl: acc.folderUrl || P.folderUrl?.(ctx) || null, folderName: acc.folderName || ctx.folderName || null })
   } catch (e) {
     if (live()) { trace('stopped: ' + (e?.message || e?.code || e)); setStatus({ busy: false }) }
     throw e
@@ -87,7 +91,7 @@ export async function connectCloud(id = 'google') {
 export function disconnectCloud() {
   providerOf().forget()
   writeCfg({})
-  setStatus({ error: null })
+  setStatus({ error: null, log: [] })
 }
 /** Google Drive in a browser: pick another folder for the files. */
 export async function chooseFolder() {
@@ -107,6 +111,7 @@ const parse = text => { try { return text ? JSON.parse(text) : null } catch { re
 let running = null
 /** Read the cloud copy, merge, apply what an AI asked for, write both ways. Resolves to the time it finished. */
 export function syncNow(opts = {}) {
+  if (connecting) return Promise.resolve(null)   // the account is being changed: the first sync comes right after
   if (!running) running = doSync(opts).finally(() => { running = null })
   return running
 }

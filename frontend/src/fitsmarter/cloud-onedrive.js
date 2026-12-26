@@ -74,12 +74,12 @@ async function openSignIn(url) {
   })
 }
 
-/** A OneDrive key. interactive: may open Microsoft's sign-in (only from a tap). */
-export async function token({ interactive = false, trace = () => {} } = {}) {
-  const c = cached()
+/** A OneDrive key. interactive: may open Microsoft's sign-in (only from a tap). fresh: asks which account. */
+export async function token({ interactive = false, trace = () => {}, fresh = false } = {}) {
+  const c = fresh ? null : cached()
   if (c) return c
   let rt = null
-  try { rt = localStorage.getItem(RT_KEY) } catch { /* */ }
+  if (!fresh) try { rt = localStorage.getItem(RT_KEY) } catch { /* */ }
   if (rt) {
     try { return keep(await tokenCall({ grant_type: 'refresh_token', refresh_token: rt })) }
     catch (e) { trace('Microsoft key renewal: ' + e.message); if (!interactive) throw e }
@@ -143,10 +143,10 @@ const keepCal = r => {
   return calMem.token
 }
 /** An Outlook calendar key. interactive: may open Microsoft's sign-in (only from a tap). */
-export async function calendarToken({ interactive = false, trace = () => {} } = {}) {
-  if (calMem && calMem.exp > Date.now() + 60e3) return calMem.token
+export async function calendarToken({ interactive = false, trace = () => {}, fresh = false } = {}) {
+  if (!fresh && calMem && calMem.exp > Date.now() + 60e3) return calMem.token
   let rt = null
-  try { rt = localStorage.getItem(CAL_RT) } catch { /* */ }
+  if (!fresh) try { rt = localStorage.getItem(CAL_RT) } catch { /* */ }
   if (rt) {
     try { return keepCal(await tokenCall({ grant_type: 'refresh_token', refresh_token: rt }, CAL_SCOPES)) }
     catch (e) { trace('Microsoft key renewal: ' + e.message); if (!interactive) throw e }

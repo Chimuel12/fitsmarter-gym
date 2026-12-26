@@ -34,29 +34,38 @@ let plugin = null
 // Never return the plugin itself from an async function: Capacitor's plugin proxy answers every
 // property, `then` included, so `await` treats it as a promise that never settles.
 const native = async () => { if (!plugin) plugin = { G: (await import('@capacitor/core')).registerPlugin('GoogleSignIn') }; return plugin }
-/** The Google account already chosen (Compete's sign-in, or the last connection). */
+/** The Google account to use: the one this connection was made with, else Compete's. */
 async function accountEmail(hint) {
+  if (hint) return hint
   try { const { auth } = await within(sdk(), 5e3, 'Firebase load'); if (auth.currentUser?.email) return auth.currentUser.email } catch { /* none */ }
-  return hint || ''
+  return ''
 }
 
-/** Before the Drive key on Android: the Google sign-in Compete uses (it does not stop Drive). */
-export async function prepare(trace) {
-  if (!(await isAndroid())) return
+/** The email in a Google ID token ('' when there is none). */
+export function emailOf(idToken) {
+  try { return JSON.parse(atob(String(idToken).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || '' } catch { return '' }
+}
+/** On Android, before a connection: the phone's account picker, every time, so another account can
+ *  be chosen. → its email ('' = not known, Google decides). Compete keeps the account it has; with
+ *  none yet, this choice signs it in too, as one tap. In a browser Google's own window asks. */
+export async function pick(trace = () => {}) {
+  if (!(await isAndroid())) return ''
   try {
-    trace('loading Google sign-in')
-    const { auth } = await within(sdk(), 30e3, 'Firebase load')
-    await within(auth.authStateReady?.() || Promise.resolve(), 10e3, 'Firebase')
-    if (!auth.currentUser) { trace('choosing your Google account'); await signInGoogle() }
-    trace('signed in as ' + (auth.currentUser?.email || '?'))
-  } catch (e) { trace('sign-in: ' + (e?.message || e?.code || e)); if (e?.code === 'cancelled') throw e }
+    trace('choosing your Google account')
+    let auth = null
+    try { auth = (await within(sdk(), 30e3, 'Firebase load')).auth; await within(auth.authStateReady?.() || Promise.resolve(), 10e3, 'Firebase') } catch (e) { trace('sign-in: ' + (e?.message || e)) }
+    if (auth && !auth.currentUser) { await signInGoogle(); return auth.currentUser?.email || '' }
+  } catch (e) { trace('sign-in: ' + (e?.message || e?.code || e)); if (e?.code === 'cancelled') throw e; return '' }
+  // a picker that fails says so: going on would connect the same account again without a word
+  const { G } = await native()
+  return emailOf((await within(G.signIn({ clientId: GOOGLE_WEB_CLIENT }), 120e3, 'Google account')).idToken)
 }
 
 /** A Drive key (or, with `scope`, a key for another Google permission). interactive: may show
- *  Google's screens (only from a tap). */
-export async function token({ interactive = false, trace = () => {}, hint = '', scope = DRIVE_SCOPE } = {}) {
+ *  Google's screens (only from a tap). fresh: a new connection, so a key kept from before is not used. */
+export async function token({ interactive = false, trace = () => {}, hint = '', scope = DRIVE_SCOPE, fresh = false } = {}) {
   const what = scope === DRIVE_SCOPE ? 'Drive' : 'Google Calendar'
-  const c = cached(scope)
+  const c = fresh ? null : cached(scope)
   if (c) return c
   if (await isAndroid()) {
     const { G } = await native()
