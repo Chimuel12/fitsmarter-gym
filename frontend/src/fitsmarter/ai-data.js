@@ -110,7 +110,9 @@ export function aiData(S, { now = Date.now(), maxWorkouts = MAX_WORKOUTS } = {})
 
   const prog = S.programme && S.programmes?.[S.programme.id]
   return {
-    v: 1, updated: new Date(now).toISOString(), today: iso(now),
+    // flex: this app takes any exercise name and any shape of a request (ai-shape.js), so the
+    // connector can count on what it queues. tz: minutes east of UTC, for "today" while it is closed.
+    v: 1, flex: 1, tz: -new Date(now).getTimezoneOffset(), updated: new Date(now).toISOString(), today: iso(now),
     units: { weight: unit, length, note: `Weights are in ${unit}, body measurements in ${length} (body fat in %, blood pressure in mmHg, pulse in bpm).` },
     profile: {
       ...(S.birthYear ? { born: S.birthYear } : {}), ...(S.sex === 'm' || S.sex === 'f' ? { sex: S.sex === 'm' ? 'male' : 'female' } : {}),
@@ -128,9 +130,15 @@ export function aiData(S, { now = Date.now(), maxWorkouts = MAX_WORKOUTS } = {})
 /* ---------- the newer changes ---------- */
 
 const say = (type, ok, said) => ({ type, ok, said })
-const byName = (S, ref) => {
-  const k = String(ref || '').toLowerCase().trim()
-  return (S.routines || []).find(r => r && (r.id === ref || String(r.name || '').toLowerCase().trim() === k))
+/** The routine a name means: the exact one, else the only one it is part of. → routine or { problem }. */
+export function routineNamed(S, ref, { loose = true } = {}) {
+  const k = String(ref || '').toLowerCase().trim(), all = (S.routines || []).filter(Boolean)
+  const named = r => String(r.name || '').toLowerCase().trim()
+  const exact = all.find(r => r.id === ref || named(r) === k)
+  if (exact) return exact
+  const part = k ? all.filter(r => named(r) && (named(r).includes(k) || (loose && k.includes(named(r))))) : []
+  if (part.length === 1) return part[0]
+  return { problem: `no routine named "${ref ?? ''}"; the routines are: ${all.map(r => r.name).filter(Boolean).join(', ') || 'none yet'}` }
 }
 const toUnit = (S, v, from) => { const to = S.unit === 'lb' ? 'lb' : 'kg'; v = Number(v); return from && from !== to ? (to === 'lb' ? v / LB : v * LB) : v }
 
@@ -141,8 +149,8 @@ export const MORE_TYPES = ['delete_routine', 'delete_workout', 'delete_weigh_in'
 export function applyMoreRequest(S, r, { now = Date.now() } = {}) {
   const type = String(r?.type || '')
   if (type === 'delete_routine') {
-    const rt = byName(S, r.routine)
-    if (!rt) return say(type, false, `no routine named "${r.routine}"`)
+    const rt = routineNamed(S, r.routine, { loose: false })
+    if (rt.problem) return say(type, false, rt.problem)
     const out = removeRoutine(S, rt.id)
     return out.problems ? say(type, false, out.problems.map(p => p.problem).join('; ')) : say(type, true, `routine "${rt.name}" deleted`)
   }
@@ -181,7 +189,7 @@ export function applyMoreRequest(S, r, { now = Date.now() } = {}) {
       if (!(n > 0)) continue
       set[f.key] = f.kind ? n : r1(len === 'in' ? n * 2.54 : n)
     }
-    if (unknown.length) return say(type, false, `unknown measurement: ${unknown.join(', ')}. Known: ${MEASUREMENT_FIELDS.map(f => f.key).join(', ')}`)
+    if (unknown.length && !Object.keys(set).length) return say(type, false, `unknown measurement: ${unknown.join(', ')}. Known: ${MEASUREMENT_FIELDS.map(f => f.key).join(', ')}`)
     if (!Object.keys(set).length && !r.note) return say(type, false, 'no values given')
     const custom = S.customMeasurements || []
     const list = Array.isArray(S.measurements) ? S.measurements : []
@@ -190,7 +198,7 @@ export function applyMoreRequest(S, r, { now = Date.now() } = {}) {
     S.measurements = [...list.filter(m => m && m.d !== d), entry]
     const hidden = Object.keys(set).filter(k => MEASUREMENT_FIELDS.find(f => f.key === k)?.optional)
     if (hidden.length) S.measurementEnabled = [...new Set([...(Array.isArray(S.measurementEnabled) ? S.measurementEnabled : DEFAULT_MEASUREMENT_KEYS), ...hidden])]
-    return say(type, true, `measurements on ${d}: ${Object.keys(set).join(', ') || 'note'}`)
+    return say(type, true, `measurements on ${d}: ${Object.keys(set).join(', ') || 'note'}${unknown.length ? `. Not known: ${unknown.join(', ')}` : ''}`)
   }
   if (type === 'delete_measurements') {
     const d = String(r.date || '')

@@ -7,13 +7,15 @@
 //   "FitSmarter inbox.json"  requests an AI writes ({ "requests": [...] }). The app applies them on
 //                            its next sync and empties the list.
 // Pure helpers, no network: the cloud sync (cloud.js) and the AI screen call them.
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX, isCardio } from '../lib/exercises.js'
 import { setLabel } from '../lib/history.js'
-import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise } from '../lib/log-workout.js'
+import { buildLoggedWorkout, appendLoggedWorkout } from '../lib/log-workout.js'
+import { shapeRequest } from './ai-shape.js'
+import { fitExercise, fitNotes } from './ai-exercise.js'
 import { applyAdapt } from '../lib/coach-adapt.js'
 import { createRoutine, updateRoutine, routineWeekdays } from '../lib/routine-write.js'
 import { addWeighIn } from '../lib/weigh-ins.js'
-import { applyMoreRequest, MORE_TYPES } from './ai-data.js'
+import { applyMoreRequest, routineNamed, MORE_TYPES } from './ai-data.js'
 import { formDays, formScore } from '../lib/daily-form.js'
 import { isOn } from '../lib/modules.js'
 
@@ -49,12 +51,12 @@ export function aiInstructions(unit = 'kg') {
     '',
     'Request types:',
     '- `log_workout`: a session that was done. `date` (YYYY-MM-DD), optional `start` (HH:MM), `durationMin`, `name`, `note`, `unit` (kg|lb), and `exercises`: [{ `exercise` (name), `sets`: [{ `reps` or `seconds`, `weight`, optional `warmup`, `failure`, `rir`, `rpe`; cardio: `minutes` plus `speed` or `distance`, `incline` }] }].',
-    '- `create_routine`: `name`, `exercises`: [{ `exercise`, `sets`, `reps` or `seconds`, `weight`, `rest_sec`, `note` }], optional `weekdays` (["monday", ...]) and `unit`.',
-    '- `update_routine`: `routine` (its name), and any of `name` (new name), `exercises` (the whole new list), `add_exercises`, `weekdays`.',
+    '- `create_routine`: `name`, `exercises`: [{ `exercise`, `sets`, `reps` or `seconds`, `weight`, `rest_sec`, `note` }], optional `weekdays` (["monday", ...]) and `unit`. Any exercise name works: one the library does not know becomes the user\'s own exercise.',
+    '- `update_routine`: `routine` (its name), and any of `name` (new name), `exercises` (the whole new list), `add_exercises`, `remove_exercises` (names), `weekdays`.',
     '- `add_exercise_today`: `exercise`, optional `sets`, `reps` or `seconds`, `weight`, `unit`. Goes into the workout in progress, or into today\'s workout when it starts.',
     '- `weigh_in`: `date`, `weight` (in ' + unit + ' unless `unit` says otherwise), optional `time` (HH:MM).',
     '',
-    'Use exercise names like the ones above; when a name matches several exercises the app says so in "results" of the inbox file and changes nothing for that request. Ask the user before adding anything they did not say.',
+    'Use exercise names like the ones above; the "results" of the inbox file say when a name was read as another exercise. Ask the user before adding anything they did not say.',
     '',
     'Example:',
     '```json',
@@ -158,9 +160,25 @@ export function parseInbox(text) {
 }
 
 const problemText = ps => (ps || []).map(p => [p.field, p.problem, p.candidates ? 'did you mean: ' + p.candidates.map(c => c.name).slice(0, 5).join(', ') : ''].filter(Boolean).join(': ')).join('; ')
-const byName = (S, ref) => {
-  const k = String(ref || '').toLowerCase().trim()
-  return (S.routines || []).find(r => r && (r.id === ref || String(r.name || '').toLowerCase().trim() === k))
+// The described exercises with the id each one means (ai-exercise.js); cardio is planned in minutes
+// in the app, so reps or seconds given for it are left out.
+function fitList(S, list, hits) {
+  return (list || []).map(e => {
+    const h = fitExercise(S, e.exercise)
+    if (h.problem) return null
+    hits.push(h)
+    const out = { ...e, exercise: h.id }
+    if (isCardio(h.id)) { delete out.reps; delete out.seconds }
+    return out
+  }).filter(Boolean)
+}
+// A name no other routine has: "Legs" taken → "Legs 2".
+const freeName = (S, name, but = null) => {
+  const taken = new Set((S.routines || []).filter(r => r && r.id !== but).map(r => String(r.name || '').toLowerCase()))
+  if (!taken.has(name.toLowerCase())) return name
+  let i = 2
+  while (taken.has(`${name} ${i}`.toLowerCase())) i++
+  return `${name} ${i}`
 }
 // the request's camelCase or the MCP tools' snake_case, both understood
 const logInput = r => ({
@@ -175,22 +193,40 @@ const logInput = r => ({
  */
 export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
   const results = []
-  for (const r of (requests || []).slice(0, MAX_REQUESTS)) {
-    const type = String(r?.type || '')
+  for (const raw of (requests || []).slice(0, MAX_REQUESTS)) {
+    const type = String(raw?.type || '')
     try {
+      const r = shapeRequest(raw), hits = []
       if (type === 'log_workout') {
-        const built = buildLoggedWorkout(S, { ...logInput(r), date: r.date || iso(now) }, { now })
+        if (!r.exercises.length) { results.push({ type, ok: false, said: 'no sets given: each exercise needs at least one set with reps, seconds or minutes' }); continue }
+        const input = { ...logInput({ ...r, exercises: r.exercises.map(e => { const h = fitExercise(S, e.exercise); hits.push(h); return { ...e, exercise: h.id } }) }), date: r.date || iso(now) }
+        let built = buildLoggedWorkout(S, input, { now })
+        // a start or length that does not fit the day is dropped rather than the whole session
+        if (built.problems && built.problems.every(p => /start|duration|speed/i.test(p.field || ''))) built = buildLoggedWorkout(S, { ...input, start: undefined, durationMin: undefined, speedUnit: undefined }, { now })
         if (built.problems) { results.push({ type, ok: false, said: problemText(built.problems) }); continue }
         const added = appendLoggedWorkout(S, built, { now })
-        results.push({ type, ok: added.added !== false, said: added.added === false ? 'already logged' : `logged ${built.workout.d}: ${(built.resolved || []).map(x => x.name).filter(Boolean).join(', ')}` })
+        results.push({ type, ok: added.added !== false, said: added.added === false ? 'already logged' : `logged ${built.workout.d}: ${(built.resolved || []).map(x => x.name).filter(Boolean).join(', ')}${fitNotes(hits)}` })
       } else if (type === 'create_routine') {
-        const out = createRoutine(S, r)
-        results.push(out.problems ? { type, ok: false, said: problemText(out.problems) } : { type, ok: true, said: `routine "${out.routine.name}" created` })
+        const ex = fitList(S, r.exercises, hits)
+        // an empty routine of that name (the app's "New routine") is the one to fill
+        const same = (S.routines || []).find(x => x && String(x.name || '').toLowerCase() === r.name.toLowerCase())
+        if (same && !(same.ex || []).length && ex.length) { results.push(changeRoutine(S, type, same, { ...r, name: undefined, exercises: ex }, hits, 'created')); continue }
+        const input = { ...r, name: freeName(S, r.name), exercises: ex }
+        if (!ex.length) {   // a routine to fill later, as the app's own "New routine" is
+          const rt = { id: 'mr' + now.toString(36) + Math.random().toString(36).slice(2, 6), name: input.name, emoji: 'figureStrength', ex: [] }
+          S.routines = [...(S.routines || []), rt]
+          if (r.weekdays) updateRoutine(S, rt.id, { weekdays: r.weekdays })
+          results.push({ type, ok: true, said: `routine "${rt.name}" created, still without exercises` }); continue
+        }
+        const out = createRoutine(S, input)
+        results.push(out.problems ? { type, ok: false, said: problemText(out.problems) } : { type, ok: true, said: `routine "${out.routine.name}" created: ${routineText(S, out.routine)}${fitNotes(hits)}` })
       } else if (type === 'update_routine') {
-        const rt = byName(S, r.routine ?? r.routine_id)
-        if (!rt) { results.push({ type, ok: false, said: `no routine named "${r.routine ?? r.routine_id}"` }); continue }
-        const out = updateRoutine(S, rt.id, r)
-        results.push(out.problems ? { type, ok: false, said: problemText(out.problems) } : { type, ok: true, said: `routine "${out.routine.name}" changed` })
+        const rt = routineNamed(S, r.routine ?? r.routine_id ?? r.name)
+        if (rt?.problem) { results.push({ type, ok: false, said: rt.problem }); continue }
+        const patch = { ...r }
+        if (r.exercises) patch.exercises = fitList(S, r.exercises, hits)
+        if (r.add_exercises) patch.add_exercises = fitList(S, r.add_exercises, hits)
+        results.push(changeRoutine(S, type, rt, patch, hits, 'changed'))
       } else if (type === 'weigh_in') {
         let w = Number(r.weight ?? r.kg ?? r.lb)
         const from = r.unit || (r.kg != null ? 'kg' : r.lb != null ? 'lb' : null)
@@ -199,19 +235,21 @@ export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
         const got = addWeighIn(S, { d: r.date || iso(now), at: r.time || null, w, t: now, src: 'ai' })
         results.push(got ? { type, ok: true, said: `weigh-in ${r.date || iso(now)}: ${got.w} ${to}` } : { type, ok: false, said: 'weight or date missing' })
       } else if (type === 'add_exercise_today') {
-        const hit = resolveExercise(S, r.exercise)
+        const hit = fitExercise(S, r.exercise)
+        hits.push(hit)
         if (hit.problem) { results.push({ type, ok: false, said: problemText([{ field: 'exercise', ...hit }]) }); continue }
         const to = S.unit === 'lb' ? 'lb' : 'kg'
         let w = Number(r.weight) > 0 ? Number(r.weight) : 0
         if (w && r.unit && r.unit !== to) w = to === 'lb' ? w / 0.45359237 : w * 0.45359237
         const add = { to: hit.id, sets: clampInt(r.sets, 1, 20, 3), ...(Number(r.seconds) > 0 ? { sec: clampInt(r.seconds, 1, 3600, 45) } : { reps: clampInt(r.reps, 1, 100, 10) }), ...(w ? { weight: Math.round(w * 10) / 10 } : {}) }
-        if (S.active && !S.active.editingWorkoutId) {
+        // a request that waited since another day is not for the workout running now
+        if (S.active && !S.active.editingWorkoutId && Math.abs((S.active.start || now) - now) < 12 * 3600e3) {
           const ok = addToActive(S, add)
-          results.push(ok ? { type, ok: true, said: `${hit.name} added to the workout in progress` } : { type, ok: false, said: `${hit.name} could not be added to the workout in progress` })
+          results.push(ok ? { type, ok: true, said: `${hit.name} added to the workout in progress${fitNotes(hits)}` } : { type, ok: false, said: `${hit.name} could not be added to the workout in progress${fitNotes(hits)}` })
         } else {
           const d = iso(now)
           S.aiToday = { d, add: [...(S.aiToday?.d === d ? S.aiToday.add || [] : []), add] }
-          results.push({ type, ok: true, said: `${hit.name} will be in today's workout as soon as it starts` })
+          results.push({ type, ok: true, said: `${hit.name} will be in today's workout as soon as it starts${fitNotes(hits)}` })
         }
       } else {
         const more = MORE_TYPES.includes(type) ? applyMoreRequest(S, r, { now }) : null
@@ -223,6 +261,32 @@ export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
 }
 
 const clampInt = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? Math.max(lo, Math.min(hi, n)) : def }
+
+const routineText = (S, rt) => (rt.ex || []).map(s => `${nameOf(S, s.id)} ${s.sets || 3} × ${s.sec ? s.sec + ' s' : s.reps || '?'}`).join(', ')
+/** A routine changed by a shaped patch, exercises already resolved. → the result line. */
+function changeRoutine(S, type, rt, patch, hits, did) {
+  const p = { ...patch }, missing = []
+  if (p.name != null) p.name = freeName(S, String(p.name).trim(), rt.id)
+  if (p.remove_exercises?.length) {
+    let left = p.exercises || (rt.ex || []).slice()
+    for (const n of p.remove_exercises) {
+      const k = String(n).toLowerCase(), id = fitExercise(S, n, { create: false }).id
+      let next = left.filter(s => (s.id || s.exercise) !== id)
+      if (next.length === left.length) {   // part of a name, when only one exercise has it
+        const part = left.filter(s => nameOf(S, s.id || s.exercise).toLowerCase().includes(k))
+        if (part.length === 1) next = left.filter(s => s !== part[0])
+      }
+      if (next.length === left.length) missing.push(n)
+      left = next
+    }
+    if (p.exercises) p.exercises = left
+    else if (left.length !== (rt.ex || []).length) { S.routines = S.routines.map(x => (x === rt ? { ...x, ex: left } : x)) }
+  }
+  for (const k of ['exercises', 'add_exercises']) if (p[k] && !p[k].length) delete p[k]
+  const out = updateRoutine(S, rt.id, p)
+  if (out.problems) return { type, ok: false, said: problemText(out.problems) }
+  return { type, ok: true, said: `routine "${out.routine.name}" ${did}: ${routineText(S, out.routine) || 'no exercises'}${missing.length ? `. Not in it: ${missing.join(', ')}` : ''}${fitNotes(hits)}` }
+}
 
 /** One exercise into the workout running in S (mutated), the way the Coach adds one mid-session. */
 export function addToActive(S, add) {

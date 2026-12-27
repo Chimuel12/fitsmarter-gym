@@ -8,10 +8,14 @@
 // so old links and sign-ins stop working (the mark goes after 400 days); a box unused for 120 days
 // deletes itself. A box named "pair:<code>" only holds a sign-in code for 10 minutes (oauth.js).
 import { handle } from './mcp.js'
-import { demoData, demoBrief, applyDemo } from './demo.js'
+import { demoData, demoBrief, applyDemo, applyTo, findIn } from './demo.js'
 
 const OFF_MS = 400 * 86400e3, WAIT_MS = 20000, MAX_BRIEF = 400000, MAX_DATA = 1900000, MAX_QUEUE = 50, IDLE_MS = 120 * 86400e3
 const json = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
+
+/** The user's day at `at`: the app says how far its clock is from UTC. */
+const dayIn = (D, at) => new Date(at + (Number(D?.tz) || 0) * 60e3).toISOString().slice(0, 10)
+const safely = f => { try { return f() } catch { return { ok: true, said: 'saved' } } }
 
 export class Box {
   constructor(state) {
@@ -43,7 +47,7 @@ export class Box {
     await this.state.storage.put('queue', q.slice(-MAX_QUEUE))
     await this.touch()
     const live = this.sockets()
-    if (!live.length) return { delivered: false }
+    if (!live.length) return this.kept(id, requests)
     const answer = new Promise(resolve => {
       this.waiting.set(id, resolve)
       setTimeout(() => { if (this.waiting.delete(id)) resolve(null) }, WAIT_MS)
@@ -51,7 +55,46 @@ export class Box {
     const msg = JSON.stringify({ type: 'requests', id, requests })
     for (const ws of live) try { ws.send(msg) } catch { /* closing */ }
     const results = await answer
-    return results ? { delivered: true, results } : { delivered: false }
+    return results ? { delivered: true, results } : this.kept(id, requests, { asked: true })
+  }
+  /** A change the app takes later. What it will do is worked out on the training the app last sent;
+   *  one that cannot work there (no such workout) is refused now and leaves the queue. An app
+   *  without `flex` in its data (before 2.17) may still refuse an exercise, so that is only "sent".
+   *  `asked`: a phone that went to sleep may have it already, so it stays in the queue. */
+  async kept(id, requests, { asked = false } = {}) {
+    const D = await this.latest({ but: id })
+    if (!D || (!D.flex && requests.some(q => q.exercise || q.exercises || q.add_exercises))) return { delivered: false, sent: true }
+    const r = requests.map(q => safely(() => applyTo(D, q, dayIn(D, Date.now()), findIn(D))))
+    const bad = r.find(x => !x.ok)
+    if (bad && !asked) {
+      await this.state.storage.put('queue', (await this.queue()).filter(x => x.id !== id))
+      return { delivered: false, problem: bad.said }
+    }
+    return { delivered: false, ...(bad ? {} : { said: r.map(x => x.said).join('; ') }) }
+  }
+  /** The training the app last sent, with the changes it has not taken yet on top. */
+  async latest({ but = null } = {}) {
+    const d = await this.state.storage.get('data')
+    let D
+    try { D = JSON.parse(d.text) } catch { return null }
+    for (const x of await this.queue()) if (x.id !== but) for (const q of x.requests) safely(() => applyTo(D, q, dayIn(D, x.at), findIn(D)))
+    return D
+  }
+  /** For the read tools: the same, as text, only when something waits. */
+  async readData() {
+    const d = await this.state.storage.get('data')
+    if (!d || !(await this.queue()).length) return d
+    const D = await this.latest()
+    return D ? { text: JSON.stringify(D), at: d.at } : d
+  }
+  async readBrief() {
+    const b = await this.state.storage.get('brief'), q = await this.queue()
+    if (!b || !q.length) return b
+    const d = await this.state.storage.get('data')
+    let D, said = []
+    try { D = JSON.parse(d.text) } catch { return b }
+    for (const x of q) for (const r of x.requests) { const s = safely(() => applyTo(D, r, dayIn(D, x.at), findIn(D))); if (s.ok) said.push('- ' + s.said) }
+    return said.length ? { ...b, more: '\n\nChanged since:\n' + said.join('\n') } : b
   }
   /** A reviewer's sample account (demo.js): no app behind it, the change is made to the sample here. */
   async demo(requests) {
@@ -112,7 +155,8 @@ export class Box {
     if (path === '/mcp' && req.method === 'POST') {
       let msg
       try { msg = await req.json() } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400) }
-      const box = { brief: () => this.state.storage.get('brief'), data: () => this.state.storage.get('data'), send: r => this.send(r) }
+      const box = { brief: () => this.readBrief(), data: () => this.readData(), send: r => this.send(r),
+        today: async () => { let D = null; try { D = JSON.parse((await this.state.storage.get('data')).text) } catch { /* none yet */ } return dayIn(D, Date.now()) } }
       if (Array.isArray(msg)) {
         const out = (await Promise.all(msg.map(m => handle(m, box)))).filter(Boolean)
         return out.length ? json(out) : new Response(null, { status: 202 })

@@ -9,4 +9,4 @@ FitSmarter is the user's own gym and body-weight tracker. Help them get going:
 2. Once connected, give a short overview of their training: their routines and weekdays, how many workouts they logged in the last four weeks, and their latest body weight.
 3. Suggest a few things they can ask, for example: "Add sled hack squat 3x10 to today's workout", "Log my weight, 77.5 kg", "What are my records on bench press?", "Write me a short health report from my check-ins".
 
-Keep answers about training and habits; FitSmarter is a training log, not medical advice. Changes are applied by the FitSmarter app; when it is closed they appear the next time it opens.
+Keep answers about training and habits; FitSmarter is a training log, not medical advice. A change is saved when the tool answers.

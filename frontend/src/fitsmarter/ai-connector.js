@@ -80,9 +80,11 @@ function syncLink(S = useStore.getState().S) {
 }
 
 /** Applies a batch the AI sent, in one store update. → the results the AI gets back. */
-function apply(requests) {
+function apply(requests, at) {
   let results = []
-  useStore.getState().update(S => { results = applyAiRequests(S, requests) })
+  // `at`: when the AI asked. A change that waited is made for that day, not for the day the app opens.
+  const now = Number(at) > 0 ? Math.min(Number(at), Date.now()) : Date.now()
+  useStore.getState().update(S => { results = applyAiRequests(S, requests, { now }) })
   const ok = results.filter(r => r.ok)
   if (ok.length) try { useUI.getState().toast?.(t('Your AI: {0}', ok.map(r => r.said).join(' · ')), { ms: 6000 }) } catch { /* */ }
   saveCfg({ ...linkCfg(), last: Date.now() })
@@ -138,7 +140,7 @@ async function takePendingAt(key) {
     if (r.status === 410 && key !== linkCfg().key) { dropOld(key); return }
     if (!r.ok) return
     for (const p of (await r.json()).pending || []) {
-      const results = apply(p.requests)
+      const results = apply(p.requests, p.at)
       await appAt(key, '/results', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.id, results }) }).catch(() => {})
     }
   } catch { /* offline: next time */ }

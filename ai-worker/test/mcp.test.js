@@ -24,9 +24,10 @@ test('a change goes to the app and its answer comes back', async () => {
   assert.match(r.result.content[0].text, /^Done in FitSmarter: Sled hack squat added/)
 })
 
-test('with the app closed it says the change waits', async () => {
+test('with the app closed the change is simply saved: nothing about the app being open', async () => {
   const r = await handle({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'log_weigh_in', arguments: { weight: 80 } } }, box({ send: async () => ({ delivered: false }) }))
-  assert.match(r.result.content[0].text, /next time the user opens FitSmarter/)
+  assert.equal(r.result.content[0].text, 'Saved in FitSmarter.')
+  assert.doesNotMatch(JSON.stringify([INSTRUCTIONS, TOOLS]), /next time|while it is open|not open/)
 })
 
 test('a refusal from the app is an error the AI reads', async () => {
