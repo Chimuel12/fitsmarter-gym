@@ -10,7 +10,6 @@ import {
   planHasRoutines, exportPlanFile, printWholePlan, importPlanFile,
 } from '../sheets.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
-import { exName } from '../lib/trainer-api.js'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -259,8 +258,6 @@ function WorkoutHub({ S, update, nav, strip }) {
 }
 
 function RoutineCard({ r, days, S, update, nav }) {
-  const names = r.ex.map(e => exName(e.id, S.customEx)).filter(Boolean)
-  const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ', ' + t('+{0} more', names.length - 4) : '')
   const menu = () => menuSheet({
     title: r.name,
     items: [
@@ -279,7 +276,7 @@ function RoutineCard({ r, days, S, update, nav }) {
       <span className="fs-rglyph"><Icon name={glyphOf(r.emoji)} /></span>
       <div className="grow">
         <div className="fs-rname">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div>
-        <div className="fs-rex">{shown || t('No exercises yet')}</div>
+        {!r.ex.length && <div className="fs-rex">{t('No exercises yet')}</div>}
       </div>
       <button type="button" className="iconbtn fs-rmore" onClick={e => { e.stopPropagation(); menu() }} aria-label={t('Options for {0}', said(r.name))}><Icon name="more" /></button>
     </div>

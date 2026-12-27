@@ -1992,6 +1992,8 @@ function ActiveWorkout() {
         gymSwitchable && { icon: 'house', label: t('Gym'), sub: gymNow ? gymLabel(gymNow) : t('Pick a gym'), onClick: openGymMenu },
         noProgSwitchable && { icon: 'chartLineSlash', label: t('Don’t count for progression'), sub: t('Every exercise in this workout'), on: sessionNoProg(A), onClick: toggleSessionNoProg },
       ] }] },
+      // FitSmarter: here too, last and red; it still asks before anything is lost.
+      ...(STANDALONE && !editing ? [{ items: [{ icon: 'trash', danger: true, label: t('Discard workout'), onClick: discardWorkout }] }] : []),
     ],
   })
   // An exercise's own rest, from its ⋯ menu: the default, no timer, or a time of its own, as on

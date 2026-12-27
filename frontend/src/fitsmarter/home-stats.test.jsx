@@ -8,6 +8,8 @@ vi.mock('../lib/demo.js', async o => ({ ...(await o()), STANDALONE: true }))
 vi.mock('../lib/health-sync.js', async o => ({ ...(await o()), healthStatus: async () => ({ status: health.status, platform: 'android' }), enableRead: async () => ({ ok: health.ok }) }))
 import { progressOf } from './ExerciseProgress.jsx'
 import { GymAppStep } from './GymApp.jsx'
+import { weekOf } from './MuscleWeek.jsx'
+import { nearest } from './ExerciseWheel.jsx'
 import { STEPS } from '../lib/onboarding-perms.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -47,5 +49,16 @@ describe('another gym app, asked in the first start', () => {
     expect(next).toHaveBeenCalledTimes(1); expect(useStore.getState().S.gymApp).toBeFalsy()
     health.ok = true; await pick()
     expect(next).toHaveBeenCalledTimes(2); expect(useStore.getState().S.gymApp).toBe('technogym')
+  })
+})
+
+describe('the week\'s muscles and the exercise roulette', () => {
+  it('says done, started or to do against the plan, what is left first', () => {
+    const r = weekOf({ chest: 9, biceps: 2, calves: 3 }, { chest: 10, biceps: 8, quadriceps: 6 })
+    expect(r.map(x => [x.m, x.state])).toEqual([['biceps', 'part'], ['quadriceps', 'todo'], ['chest', 'done'], ['calves', 'done']])
+    expect(weekOf()).toEqual([])
+  })
+  it('the picture nearest the middle wins', () => {
+    expect(nearest([{ left: 0, width: 100 }, { left: 100, width: 100 }, { left: 200, width: 100 }], 160)).toBe(1)
   })
 })

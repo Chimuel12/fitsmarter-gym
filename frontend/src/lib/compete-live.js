@@ -3,8 +3,10 @@
 //
 // How two phones find each other: each one broadcasts a random 12-byte token over Bluetooth LE,
 // written into a 128-bit service UUID that starts with MAGIC, and listens for the other's
-// (native LivePeer plugin, Android and iPhone). Only a very strong signal counts, phones a few
-// centimetres apart (isClose). Without Bluetooth (the web, Bluetooth off) one phone shows a QR
+// (native LivePeer plugin, Android and iPhone). Only phones with the search open broadcast at all,
+// so the strongest one heard is the one held against this one (closestPeer). Some phones hear but
+// cannot be heard: whoever hears first leaves its own token in the other's doorbell room
+// (doorbellOf), so hearing one way is enough. Without Bluetooth (the web, Bluetooth off) one phone shows a QR
 // code with a random secret and the other scans it.
 //
 // What travels: both phones derive the same room name and AES-GCM key from what only they saw
@@ -23,10 +25,13 @@ import { sessionVolume } from './history.js'
 export const LIVE_MS = 5 * 60 * 1000
 export const MAGIC = 'f17c0de5'
 export const QR_PREFIX = 'FSLIVE1:'
-/** RSSI in dBm at or above which a phone counts as held against this one, and how many readings. */
-export const CLOSE_RSSI = -50
+/** RSSI in dBm at or above which a phone counts as near, and how many readings. A case, a hand and
+ *  the antenna's place cost 20 dB easily, so phones held together read anywhere from -30 to -70. */
+export const CLOSE_RSSI = -72
 export const CLOSE_READS = 2
-export const CLOSE_WINDOW_MS = 3000
+export const CLOSE_WINDOW_MS = 4000
+/** With several phones near, how much stronger (dB) the one held against this one has to be. */
+export const CLOSE_LEAD = 6
 
 const te = new TextEncoder()
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('')
@@ -59,13 +64,16 @@ export function secretOfQr(text) {
   return s.startsWith(QR_PREFIX) && /^[0-9a-f]{32}$/.test(s.slice(QR_PREFIX.length)) ? s.slice(QR_PREFIX.length) : null
 }
 
+/** The secret of the room a phone listens at while it searches: whoever hears its token can ring. */
+export const doorbellOf = token => '0d00' + String(token)
+
 /** The secret two Bluetooth tokens make: the same on both phones, whichever saw which first. */
 export const pairSecret = (a, b) => [a, b].sort().join('')
 
 /**
  * Turns readings of other phones into the one held against this phone: { token, rssi, at } in,
- * the token out once it was at or above CLOSE_RSSI CLOSE_READS times within CLOSE_WINDOW_MS, and
- * the strongest such when two qualify. null while nobody is close.
+ * the token out once it was at or above CLOSE_RSSI CLOSE_READS times within CLOSE_WINDOW_MS. With
+ * two or more near, the strongest, once it leads by CLOSE_LEAD. null while nobody is close.
  */
 export function closestPeer(readings, now = Date.now()) {
   const by = new Map()
@@ -75,9 +83,9 @@ export function closestPeer(readings, now = Date.now()) {
     e.n++; e.best = Math.max(e.best, r.rssi)
     by.set(r.token, e)
   }
-  let pick = null
-  for (const [token, e] of by) if (e.n >= CLOSE_READS && (!pick || e.best > pick.best)) pick = { token, best: e.best }
-  return pick?.token || null
+  const near = [...by].sort((a, b) => b[1].best - a[1].best)
+  if (!near.length || near[0][1].n < CLOSE_READS) return null
+  return near[1] && near[0][1].best - near[1][1].best < CLOSE_LEAD ? null : near[0][0]
 }
 
 /** The room's name and the AES key, from the shared secret. */

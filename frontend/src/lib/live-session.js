@@ -2,7 +2,7 @@
 // The rules (tokens, keys, numbers) are lib/compete-live.js; the screen is fitsmarter/CompeteLive.jsx.
 // Part of this AGPL fork.
 import { MOBILE } from './mobile.js'
-import { seal, unseal, readSummary, cleanName } from './compete-live.js'
+import { seal, unseal, readSummary, cleanName, sessionOf, doorbellOf } from './compete-live.js'
 
 export const LIVE_URL = String(import.meta.env.VITE_LIVE_URL || import.meta.env.VITE_PUSH_URL || 'https://fitsmarter-push.fitsmarter-push.workers.dev').replace(/\/+$/, '')
 
@@ -52,6 +52,22 @@ async function call(method, path, body, fetchImpl = fetch) {
 /** Leaves this phone's sealed name (hello) or numbers (stats) in the room. */
 export async function post(sess, side, kind, obj, fetchImpl) {
   return call('PUT', `${sess.room}/${side}`, { [kind]: await seal(sess.key, obj) }, fetchImpl)
+}
+
+/** Rings at the phone whose token was heard: leaves this phone's own token there, sealed. */
+export async function ring(theirs, mine, fetchImpl) {
+  const bell = await sessionOf(doorbellOf(theirs))
+  return post(bell, newSide(), 'hello', { token: mine }, fetchImpl)
+}
+
+/** The token of a phone that rang here, or null. `bell`: sessionOf(doorbellOf(my token)). */
+export async function rang(bell, fetchImpl) {
+  const { sides = {} } = await call('GET', bell.room, null, fetchImpl)
+  for (const s of Object.values(sides)) {
+    const v = s.hello ? await unseal(bell.key, s.hello).catch(() => null) : null
+    if (/^[0-9a-f]{24}$/.test(v?.token || '')) return v.token
+  }
+  return null
 }
 
 /** The other phone in the room, opened: { side, name, stats } with stats null until they said yes. */

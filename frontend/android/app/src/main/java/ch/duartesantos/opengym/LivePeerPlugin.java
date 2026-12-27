@@ -100,7 +100,7 @@ public class LivePeerPlugin extends Plugin {
             if (advertiser != null) {
                 AdvertiseSettings settings = new AdvertiseSettings.Builder()
                     .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
-                    .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+                    .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
                     .setConnectable(false).setTimeout(0).build();
                 AdvertiseData data = new AdvertiseData.Builder()
                     .setIncludeDeviceName(false).setIncludeTxPowerLevel(false)

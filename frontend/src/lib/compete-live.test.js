@@ -12,7 +12,9 @@ describe('finding the phone held against this one', () => {
   it('needs a strong signal twice, recently, and picks the strongest', () => {
     const now = 10000, a = 'a'.repeat(24), b = 'b'.repeat(24)
     expect(closestPeer([{ token: a, rssi: -40, at: now }], now)).toBeNull()
-    expect(closestPeer([{ token: a, rssi: -70, at: now }, { token: a, rssi: -72, at: now }], now)).toBeNull()
+    expect(closestPeer([{ token: a, rssi: -80, at: now }, { token: a, rssi: -82, at: now }], now)).toBeNull()
+    expect(closestPeer([{ token: a, rssi: -60, at: now }, { token: a, rssi: -64, at: now }], now)).toBe(a)   // a phone in a case
+    expect(closestPeer([{ token: a, rssi: -50, at: now }, { token: a, rssi: -50, at: now }, { token: b, rssi: -52, at: now }], now)).toBeNull()   // two alike: neither
     expect(closestPeer([{ token: a, rssi: -40, at: now - 5000 }, { token: a, rssi: -40, at: now - 4000 }], now)).toBeNull()
     expect(closestPeer([{ token: a, rssi: CLOSE_RSSI, at: now }, { token: a, rssi: -45, at: now }, { token: b, rssi: -30, at: now }, { token: b, rssi: -31, at: now }], now)).toBe(b)
   })

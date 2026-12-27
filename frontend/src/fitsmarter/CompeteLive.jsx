@@ -8,8 +8,8 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { Button, TextField } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
-import { LIVE_MS, newToken, tokenToUuid, uuidToToken, closestPeer, pairSecret, sessionOf, newQrSecret, qrText, secretOfQr, summaryOf, compareRows, scoreOf, clock, cleanName } from '../lib/compete-live.js'
-import { bluetoothStatus, listen, newSide, post, other } from '../lib/live-session.js'
+import { LIVE_MS, newToken, tokenToUuid, uuidToToken, closestPeer, pairSecret, doorbellOf, sessionOf, newQrSecret, qrText, secretOfQr, summaryOf, compareRows, scoreOf, clock, cleanName } from '../lib/compete-live.js'
+import { bluetoothStatus, listen, newSide, post, other, ring, rang } from '../lib/live-session.js'
 import { renderQrToCanvas } from '../lib/qr.js'
 import { webScanner, scanCode } from '../lib/scan.js'
 import CameraScan from '../components/CameraScan.jsx'
@@ -46,45 +46,61 @@ export default function CompeteLive() {
   // Both phones know the secret: open the room, say hello, and wait for the other one's.
   const enter = async (secret) => {
     const r = run.current
-    if (!r || r.sess) return
-    r.stop?.(); r.stop = null
+    if (!r || r.entered) return
+    r.entered = true
     try {
-      r.sess = await sessionOf(secret)
+      const sess = await sessionOf(secret)
       r.side = newSide()
-      await post(r.sess, r.side, 'hello', { name: cleanName(name) })
-    } catch { reset(t('Could not reach the other phone. Try again.')); return }
+      await post(sess, r.side, 'hello', { name: cleanName(name) })
+      r.sess = sess
+    } catch { if (run.current === r) reset(t('Could not reach the other phone. Try again.')); return }
     setStep(s => (s === 'qr' ? 'qr' : 'wait'))
     r.timers.push(setInterval(async () => {
       const cur = run.current
       if (!cur?.sess) return
       try {
         const o = await other(cur.sess, cur.side)
-        if (!o) return
+        if (!o || run.current !== cur) return
+        // Only now: until the other phone is in the room too, it may still need to hear this one.
+        cur.stop?.(); cur.stop = null
         setPeer(o)
         setStep(s => (s === 'qr' || s === 'wait' ? 'ask' : s === 'sent' && o.stats ? 'duel' : s))
       } catch (e) { if (e?.status === 410 || e?.status === 409) reset(t('Could not reach the other phone. Try again.')) }
     }, POLL_MS))
   }
 
-  const begin = () => { stopAll(); run.current = { timers: [], stop: null, sess: null, side: null }; run.current.timers.push(setTimeout(() => { if (run.current && !run.current.duel) reset(run.current.sess ? t('Could not reach the other phone. Try again.') : t('No phone found. Hold them closer and try again.')) }, FIND_MS)) }
+  const begin = () => { stopAll(); run.current = { timers: [], stop: null, sess: null, side: null }; run.current.timers.push(setTimeout(() => { if (run.current && !run.current.duel && !peerRef.current) reset(run.current.entered ? t('Could not reach the other phone. Try again.') : t('No phone found. Tap Hold phones together on both, or use a QR code.')) }, FIND_MS)) }
 
   // Bluetooth: broadcast my token, take the phone held against mine.
   const holdTogether = async () => {
     const bt = await bluetoothStatus()
     if (!bt.ok) { toast(bt.why === 'off' ? t('Turn on Bluetooth, or use a QR code.') : t('Bluetooth is not available here. Use a QR code.')); return }
     begin()
-    const mine = newToken(), heard = []
+    const mine = newToken(), heard = [], r = run.current
     setStep('search')
+    // Found, whichever phone heard the other: the same room from the two tokens.
+    const found = token => { if (run.current === r && !r.entered) enter(pairSecret(mine, token)) }
     try {
-      run.current.stop = await listen(tokenToUuid(mine), ({ uuid, rssi }) => {
+      const stop = await listen(tokenToUuid(mine), ({ uuid, rssi }) => {
         const token = uuidToToken(uuid)
-        if (!token || token === mine || !run.current || run.current.sess) return
+        if (!token || token === mine || run.current !== r || r.entered) return
         const now = Date.now()
         heard.push({ token, rssi, at: now })
         while (heard.length > 50) heard.shift()
         const near = closestPeer(heard, now)
-        if (near) enter(pairSecret(mine, near))
+        if (near) { ring(near, mine).catch(() => {}); found(near) }
       })
+      if (run.current !== r) { stop(); return }   // cancelled while the permission was asked
+      r.stop = stop
+      const bell = await sessionOf(doorbellOf(mine))
+      let asking = false
+      r.timers.push(setInterval(async () => {
+        if (asking || r.entered || run.current !== r) return
+        asking = true
+        const token = await rang(bell).catch(() => null)
+        asking = false
+        if (token && token !== mine) found(token)
+      }, POLL_MS))
     } catch (e) {
       reset(e?.code === 'permission' ? t('Compete live needs Bluetooth permission to find the other phone.') : t('Turn on Bluetooth, or use a QR code.'))
     }
@@ -154,7 +170,7 @@ function Searching({ onCancel }) {
   return <div className="card fs-live fs-live-center">
     <div className="fs-live-radar" aria-hidden="true"><i /><i /><i /><span className="ph" /></div>
     <h3>{t('Hold your phone against theirs')}</h3>
-    <p className="fs-muted">{t('Keep Compete live open on both phones.')}</p>
+    <p className="fs-muted">{t('Tap Hold phones together on both phones, then put them back to back.')}</p>
     <Button onClick={onCancel}>{t('Cancel')}</Button>
   </div>
 }

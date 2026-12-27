@@ -7,7 +7,7 @@ import Icon from '../components/Icon.jsx'
 import { loadKindFor, baseWeightFor } from '../lib/plates.js'
 import { aboutYouSheet } from '../components/StrengthLevel.jsx'
 import { bwSheet } from '../sheets.jsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -82,11 +82,27 @@ function Body({ view, map, onMuscle, skin = 'none', level = -1, moved = {} }) {
   </div>
 }
 
+// The body in another level: the new one fades in over the old, which leaves once it is covered.
+// Colours cannot slide between two gradients, so switching them in place was a hard cut.
+const FADE_MS = 420
+export function Fade({ k, children }) {
+  const [old, setOld] = useState(null)
+  const last = useRef({ k, children })
+  if (last.current.k !== k) { const from = last.current; last.current = { k, children }; setOld({ ...from, at: k }) } else last.current.children = children
+  useEffect(() => { if (!old) return; const id = setTimeout(() => setOld(null), FADE_MS); return () => clearTimeout(id) }, [old])
+  return <div className="fs-fade">
+    {old && <div key={old.k} className="fs-fade-old" aria-hidden="true">{old.children}</div>}
+    <div key={k} className={old ? 'fs-fade-new' : undefined}>{children}</div>
+  </div>
+}
+
 /* The body on a turntable: drag sideways to turn it (it keeps spinning a little and settles on
    the front or the back), the button turns it round, and it sways gently while left alone.
    A drag never counts as a tap on a muscle. */
 function Turntable({ front, back, ratio = 1.8 }) {
-  const [deg, setDeg] = useState(0)
+  // The angle goes straight onto the element: a render for every frame of a turn was what stuttered.
+  const spin = useRef(null), degR = useRef(0)
+  const setDeg = v => { degR.current = v; if (spin.current) spin.current.style.transform = `rotateY(${v}deg)` }
   const [held, setHeld] = useState(false)
   const st = useRef({ x: 0, y: 0, d: 0, v: 0, t: 0, moved: false, raf: 0, id: null })
   const settle = (from, v) => {
@@ -106,7 +122,7 @@ function Turntable({ front, back, ratio = 1.8 }) {
   useEffect(() => () => cancelAnimationFrame(st.current.raf), [])
   const down = e => {
     cancelAnimationFrame(st.current.raf)
-    Object.assign(st.current, { x: e.clientX, y: e.clientY, d: deg, v: 0, t: performance.now(), moved: false, id: e.pointerId })
+    Object.assign(st.current, { x: e.clientX, y: e.clientY, d: degR.current, v: 0, t: performance.now(), moved: false, id: e.pointerId })
     setHeld(true)
   }
   const move = e => {
@@ -116,23 +132,23 @@ function Turntable({ front, back, ratio = 1.8 }) {
     if (!s.moved && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(e.clientY - s.y)) { s.moved = true; e.currentTarget.setPointerCapture?.(e.pointerId) }
     if (!s.moved) return
     const now = performance.now(), nd = s.d + dx * 0.7
-    s.v = (nd - deg) / Math.max(16, now - s.t) * 16; s.t = now
+    s.v = (nd - degR.current) / Math.max(16, now - s.t) * 16; s.t = now
     setDeg(nd)
   }
   const up = e => {
     const s = st.current
     if (s.id !== e.pointerId) return
     s.id = null; setHeld(false)
-    if (s.moved) settle(deg, s.v)
+    if (s.moved) settle(degR.current, s.v)
   }
   // A drag ends with a click on whatever is under the finger: swallowed, so it opens nothing.
   const click = e => { if (st.current.moved) { e.stopPropagation(); e.preventDefault(); st.current.moved = false } }
-  const turn = () => { cancelAnimationFrame(st.current.raf); const start = deg, target = Math.round(deg / 180) * 180 + 180, t0 = performance.now()
+  const turn = () => { cancelAnimationFrame(st.current.raf); const start = degR.current, target = Math.round(start / 180) * 180 + 180, t0 = performance.now()
     const ease = now => { const k = Math.min(1, (now - t0) / 650), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; setDeg(start + (target - start) * e); if (k < 1) st.current.raf = requestAnimationFrame(ease) }
     st.current.raf = requestAnimationFrame(ease) }
   return <div className="fs-turnwrap">
     <div className={'fs-turn' + (held ? ' held' : '')} style={{ '--fs-ratio': ratio }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={click}>
-      <div className="fs-spin" style={{ transform: `rotateY(${deg}deg)` }}>
+      <div className="fs-spin" ref={spin}>
         <div className="fs-face front">{front}</div>
         <div className="fs-face back">{back}</div>
       </div>
@@ -404,7 +420,8 @@ export default function Hub() {
   const play = dir => { const id = Date.now(); setFx({ dir, id }); setTimeout(() => setFx(f => (f?.id === id ? null : f)), 2400) }
   useEffect(() => { if (level !== lastLevel.current && lastLevel.current !== null) play(level > lastLevel.current ? 'up' : 'down'); lastLevel.current = level }, [level])
   useEffect(() => { if (moves.length) play(moves.filter(x => x.dir === 'up').length >= moves.filter(x => x.dir === 'down').length ? 'up' : 'down') }, [moves])
-  const moved = fx && !moves.length ? Object.fromEntries(MUSCLES.map(m => [m, fx.dir])) : Object.fromEntries(moves.map(x => [x.slug, x.dir]))
+  // only the muscles that moved glow one by one: all of them at once is too much for a phone
+  const moved = Object.fromEntries(moves.map(x => [x.slug, x.dir]))
   // the share picture is drawn ahead, once the body has settled, so Share opens at once
   useEffect(() => {
     if (!g || forced) return
@@ -412,7 +429,7 @@ export default function Hub() {
     return () => clearTimeout(tm)
   }, [g, forced, level, JSON.stringify(Object.entries(map).map(([m, r]) => [m, r.tier.id]))])
   // Body is one screen: everything on it fits, so the page under it does not scroll.
-  useEffect(() => { const c = document.documentElement.classList; c.add('fs-fit'); return () => c.remove('fs-fit') }, [])
+  useLayoutEffect(() => { const c = document.documentElement.classList; c.add('fs-fit'); return () => c.remove('fs-fit') }, [])
   const profile = () => useUI.getState().openSheet(() => <ProfileSheet prof={prof} height={height} saveHeight={saveHeight} />)
   return <div className="fs-fitpage">
     <div className="hdr"><div style={{ flex: 1 }}><h1>{t('Body')}</h1>{STANDALONE && <DriveLine />}</div>
@@ -434,8 +451,8 @@ export default function Hub() {
           {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--i': i, '--x': ((i * 37) % 100) + '%' }} />)}<b>{fx.dir === 'up' ? '▲' : '▼'}</b></div>}
         {level >= 7 && <div className="fs-particles" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>}
         <div className="fs-call tl">{ov ? <Gem tier={ov.tier} size={34} /> : null}<b>{t('Overall')}</b><small>{ov ? `${ov.tier.n} · ${t('top {0}%', topTxt(ov.pct))}` : t('No lifts yet')}</small></div>
-        {g ? <Turntable ratio={ratioOf(g.front.vb)} front={<Body view={g.front} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} />}
-          back={<Body view={g.back} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} />} /> : <div className="fs-bodies ph" />}
+        {g ? <Turntable ratio={ratioOf(g.front.vb)} front={<Fade k={skin + level}><Body view={g.front} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} /></Fade>}
+          back={<Fade k={skin + level}><Body view={g.back} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} /></Fade>} /> : <div className="fs-bodies ph" />}
         {g && <button className="fs-sharebtn" onClick={() => shareBody(level >= 0 ? TIERS[level] : null)} aria-label={t('Share')}>{t('Share')}</button>}
       </div>
       <button className="fs-nextskin" onClick={() => skinsSheet(level)}>

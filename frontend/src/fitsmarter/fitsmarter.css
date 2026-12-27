@@ -13,7 +13,7 @@
 .fs-body .fs-skin{fill:#4A5366}
 .fs-body .fs-hair{fill:#2A3040}
 .fs-body .fs-mus{fill:#323a4c;stroke:#0B1022;stroke-width:1.5;vector-effect:non-scaling-stroke;transform-box:fill-box;transform-origin:center;transition:transform .8s cubic-bezier(.2,.8,.2,1);cursor:pointer}
-.fs-body .fs-mus.on{filter:drop-shadow(0 0 5px rgba(127,178,255,.35))}
+/* one glow for the whole figure: a blur per muscle (some 80 shapes) froze phones as they changed */
 .fs-call{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;max-width:30%}
 .fs-call b{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7FB2FF}
 .fs-call small{font-size:11px;color:#C9D4EA;line-height:1.25}
@@ -111,7 +111,7 @@
 /* ---------- skins: the body evolves with the overall level (skins.js) ---------- */
 .fs-figure{position:relative}
 .fs-body .fs-skin{transition:fill .6s}
-.fs-body .fs-mus{transition:transform .9s cubic-bezier(.2,.8,.2,1),filter .6s}
+.fs-body .fs-mus{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .fs-stage{isolation:isolate}
 .fs-stage .fs-bodies{position:relative;z-index:1}
 /* Bronze+: definition lines between muscles */
@@ -124,7 +124,8 @@
 .fs-stage.fx-pulse .fs-aura{animation:fs-breathe 3.2s ease-in-out infinite}
 @keyframes fs-breathe{50%{opacity:1;transform:scale(1.06)}}
 /* Emerald+: your strongest muscles glow in the skin colour */
-.fs-stage.fx-glow .fs-body .fs-mus.strong{filter:drop-shadow(0 0 6px var(--skin-a)) drop-shadow(0 0 2px #fff8)}
+.fs-stage.fx-glow .fs-body .fs-mus.strong{stroke:rgba(255,255,255,.55);stroke-width:1.6}
+.fs-stage.fx-glow .fs-body{filter:drop-shadow(0 0 12px color-mix(in srgb,var(--skin-a) 60%,transparent))}
 /* Diamond+: a crystal shine sweeps across */
 .fs-stage.fx-shine .fs-figure{overflow:hidden}
 .fs-stage.fx-shine .fs-figure:after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.38) 50%,transparent 60%);mix-blend-mode:overlay;animation:fs-shine 4.5s ease-in-out infinite;pointer-events:none}
@@ -183,7 +184,7 @@
 .fs-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .fs-face.back{position:absolute;inset:0;transform:rotateY(180deg)}
 /* a gentle sway while nobody touches it */
-.fs-turnwrap .fs-turn:not(.held) .fs-face{animation:fs-sway 7s ease-in-out infinite}
+.fs-turnwrap .fs-turn .fs-face{animation:fs-sway 7s ease-in-out infinite}
 @keyframes fs-sway{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .fs-face.back{animation-name:fs-sway-back!important}
 @keyframes fs-sway-back{0%,100%{transform:rotateY(180deg) translateY(0)}50%{transform:rotateY(180deg) translateY(-4px)}}
@@ -236,14 +237,14 @@
 .fs-fx.up b{color:#46FF8C;text-shadow:0 0 24px #46FF8C,0 0 4px #fff}
 .fs-fx.down b{color:#FF453A;text-shadow:0 0 24px #FF453A}
 @keyframes fs-sign{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:.95;transform:translate(-50%,-50%) scale(1.1)}60%{opacity:.8;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
-.fs-stage.fx-now-up .fs-turn{animation:fs-pop .8s cubic-bezier(.2,1.6,.4,1)}
+.fs-stage.fx-now-up .fs-turn{animation:fs-grow .8s ease-in-out}
 .fs-stage.fx-now-down .fs-turn{animation:fs-shake .55s ease-in-out}
-@keyframes fs-pop{35%{transform:scale(1.05)}}
+@keyframes fs-grow{35%{transform:scale(1.04)}}
 @keyframes fs-shake{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}}
 .fs-body .fs-mus.anim-up{animation:fs-mus-up 1.2s ease-out 2}
 .fs-body .fs-mus.anim-down{animation:fs-mus-down 1s ease-in-out 2}
-@keyframes fs-mus-up{30%{scale:1.08;filter:drop-shadow(0 0 10px #46FF8C) drop-shadow(0 0 3px #fff) brightness(1.4)}}
-@keyframes fs-mus-down{30%{scale:.95;filter:drop-shadow(0 0 10px #FF453A) brightness(.6) saturate(.4)}60%{translate:2px 0}}
+@keyframes fs-mus-up{30%{scale:1.08;stroke:#46FF8C;stroke-width:5}}
+@keyframes fs-mus-down{30%{scale:.95;stroke:#FF453A;stroke-width:5}60%{translate:2px 0}}
 @media (prefers-reduced-motion:reduce){.fs-fx{display:none}.fs-stage.fx-now-up .fs-turn,.fs-stage.fx-now-down .fs-turn,.fs-body .fs-mus.anim-up,.fs-body .fs-mus.anim-down{animation:none}}
 /* balance: a muscle held below its real level (tiers.js balanceCap) */
 .fs-held{display:flex;flex-direction:column;gap:4px;margin:12px 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#F5A524 14%,transparent)}
@@ -444,3 +445,38 @@
 .fs-prog-now span{font-size:15px;font-weight:700}
 .fs-prog-now .up{color:var(--green)}
 .fs-prog-days .ex-day-s{grid-column:2/-1;text-align:end}
+
+/* Body: one level fades into the next, and the turn and the gentle sway never restart */
+.fs-spin{will-change:transform}
+.fs-fade{position:relative;animation:fs-in .35s ease-out}
+.fs-fade-old{position:absolute;inset:0;pointer-events:none;animation:fs-out .16s linear .26s forwards}
+.fs-fade-new{animation:fs-in .32s ease-out}
+.fs-turn.held .fs-body,.fs-turn.held .fs-figure:after{animation-play-state:paused!important}
+@keyframes fs-in{from{opacity:0}}
+@keyframes fs-out{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fs-fade,.fs-fade-old,.fs-fade-new{animation:none}}
+/* Exercise progress: the roulette of pictures */
+.fs-wheel{display:flex;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:6px -16px 0;outline:none;overscroll-behavior-x:contain}
+.fs-wheel::-webkit-scrollbar{display:none}
+.fs-wheel-pad{flex:0 0 calc(50% - 52px)}
+.fs-wheel button{flex:0 0 104px;height:112px;display:grid;place-items:center;background:none;border:0;padding:0;scroll-snap-align:center;cursor:pointer}
+.fs-wheel button>span{display:grid;place-items:center;border-radius:20px;border:2px solid transparent;padding:3px;transition:border-color .2s}
+.fs-wheel button[aria-selected=true]>span{border-color:var(--acc)}
+.fs-wheel .thumb{width:88px;height:88px;border-radius:16px;font-size:34px}
+.fs-wheel:focus-visible button[aria-selected=true]>span{box-shadow:0 0 0 3px var(--acc-line)}
+.fs-wheel-name{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;background:none;border:0;padding:4px 0;color:inherit;font:inherit;font-size:18px;font-weight:700;text-align:center;cursor:pointer}
+.fs-wheel-name svg{color:var(--label-2);font-size:16px;flex:none}
+/* Muscles this week: done, started, to do */
+.fs-mweek-head{font-size:22px;font-weight:700;margin:2px 0 10px}
+.fs-mweek-key{display:flex;justify-content:center;gap:18px;margin:8px 0 12px;font-size:13px;color:var(--label-2)}
+.fs-mweek-key span{display:inline-flex;align-items:center;gap:6px}
+.fs-mweek-row{display:grid;grid-template-columns:minmax(84px,1fr) 1.3fr 62px;align-items:center;gap:12px;min-height:40px;font-size:15px}
+.fs-mweek-row b{text-align:end;font-size:14px;color:var(--label-2)}
+.fs-mweek-row.done b{color:var(--green)}
+.fs-mweek-row .bar{height:8px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden}
+.fs-mweek-row .bar i{display:block;height:100%;border-radius:99px;background:var(--acc)}
+.fs-mweek-row.done .bar i{background:var(--green)}
+.fs-mweek{--done:var(--green);--part:var(--acc);--todo:color-mix(in srgb,var(--label) 42%,var(--surface-2))}
+.fs-mweek .bm-m.l4{fill:var(--done)}.fs-mweek .bm-m.l2{fill:var(--part)}.fs-mweek .bm-m.l1{fill:var(--todo)}
+.fs-mweek-key i{width:11px;height:11px;border-radius:3px;background:var(--todo)}
+.fs-mweek-key i.done{background:var(--done)}.fs-mweek-key i.part{background:var(--part)}

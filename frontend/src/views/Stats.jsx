@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { STANDALONE } from '../lib/demo.js'
 import ExerciseProgress from '../fitsmarter/ExerciseProgress.jsx'
+import ExerciseWheel from '../fitsmarter/ExerciseWheel.jsx'
+import MuscleWeek from '../fitsmarter/MuscleWeek.jsx'
 import { scrollToTop } from '../lib/scroll-top.js'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -50,7 +52,7 @@ import {
   effortHistogram, isHardSet, HARD_RIR, rirOf
 } from '../lib/effort.js'
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
-import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.jsx'
+import { Button, Segmented, SelectRow, Row, MenuButton, openSelectSheet } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
@@ -702,9 +704,10 @@ export default function Stats() {
   const exHist = [...new Set(workouts.flatMap(w => w.entries.map(e => e.id)))].filter(id => EXIDX[id] || nameOf(id) !== id)
   const exCurrent = Object.fromEntries(exHist.map(id => [id, currentOf(id)]))
   exHist.sort((a, b) => exCurrent[b].mx - exCurrent[a].mx || nameOf(a).localeCompare(nameOf(b)))
+  // FitSmarter's roulette starts at what was trained last
+  if (STANDALONE) { const at = new Map(); [...workouts].reverse().forEach((w, i) => w.entries.forEach(e => { if (!at.has(e.id)) at.set(e.id, i) })); exHist.sort((a, b) => at.get(a) - at.get(b)) }
   const curEx = exId && exHist.includes(exId) ? exId
-    // FitSmarter opens on what was trained last, not on the heaviest machine ever used
-    : (STANDALONE && [...workouts].reverse().flatMap(w => w.entries.map(e => e.id)).find(id => exHist.includes(id))) || exHist[0] || null
+    : exHist[0] || null
   // A completed reps work row is authoritative for strength metrics, even when the parent
   // target also contains timed/cardio work. Entries without reps rows use their selected mode.
   // The chosen exercise is charted in its own weight unit when it has one (#657, lib/ex-unit.js):
@@ -1011,7 +1014,13 @@ export default function Stats() {
       <h2>{t('Exercise progress')}</h2>
       {exHist.length ? <>
         {/* What to chart, as one grouped list: the exercise, then the chart of it. */}
-        <div className="sect-b ex-pick">
+        {STANDALONE ? <>
+          <ExerciseWheel ids={exHist} value={curEx} nameOf={nameOf} onChange={setExId} />
+          <button type="button" className="fs-wheel-name" aria-haspopup="dialog" onClick={() => openSelectSheet({ title: t('Exercise progress'), value: curEx, onChange: setExId,
+            options: exHist.map(id => ({ value: id, label: EXIDX[id] ? exerciseNameText(EXIDX[id]) : nameOf(id) })),
+            search: { placeholder: t('Search…'), label: t('Search…'), emptyLabel: t('No match'), match: (option, query) => matchExercise(matcherOf(option.value), query) } })}>
+            {EXIDX[curEx] ? exerciseNameText(EXIDX[curEx]) : nameOf(curEx)}<Icon name="magnifier" /></button>
+        </> : <div className="sect-b ex-pick">
           <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId} stackedValue
             options={exHist.map(id => ({ value: id, label: (EXIDX[id] ? exerciseNameText(EXIDX[id]) : nameOf(id)) + (exCurrent[id].mx ? ' · ' + fmtNum(exCurrent[id].shown ?? exCurrent[id].mx) + ' ' + exCurrent[id].unit : '') }))}
             search={{
@@ -1020,8 +1029,8 @@ export default function Stats() {
               emptyLabel: t('No match'),
               match: (option, query) => matchExercise(matcherOf(option.value), query),
             }} />
-          {!STANDALONE && exOpts.length > 1 && <SelectRow title={t('Chart')} value={exMetricValue} onChange={pickMetric} options={exOpts} />}
-        </div>
+          {exOpts.length > 1 && <SelectRow title={t('Chart')} value={exMetricValue} onChange={pickMetric} options={exOpts} />}
+        </div>}
         {STANDALONE ? <ExerciseProgress points={simplePts} unit={exUnit} lower={curMode === 'reps' && !repsOnly && isAssisted(curEx)} onOpen={() => exerciseHistorySheet(curEx)} /> : <>
         <Segmented className="seg-range" of={t('Exercise progress')} value={exRange} onChange={setExRange} options={rangeOptions()} />
         <div className="chart">
@@ -1074,9 +1083,9 @@ export default function Stats() {
         </>}
       </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
     </div>
-    {(workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} planFocus={planFocus} />}
+    {(workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && (STANDALONE ? <MuscleWeek S={S} /> : <MusclesCard S={S} planFocus={planFocus} />)}
     {/* Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in. */}
-    {workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} />}
+    {!STANDALONE && workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} />}
     {!effortOn && timeCard && <ExerciseTimeCard S={S} />}
     {!bodyOn && statsLinks}
     </section>
