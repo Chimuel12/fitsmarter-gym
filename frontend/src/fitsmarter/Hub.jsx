@@ -2,7 +2,8 @@
 // plus the levels explainer and how to log weights. Part of this AGPL fork.
 import { shareImage } from '../lib/share-image.js'
 import { MOBILE } from '../lib/mobile.js'
-import Media from '../components/Media.jsx'
+import Media, { Thumb } from '../components/Media.jsx'
+import Icon from '../components/Icon.jsx'
 import { loadKindFor, baseWeightFor } from '../lib/plates.js'
 import { aboutYouSheet } from '../components/StrengthLevel.jsx'
 import { bwSheet } from '../sheets.jsx'
@@ -298,11 +299,19 @@ function muscleSheet(slug, map, prof, nav) {
   useUI.getState().openSheet(close => <MuscleSheet slug={slug} r={r} nx={nx} sug={sug} prof={prof} close={close} nav={nav} />)
 }
 
+// The opened animation, brought into view: the last rows open below the edge of the sheet.
+function OpenMedia({ ex }) {
+  const ref = useRef(null)
+  useEffect(() => { const id = setTimeout(() => ref.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 60); return () => clearTimeout(id) }, [])
+  return <div className="fs-exanim" ref={ref}><Media ex={ex} /></div>
+}
+
 // The muscle's card: the exercise's animation on top (the one you trained it with last, or a
-// suggestion; tap another suggestion to see that one), then the numbers.
+// suggestion), then the numbers, then more exercises for it, each with its animation on a tap.
 function MuscleSheet({ slug, r, nx, sug, prof, close, nav }) {
-  const [shown, setShown] = useState(r?.ex || sug[0]?.id || null)
-  const ex = shown ? exerciseOf(shown) : null
+  const ex = exerciseOf(r?.ex || sug[0]?.id)
+  // a tap on a suggestion opens its animation right under it, and closes it again
+  const [open, setOpen] = useState(null)
   return <div className="fs-sheet">
     <GemDefs />
     <h2>{t(MUSCLE_NAME[slug])}</h2>
@@ -321,10 +330,14 @@ function MuscleSheet({ slug, r, nx, sug, prof, close, nav }) {
         {r.next.why !== 'plan' && <small>{t('Not in any routine yet: add it to a routine and your plan sets the weight.')}</small>}</div>}
       {!r.prim && <p className="fs-small fs-muted">{t('assisting muscle, counts 60%')}</p>}
       <p className="fs-small fs-muted">{t('Levels and muscle size follow your most recent session, not your all-time best.')}</p>
-      {nx && <p className="fs-next"><Gem tier={nx.tier} size={18} /> {t('Next: {0} at {1} × 10 on {2}', nx.tier.n, isRepsRated(r.ex) ? t('{0} reps', Math.ceil(nx.value)) : fmtW(nx.value, prof.unit), nameOf(r.ex))}</p>}
+      {nx && <p className="fs-next"><Gem tier={nx.tier} size={18} /> {isRepsRated(r.ex) ? t('Next: {0} at {1} reps on {2}', nx.tier.n, Math.ceil(nx.value), nameOf(r.ex)) : t('Next: {0} at {1} × 10 on {2}', nx.tier.n, fmtW(nx.value, prof.unit), nameOf(r.ex))}</p>}
     </> : <p className="fs-muted">{t('Not trained yet. Log one of these to light it up:')}</p>}
-    <div className="fs-sug">{[...(r ? [exerciseOf(r.ex)] : []), ...sug.filter(e => e.id !== r?.ex)].filter(Boolean).map(e =>
-      <button key={e.id} className={e.id === shown ? 'on' : ''} onClick={() => setShown(e.id)}>{exerciseNameFor(e)}</button>)}</div>
+    <h3 className="fs-sug-h">{t('Recommended exercises')}</h3>
+    <div className="fs-sug">{sug.filter(e => e.id !== ex?.id).map(e => <div key={e.id} className={'fs-sug-i' + (e.id === open ? ' on' : '')}>
+      <button aria-expanded={e.id === open} onClick={() => setOpen(e.id === open ? null : e.id)}>
+        <Thumb ex={e} /><span>{exerciseNameFor(e)}</span><Icon name={e.id === open ? 'chevronUp' : 'chevronDown'} /></button>
+      {e.id === open && <OpenMedia ex={e} />}
+    </div>)}</div>
     <button className="btn fs-full" onClick={() => { close(); nav('/library') }}>{t('Browse exercises')}</button>
   </div>
 }

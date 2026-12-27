@@ -9,6 +9,7 @@ import { t } from '../lib/i18n.js'
 import { pendingSteps, markStepSeen } from '../lib/onboarding-perms.js'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
+import { GymAppStep } from '../fitsmarter/GymApp.jsx'
 
 // What each step says. Literal t() calls, so check-source-strings sees them; a new step adds its
 // own entry here and its check/request in onboarding-perms.js.
@@ -45,6 +46,7 @@ export default function PermissionSteps() {
     setBusy(false)
     setI(i + 1)
   }
+  if (step.id === 'gymApp') return <GymAppStep next={next} />
   const c = (COPY[step.id] || (() => ({ icon: 'info', title: step.id, body: '', lines: [] })))()
   return <div className="narrow" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }}>
     <div style={{ fontSize: 54, display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}><Icon name={c.icon} /></div>

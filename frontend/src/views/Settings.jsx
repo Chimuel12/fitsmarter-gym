@@ -53,6 +53,7 @@ import { wakeLockSupported } from '../lib/wakelock.js'
 import { t, tn, LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
+import { GymAppRow } from '../fitsmarter/GymApp.jsx'
 import { DEMO, REPO, STANDALONE } from '../lib/demo.js'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
@@ -1511,6 +1512,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
       {/* FitSmarter: the sync is your own cloud, and any AI can use it (fitsmarter/cloud.js). */}
       {STANDALONE && <Section>
         <Row icon="cloud" iconTint="var(--acc)" title={t('Cloud & AI')} value={driveLine()} accessory="chevron" onClick={() => nav('/cloud')} className="sp-root-row" />
+        {MOBILE && <GymAppRow />}
       </Section>}
       {ROOT_GROUPS.map(g => ({ ...g, ids: g.ids.filter(id => onRoot(id, ctx) && !(STANDALONE && id === 'integrations' && !MOBILE)) })).filter(g => g.ids.length).map(g => (
         <Section key={g.ids[0]} title={g.title && t(g.title)}>

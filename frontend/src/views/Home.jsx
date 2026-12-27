@@ -10,12 +10,10 @@ import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { StreakRuleWelcome } from '../components/StreakRule.jsx'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
-import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, WorkoutRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
+import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, WorkoutRow, workoutDetailSheet } from '../sheets.jsx'
 import { activitiesOf } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
-import { MOBILE } from '../lib/mobile.js'
-import { enableRead, openGymApp, syncGymNow } from '../lib/health-sync.js'
-import { gymAppOf, searchGymApps, requestAppMail } from '../lib/gym-apps.js'
+import SlideRow from '../fitsmarter/SlideRow.jsx'
 import { useUI } from '../store/useUI.js'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
@@ -31,7 +29,7 @@ import { WeeklySetsHomeLine } from '../components/WeeklySets.jsx'
 import { RecapHomeCard } from '../components/Recap.jsx'
 import { scheduleModeOf } from '../lib/rotation.js'
 import { useConnectionTrouble } from '../components/SyncBanner.jsx'
-import { Button, Switch, SearchField } from '../components/ui.jsx'
+import { Button } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { dayNoteOf } from '../lib/day-notes.js'
@@ -46,94 +44,21 @@ import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import { isOn } from '../lib/modules.js'
 
-/* FitSmarter: the workouts on Home itself. Start one, log one you did, see the last five (and the
- * sessions other apps such as Technogym saved in Health Connect or Apple Health), one tap each. */
-const RECENT = 5
-function WorkoutsCard({ S, nav }) {
+/* FitSmarter: what you did, on Home itself: the last workouts (and the sessions other apps such as
+ * Technogym saved in Health Connect or Apple Health) side by side, slid with a finger, one tap each.
+ * Starting one is the Start button's job; logging a past one is on the History page. */
+const RECENT = 10
+function HistoryCard({ S, nav }) {
   const rows = [...S.workouts.map((w, i) => ({ d: w.d, i, w })), ...activitiesOf(S).map((a, i) => ({ d: a.d, i: -1 - i, act: a }))]
     .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : b.i - a.i)).slice(0, RECENT)
-  const ios = typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'ios'
-  return <div className="card fs-workouts">
-    <CardHead icon="history" title={t('Workouts')}
-      action={rows.length ? <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All workouts')}</Button> : null} />
-    {MOBILE && gymAppOf(S) && !S.active ? <GymAppButtons app={gymAppOf(S)} />
-      : <div style={{ display: 'grid', gap: 8 }}>
-        <Button variant="primary" icon="play" onClick={() => (S.active ? nav('/workout') : startPickerSheet())}>{S.active ? t('Resume') : t('Start workout')}</Button>
-        <Button icon="plus" onClick={() => logPastWorkoutSheet()}>{t('Log a past workout')}</Button>
-      </div>}
-    {rows.length > 0 && <div className="list" style={{ marginTop: 10 }}>{rows.map(r => r.w
-      ? <WorkoutRow key={r.w.id} w={r.w} onClick={() => workoutDetailSheet(r.w)} />
-      : <ActivityRow key={'act-' + r.act.id} a={r.act} />)}</div>}
-    {MOBILE && <GymAppSwitch S={S} nav={nav} ios={ios} />}
-  </div>
-}
-
-/* Using another gym app (2.16.4): workouts are logged in that app (lib/gym-apps.js), whose
- * sessions reach this phone's Health Connect (Apple Health on iPhone) and come back here as Gym
- * sessions, so the stats, calendar and recovery stay as they are. On, the card's two buttons open
- * the app and read the new sessions now; off, they are FitSmarter's own again. */
-function GymAppButtons({ app }) {
-  const [busy, setBusy] = useState(false)
-  const toast = m => useUI.getState().toast?.(m, { ms: 5000 })
-  const sync = async () => {
-    setBusy(true)
-    try {
-      const n = await syncGymNow(() => useStore.getState().S)
-      toast(n ? t('{0} new gym sessions', n) : t('No new gym sessions yet'))
-    } catch { toast(t('Could not read the gym sessions')) } finally { setBusy(false) }
-  }
-  return <div style={{ display: 'grid', gap: 8 }}>
-    <Button variant="primary" icon="play" onClick={() => openGymApp(app).catch(() => {})}>{t('Log workout on {0}', app.name)}</Button>
-    <Button icon="reset" disabled={busy} onClick={sync}>{busy ? t('Syncing…') : t('Sync gym')}</Button>
-  </div>
-}
-
-/** "Search your app": the ten gym apps, a search, and a mail asking for one that is missing. */
-function GymAppPicker({ current, pick, close }) {
-  const [q, setQ] = useState('')
-  const list = searchGymApps(q)
-  return <>
-    <h3>{t('Search your app')}</h3>
-    <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t('Search your app')} aria-label={t('Search your app')} />
-    <div className="list" style={{ marginTop: 10 }}>
-      {list.map(a => <div key={a.id} className="item" {...tappable(() => { close(); pick(a) })}>
-        <span className="lrow-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={current?.id === a.id ? 'checkCircle' : 'dumbbell'} /></span>
-        <div className="grow"><div className="tt">{a.name}</div></div>
-        <Icon name="chevronRight" className="chev" />
-      </div>)}
-      <div className="item" {...tappable(() => { try { window.open(requestAppMail(q), '_blank') } catch { /* no mail app */ } })}>
-        <span className="lrow-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name="plus" /></span>
-        <div className="grow"><div className="tt">{q.trim() && !list.length ? t('Request {0}', q.trim()) : t('Request another app')}</div></div>
-        <Icon name="chevronRight" className="chev" />
-      </div>
-    </div>
-  </>
-}
-
-function GymAppSwitch({ S, nav, ios }) {
-  const update = useStore(st => st.update)
-  const [busy, setBusy] = useState(false)
-  const app = gymAppOf(S)
-  const page = () => nav('/settings/' + (ios ? 'apple-health' : 'health-connect'))
-  // a chosen app: reads the gym sessions (asks only for the permissions still missing), then switches
-  const pick = async a => {
-    setBusy(true)
-    try {
-      const r = await enableRead('gym', () => useStore.getState().S)
-      if (!r.ok) return page()
-      update(s => { s.gymApp = a.id })
-      useUI.getState().toast?.(ios ? t('Linked. In {0}, turn on Apple Health too.', a.name) : t('Linked. In {0}, turn on Health Connect too.', a.name), { ms: 8000 })
-    } catch { page() } finally { setBusy(false) }
-  }
-  const choose = () => useUI.getState().openSheet(close => <GymAppPicker current={app} pick={pick} close={close} />)
-  const toggle = on => (on ? choose() : update(s => { s.gymApp = false }))
-  return <div className="row" style={{ marginTop: 10, gap: 10, alignItems: 'center' }}>
-    <button type="button" className="plain" style={{ flex: 1, textAlign: 'start', background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit' }}
-      onClick={app ? choose : () => toggle(true)}>
-      <div>{t('Using another gym app')}</div>
-      {app && <div className="small muted">{app.name} · {t('Change')}</div>}
-    </button>
-    <Switch checked={!!app} disabled={busy} onChange={toggle} aria-label={t('Using another gym app')} />
+  return <div className="card fs-history">
+    <CardHead icon="history" title={t('History')}
+      action={rows.length ? <Button size="sm" variant="ghost" onClick={() => nav('/history')}>{t('See all')}</Button> : null} />
+    {rows.length
+      ? <SlideRow label={t('History')}>{rows.map(r => r.w
+        ? <WorkoutRow key={r.w.id} w={r.w} onClick={() => workoutDetailSheet(r.w)} />
+        : <ActivityRow key={'act-' + r.act.id} a={r.act} />)}</SlideRow>
+      : <p className="muted small" style={{ margin: 0 }}>{t('Your finished workouts show up here.')}</p>}
   </div>
 }
 
@@ -319,7 +244,7 @@ export default function Home() {
       <SeasonDeco spot="home-hero" />
     </div>
 
-    {STANDALONE && <WorkoutsCard S={S} nav={nav} />}
+    {STANDALONE && <HistoryCard S={S} nav={nav} />}
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
     <ReminderCard />

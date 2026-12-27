@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { STANDALONE } from '../lib/demo.js'
+import ExerciseProgress from '../fitsmarter/ExerciseProgress.jsx'
 import { scrollToTop } from '../lib/scroll-top.js'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -577,6 +578,13 @@ export function StatsIndex({ sections }) {
   </nav>
 }
 
+// FitSmarter's one line per exercise. Kept while the history is the same: LineChart drops its hover
+// whenever `points` changes identity.
+function useSimplePts(pts, ex, repsOf) {
+  const key = ex + '|' + pts.map(p => p.t + ':' + p.y).join()
+  return useMemo(() => pts.map(p => ({ t: p.t, y: p.y, d: p.d, reps: repsOf(p) })), [key])   // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export default function Stats() {
   const nav = useNavigate()
   // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js).
@@ -607,7 +615,8 @@ export default function Stats() {
   const hd = scaleName(kind)
   // Settings → Modules (lib/modules.js): a module switched off takes its parts of Stats with it.
   const on = id => isOn(S, id)
-  const effortOn = on('effort'), bodyOn = on('body'), motivationOn = on('motivation')
+  // FitSmarter has no Effort in Stats: the ratings stay in the log, their charts are left out.
+  const effortOn = !STANDALONE && on('effort'), bodyOn = on('body'), motivationOn = on('motivation')
 
   const bwPts = S.bodyweight.filter(b => range === 0 || weighInAt(b) > now - range * 86400000)
     .map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
@@ -693,7 +702,9 @@ export default function Stats() {
   const exHist = [...new Set(workouts.flatMap(w => w.entries.map(e => e.id)))].filter(id => EXIDX[id] || nameOf(id) !== id)
   const exCurrent = Object.fromEntries(exHist.map(id => [id, currentOf(id)]))
   exHist.sort((a, b) => exCurrent[b].mx - exCurrent[a].mx || nameOf(a).localeCompare(nameOf(b)))
-  const curEx = exId && exHist.includes(exId) ? exId : exHist[0] || null
+  const curEx = exId && exHist.includes(exId) ? exId
+    // FitSmarter opens on what was trained last, not on the heaviest machine ever used
+    : (STANDALONE && [...workouts].reverse().flatMap(w => w.entries.map(e => e.id)).find(id => exHist.includes(id))) || exHist[0] || null
   // A completed reps work row is authoritative for strength metrics, even when the parent
   // target also contains timed/cardio work. Entries without reps rows use their selected mode.
   // The chosen exercise is charted in its own weight unit when it has one (#657, lib/ex-unit.js):
@@ -873,6 +884,7 @@ export default function Stats() {
   const effortCard = effortOn && (hasEffort(S) || hasEstimableEffort(S))
   const timeCard = workouts.some(w => entryTimes(w).length)
   // With Effort off the time per exercise moves to the end of Lifts, so no part is a lone card.
+  const simplePts = useSimplePts(exPts, curEx, p => (curMode === 'reps' && !repsOnly ? completedRepsOf(topSetOf(p.sets) || {}) || null : null))
   const hasEffortSect = effortCard || (effortOn && timeCard)
   const sections = [
     { value: 'overview', label: t('Overview') },
@@ -1008,8 +1020,9 @@ export default function Stats() {
               emptyLabel: t('No match'),
               match: (option, query) => matchExercise(matcherOf(option.value), query),
             }} />
-          {exOpts.length > 1 && <SelectRow title={t('Chart')} value={exMetricValue} onChange={pickMetric} options={exOpts} />}
+          {!STANDALONE && exOpts.length > 1 && <SelectRow title={t('Chart')} value={exMetricValue} onChange={pickMetric} options={exOpts} />}
         </div>
+        {STANDALONE ? <ExerciseProgress points={simplePts} unit={exUnit} lower={curMode === 'reps' && !repsOnly && isAssisted(curEx)} onOpen={() => exerciseHistorySheet(curEx)} /> : <>
         <Segmented className="seg-range" of={t('Exercise progress')} value={exRange} onChange={setExRange} options={rangeOptions()} />
         <div className="chart">
           {rangeTooShort
@@ -1058,6 +1071,7 @@ export default function Stats() {
             <span className="ex-day-e">{rir != null && <span className="ex-eff" style={{ '--m': 1 - Math.min(4, Math.max(0, rir)) / 4 }}>{hd} {fmtNum(toScale(kind, rir))}</span>}</span>
           </div>
         })}</div>
+        </>}
       </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
     </div>
     {(workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} planFocus={planFocus} />}

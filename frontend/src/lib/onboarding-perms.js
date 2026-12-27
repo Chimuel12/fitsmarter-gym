@@ -13,6 +13,7 @@
 // as Settings → Apple Health (lib/health-sync.js), which the Apple Watch app goes by too. Turning it all
 // off in the iOS sheet is the no; Settings can switch it off too. Android keeps Health Connect in Settings as it is.
 import { MOBILE } from './mobile.js'
+import { STANDALONE } from './demo.js'
 import { askNotifPermissionOnce } from './rest-alert.js'
 import { healthStatus, loadHealth, enableHealth } from './health-sync.js'
 
@@ -44,7 +45,17 @@ async function appleHealthRequest() {
   return enableHealth(useStore.getState().S)
 }
 
+// FitSmarter: where do you log your workouts? Only on a phone whose health store can bring another
+// app's sessions in. Its screen is its own (fitsmarter/GymApp.jsx), with a real choice on it.
+async function gymAppState() {
+  if (!STANDALONE) return 'unsupported'
+  if ((await healthStatus()).status !== 'available') return 'unsupported'
+  const { useStore } = await import('../store/useStore.js')
+  return useStore.getState().S.gymApp ? 'granted' : 'prompt'
+}
+
 export const STEPS = [
+  { id: 'gymApp', state: gymAppState, request: () => {} },
   // The same request the first rest makes (rest-alert.js): it asks through LocalNotifications,
   // which is POST_NOTIFICATIONS on Android 13+ and the usual alert on iOS, and records the
   // answer so the first rest does not ask a second time.

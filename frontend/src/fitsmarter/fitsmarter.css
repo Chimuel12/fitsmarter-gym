@@ -193,8 +193,11 @@
 /* the muscle card: the exercise animation, and suggestions you can tap */
 .fs-exanim{margin:4px 0 14px;border-radius:16px;overflow:hidden;background:#fff}
 .fs-exanim small{display:block;padding:8px 12px;background:var(--card,#16191f);color:var(--muted,#8a8f98);font-size:12px;text-transform:capitalize}
-.fs-sug button{text-align:left;background:none;border:0;border-bottom:1px solid var(--line,rgba(127,127,127,.2));padding:10px 0;color:inherit;font:inherit;font-size:14px;cursor:pointer;text-transform:capitalize}
-.fs-sug button.on{color:var(--acc);font-weight:700}
+.fs-sug-h{font-size:15px;margin:18px 0 4px}
+.fs-sug .fs-sug-i{padding:0}
+.fs-sug button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;text-align:left;background:none;border:0;padding:8px 0;color:inherit;font:inherit;font-size:15px;cursor:pointer;text-transform:capitalize}
+.fs-sug button span{flex:1;min-width:0}
+.fs-sug-i.on button{color:var(--acc);font-weight:700}
 
 /* Body in 3D: as wide as the screen, most of its height */
 .fs-sharebtn{position:absolute;z-index:3;right:4%;bottom:12px;border:0;border-radius:999px;padding:9px 16px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:700;font-size:14px;backdrop-filter:blur(8px);cursor:pointer}
@@ -419,3 +422,25 @@
   .fs-fitpage .fs-nextskin{margin:0}
   .fs-fitpage .fs-empty{margin:0 8px}
 }
+
+/* Home's History: cards side by side, no arrows, a bar that shows where you are */
+.fs-slide-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -16px;padding:2px 16px;overscroll-behavior-x:contain}
+.fs-slide-row::-webkit-scrollbar{display:none}
+.fs-slide-row>.item{flex:0 0 min(210px,72%);scroll-snap-align:center;flex-direction:column;align-items:flex-start;gap:10px;margin:0;padding:14px;border:1px solid var(--line,rgba(127,127,127,.2));border-radius:16px;box-sizing:border-box}
+.fs-slide-row>.item .chev{display:none}
+.fs-slide-row>.item .grow{width:100%;flex:0 1 auto;min-width:0}
+.fs-slide-bar{padding:14px 0 6px;cursor:pointer;touch-action:none}
+.fs-slide-track{position:relative;height:5px;border-radius:99px;background:rgba(127,127,127,.22)}
+.fs-slide-track i{position:absolute;top:0;height:5px;border-radius:99px;background:var(--acc)}
+/* first start: which app do you log in */
+.fs-gymstep{display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:78vh;text-align:center}
+.fs-gymstep h1{font-weight:700;margin:6px 0 0}
+.fs-gymstep p{line-height:1.5;margin:0 0 14px}
+.fs-gymstep-i{font-size:54px;display:flex;justify-content:center;color:var(--acc-ink)}
+
+/* Exercise progress in one look: what you lift now, how much more than at the start, the line */
+.fs-prog-now{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:14px 0 2px}
+.fs-prog-now b{font-size:30px;line-height:1.1}
+.fs-prog-now span{font-size:15px;font-weight:700}
+.fs-prog-now .up{color:var(--green)}
+.fs-prog-days .ex-day-s{grid-column:2/-1;text-align:end}
