@@ -332,6 +332,20 @@ export async function shareExportBlob(blob, filename) {
   await Share.share({ title: filename, url: uri })
 }
 
+// FitSmarter: the picture straight to one app ('instagram' | 'whatsapp', SaveImagePlugin.shareTo on
+// Android). false when that app is not there or this is no Android phone: the caller opens the
+// share sheet instead.
+export async function shareTo(blob, filename, target, text = '') {
+  if (!MOBILE) return false
+  const { Capacitor, registerPlugin } = await import('@capacitor/core')
+  if (Capacitor.getPlatform() !== 'android') return false
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
+  const { toBase64 } = await import('./media-store-fs.js')
+  await Filesystem.writeFile({ path: filename, directory: Directory.Cache, data: toBase64(new Uint8Array(await blob.arrayBuffer())) })
+  const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache })
+  try { return !!(await registerPlugin('SaveImage').shareTo({ path: uri, target, text })).opened } catch { return false }
+}
+
 // The same picture straight into Photos / the gallery (SaveImagePlugin on iOS and Android), so
 // nobody has to share it to themselves first. Resolves 'saved', 'denied' (no access to Photos)
 // or 'unsupported' (Android 9 and older: the caller falls back to the share sheet). The plugin

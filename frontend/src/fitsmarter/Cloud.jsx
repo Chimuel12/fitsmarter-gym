@@ -1,6 +1,6 @@
 // FitSmarter: Settings → Cloud & AI. Your data in your own cloud (Google Drive or OneDrive), and
 // any AI you use reading and changing it. Part of this AGPL fork.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -8,7 +8,8 @@ import { MOBILE } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.js'
 import { IOS_APP } from './Compete.jsx'
 import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS } from './cloud.js'
-import { AI_URL, turnOn, turnOff, pairCode } from './ai-connector.js'
+import { AI_URL, turnOn, turnOff, pairCode, linkState, onLink, checkConnected } from './ai-connector.js'
+import { AiLogos } from './logos.jsx'
 import { calState, onCal, connectCalendar, disconnectCalendar, syncCalendar, calAvailable } from './calendar-sync.js'
 import { preferredCalendar } from './calendar-events.js'
 import OldAccount from './OldAccount.jsx'
@@ -29,6 +30,52 @@ export function useCloud() {
 const Good = ({ children }) => <b className="fs-good">{children}</b>
 const Link = ({ s }) => (s.error === 'tap' ? <b className="fs-warn">{t('Sign in again')}</b> : <Good>{t('Connected')}</Good>)
 const SyncState = ({ s }) => (s.busy ? <b>{t('Syncing…')}</b> : s.error ? <b className="fs-warn">{t('Not synced')}</b> : s.last ? <Good>{t('Synced')}</Good> : <b>{t('Not yet')}</b>)
+/* A connected service: its name and "Connected", nothing else. A tap opens what can be changed;
+ * only a connection that needs the user says so on the card. */
+function Linked({ title, name, s, again, sheet: Sheet }) {
+  return <div className="card fs-drive fs-linked">
+    {title && <h3 style={{ margin: 0 }}>{title}</h3>}
+    <button type="button" className="fs-linkrow" aria-haspopup="dialog" onClick={() => useUI.getState().openSheet(close => <Sheet close={close} />)}><span>{name}</span><Link s={s} /></button>
+    {s.error && !s.busy && <button className="btn fs-full fs-primary" onClick={again}>{s.error === 'tap' ? t('Sign in again') : t('Try again')}</button>}
+  </div>
+}
+function CloudSheet({ close }) {
+  const s = useCloud()
+  return <div className="fs-sheet fs-drive">
+    <h2>{s.label}</h2>
+    <div className="fs-kv"><span>{t('Account')}</span><b>{s.email || '–'}</b></div>
+    <div className="fs-kv"><span>{t('Folder')}</span>{s.folderUrl
+      ? <a href={s.folderUrl} target="_blank" rel="noopener noreferrer"><b>{s.folderName || 'FitSmarter'}</b></a>
+      : <b>{s.folderName || 'FitSmarter'}</b>}</div>
+    <div className="fs-kv"><span>{t('Sync')}</span><SyncState s={s} /></div>
+    {s.error && s.error !== 'tap' && <p className="fs-small fs-warn">{s.error}</p>}
+    <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => syncNow({ interactive: true }).then(() => toast(t('Synced'))).catch(fail)}>{t('Sync now')}</button>
+    <div className="fs-two">
+      <button className="btn" disabled={s.busy} onClick={() => connectCloud(s.provider).then(at => at && toast(t('Synced'))).catch(fail)}>{t('Change account')}</button>
+      <button className="btn fs-danger" onClick={() => { close(); disconnectCloud() }}>{t('Disconnect')}</button>
+    </div>
+    {!MOBILE && s.provider === 'google' && <button className="fs-textlink" disabled={s.busy} onClick={() => chooseFolder().catch(fail)}>{t('Change folder')}</button>}
+  </div>
+}
+function useCal() {
+  const [s, set] = useState(calState)
+  useEffect(() => onCal(() => set(calState())), [])
+  return s
+}
+function CalendarSheet({ close }) {
+  const s = useCal(), name = CAL_NAME[s.provider]?.() || s.label
+  return <div className="fs-sheet fs-drive">
+    <h2>{name}</h2>
+    {s.email && <div className="fs-kv"><span>{t('Account')}</span><b>{s.email}</b></div>}
+    <div className="fs-kv"><span>{t('Sync')}</span><SyncState s={s} /></div>
+    {s.error && s.error !== 'tap' && <p className="fs-small fs-warn">{s.error}</p>}
+    <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => syncCalendar({ interactive: true }).then(() => toast(t('Synced'))).catch(fail)}>{t('Sync now')}</button>
+    <div className="fs-two">
+      <button className="btn" disabled={s.busy} onClick={() => connectCalendar(s.provider).then(() => toast(t('Synced'))).catch(fail)}>{t('Change account')}</button>
+      <button className="btn fs-danger" disabled={s.busy} onClick={() => { if (confirm(t('Turn off the calendar? The FitSmarter events are taken out of {0}.', name))) { close(); disconnectCalendar({ clear: true }).catch(fail) } }}>{t('Turn off')}</button>
+    </div>
+  </div>
+}
 function CloudCard({ s }) {
   const google = !IOS_APP, microsoft = PROVIDERS.microsoft.available()
   if (!s.on) return <div className="card fs-drive">
@@ -38,47 +85,50 @@ function CloudCard({ s }) {
     {!google && !microsoft && <p className="fs-muted">{t('On iPhone, open FitSmarter in Safari to use Google Drive sync: chimuel12.github.io/fitsmarter-gym')}</p>}
     {s.busy && <button className="btn fs-full" onClick={cancelConnect}>{t('Cancel')}</button>}
   </div>
-  return <div className="card fs-drive">
-    <div className="fs-kv"><span>{s.label}</span><Link s={s} /></div>
-    <div className="fs-kv"><span>{t('Account')}</span><b>{s.email || '–'}</b></div>
-    <div className="fs-kv"><span>{t('Folder')}</span>{s.folderUrl
-      ? <a href={s.folderUrl} target="_blank" rel="noopener noreferrer"><b>{s.folderName || 'FitSmarter'}</b></a>
-      : <b>{s.folderName || 'FitSmarter'}</b>}</div>
-    <div className="fs-kv"><span>{t('Sync')}</span><SyncState s={s} /></div>
-    {s.error && <p className="fs-small fs-warn">{s.error === 'tap' ? t('Tap Sync now to reconnect {0}.', s.label) : s.error}</p>}
-    <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => syncNow({ interactive: true }).then(() => toast(t('Synced'))).catch(fail)}>{t('Sync now')}</button>
-    <div className="fs-two">
-      <button className="btn" disabled={s.busy} onClick={() => connectCloud(s.provider).then(at => at && toast(t('Synced'))).catch(fail)}>{t('Change account')}</button>
-      <button className="btn fs-danger" onClick={disconnectCloud}>{t('Disconnect')}</button>
-    </div>
-    {!MOBILE && s.provider === 'google' && <button className="fs-textlink" disabled={s.busy} onClick={() => chooseFolder().catch(fail)}>{t('Change folder')}</button>}
-    <p className="fs-small fs-muted">{t('Syncs on its own when you open the app and after each change.')}</p>
-  </div>
+  return <Linked name={s.label} s={s} sheet={CloudSheet} again={() => syncNow({ interactive: true }).catch(fail)} />
 }
 
 /* Gemini, Claude or ChatGPT as a connector: "add sled hack squat to today's workout" and it is there.
- * Three buttons: the address to add in the AI app, the sign-in code to type there, and Try again,
- * which forgets the old connection and makes a new one (a new link and a new code). */
+ * Not connected: the address to add in the AI app and the sign-in code to type there. Connected:
+ * just that, and Try again, which shows the two again for another AI or a new sign-in. Try again
+ * there forgets the old connections and starts over with a new link. */
 function ConnectorCard() {
-  const [busy, setBusy] = useState(false), [code, setCode] = useState(null), [now, setNow] = useState(Date.now())
+  const link = useSyncExternalStore(onLink, () => linkState().connected)
+  const [busy, setBusy] = useState(false), [code, setCode] = useState(null), [now, setNow] = useState(Date.now()), [again, setAgain] = useState(false)
+  useEffect(() => { checkConnected() }, [])
   useEffect(() => { if (!code) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [code])
   const left = code ? Math.max(0, Math.round((code.expires - now) / 1000)) : 0
+  // while a code is out, notice the AI signing in with it
+  useEffect(() => {
+    if (!code) return
+    const i = setInterval(async () => {
+      if (Date.now() > code.expires) return clearInterval(i)
+      if (await checkConnected({ since: code.at })) { clearInterval(i); setCode(null); setAgain(false); toast(t('Connected')) }
+    }, 3000)
+    return () => clearInterval(i)
+  }, [code])
   const copied = async text => toast(await copyText(text) ? t('Copied') : t('Could not copy.'))
   const fresh = async make => {
     setBusy(true)
-    try { const c = await make(); setCode(c); setNow(Date.now()); await copied(c.code) } catch (e) { fail(e) } finally { setBusy(false) }
+    try { const at = Date.now(), c = await make(); setCode({ ...c, at }); setNow(Date.now()); await copied(c.code) } catch (e) { fail(e) } finally { setBusy(false) }
   }
   const copyCode = () => (code && left > 0 ? copied(code.code) : fresh(pairCode))
   const retry = () => { setCode(null); fresh(async () => { await turnOff(); await turnOn(); return pairCode() }) }
   return <div className="card fs-drive fs-connector">
     <h3 style={{ margin: 0 }}>{t('Connect an AI')}</h3>
-    {code && left > 0 && <div style={{ textAlign: 'center' }}>
-      <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 34, fontWeight: 700, letterSpacing: 4, margin: '6px 0' }}>{code.code}</div>
-      <div className="fs-small fs-muted">{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</div>
-    </div>}
-    <button className="btn fs-full" onClick={() => copied(`${AI_URL}/mcp`)}>{t('Copy connector address')}</button>
-    <button className="btn fs-full fs-primary" disabled={busy} onClick={copyCode}>{busy ? t('Connecting…') : t('Copy sign-in code')}</button>
-    <button className="btn fs-full" disabled={busy} onClick={retry}>{t('Try again')}</button>
+    <AiLogos />
+    {link && !again ? <>
+      <div className="fs-ai-ok"><Good>{t('Connected')}</Good></div>
+      <button className="btn fs-full" onClick={() => setAgain(true)}>{t('Try again')}</button>
+    </> : <>
+      {code && left > 0 && <div style={{ textAlign: 'center' }}>
+        <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 34, fontWeight: 700, letterSpacing: 4, margin: '6px 0' }}>{code.code}</div>
+        <div className="fs-small fs-muted">{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</div>
+      </div>}
+      <button className="btn fs-full" onClick={() => copied(`${AI_URL}/mcp`)}>{t('Copy connector address')}</button>
+      <button className="btn fs-full fs-primary" disabled={busy} onClick={copyCode}>{busy ? t('Connecting…') : t('Copy sign-in code')}</button>
+      <button className="btn fs-full" disabled={busy} onClick={retry}>{t('Try again')}</button>
+    </>}
   </div>
 }
 
@@ -87,9 +137,8 @@ function ConnectorCard() {
  * (calendar-events.js preferredCalendar); the other one is a small link under it. */
 const CAL_NAME = { google: () => t('Google Calendar'), microsoft: () => t('Outlook') }
 function CalendarCard({ cloud }) {
-  const [s, set] = useState(calState)
+  const s = useCal()
   const [pick, setPick] = useState(null)
-  useEffect(() => onCal(() => set(calState())), [])
   const can = { google: !IOS_APP, microsoft: calAvailable('microsoft') }
   const best = preferredCalendar({ last: s.last, cloud: cloud.provider, email: cloud.email, ios: IOS_APP, can })
   const id = pick && can[pick] ? pick : best
@@ -101,19 +150,7 @@ function CalendarCard({ cloud }) {
     <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCalendar(id).then(() => toast(t('Synced'))).catch(fail)}>{s.busy ? t('Connecting…') : t('Add to {0}', CAL_NAME[id]())}</button>
     {can[other] && !s.busy && <button className="fs-textlink" onClick={() => setPick(other)}>{t('Use {0} instead', CAL_NAME[other]())}</button>}
   </div>
-  const name = CAL_NAME[s.provider]?.() || s.label
-  return <div className="card fs-drive fs-cal">
-    <h3 style={{ margin: 0 }}>{t('Calendar')}</h3>
-    <div className="fs-kv"><span>{name}</span><Link s={s} /></div>
-    {s.email && <div className="fs-kv"><span>{t('Account')}</span><b>{s.email}</b></div>}
-    <div className="fs-kv"><span>{t('Sync')}</span><SyncState s={s} /></div>
-    {s.error && <p className="fs-small fs-warn">{s.error === 'tap' ? t('Tap Sync now to reconnect {0}.', name) : s.error}</p>}
-    <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => syncCalendar({ interactive: true }).then(() => toast(t('Synced'))).catch(fail)}>{t('Sync now')}</button>
-    <div className="fs-two">
-      <button className="btn" disabled={s.busy} onClick={() => connectCalendar(s.provider).then(() => toast(t('Synced'))).catch(fail)}>{t('Change account')}</button>
-      <button className="btn" disabled={s.busy} onClick={() => { if (confirm(t('Turn off the calendar? The FitSmarter events are taken out of {0}.', name))) disconnectCalendar({ clear: true }).catch(fail) }}>{t('Turn off')}</button>
-    </div>
-  </div>
+  return <Linked title={t('Calendar')} name={CAL_NAME[s.provider]?.() || s.label} s={s} sheet={CalendarSheet} again={() => syncCalendar({ interactive: true }).catch(fail)} />
 }
 
 export default function Cloud() {

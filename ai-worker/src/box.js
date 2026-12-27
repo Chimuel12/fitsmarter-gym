@@ -1,7 +1,8 @@
 // One connector link = one Box (a Durable Object, named by the link's secret). It keeps:
 //   - the training summary and the training as JSON the app last sent (for the read tools while
 //     the app is closed),
-//   - the changes an AI asked for that the app has not taken yet.
+//   - the changes an AI asked for that the app has not taken yet,
+//   - which AI apps are signed in (a hash of each, and when).
 // The app, while open, holds a WebSocket here: a change goes to it at once and its answer comes
 // back to the AI in the same call. Closed, the change waits until the app opens and fetches it.
 // Nothing else is stored; the app's Disconnect deletes all of it and leaves only an "off" mark,
@@ -34,6 +35,18 @@ export class Box {
     const seen = (await this.state.storage.get('seen')) || 0
     if (Date.now() - seen >= IDLE_MS - 60e3) await this.state.storage.deleteAll()
     else await this.state.storage.setAlarm(seen + IDLE_MS)
+  }
+  /** The AI apps that use this box, { client hash: when it signed in or first called }: the app
+   *  shows "Connected" while there is one. */
+  async seen(h, now = false) {
+    const ai = (await this.state.storage.get('ai')) || {}
+    if (ai[h] && !now) return
+    await this.state.storage.put('ai', Object.fromEntries(Object.entries({ ...ai, [h]: Date.now() }).slice(-20)))
+  }
+  async unseen(h) {
+    const ai = { ...((await this.state.storage.get('ai')) || {}) }
+    delete ai[h]
+    await this.state.storage.put('ai', ai)
   }
   queue() { return this.state.storage.get('queue').then(q => q || []) }
   sockets() { return this.state.getWebSockets() }
@@ -123,13 +136,14 @@ export class Box {
     if (path === 'alive') return json({ off: !!(await st.get('off')) })
     // A client (an AI app, by its hash) the user unlinked: refused until it signs in again.
     if (path === 'check') return json({ off: !!(await st.get('off')), revoked: !!(b.h && await st.get('rv:' + b.h)) })
-    if (path === 'revoke') { if (b.h && !(await st.get('off'))) await st.put('rv:' + b.h, Date.now()); return json({ ok: true }) }
+    if (path === 'revoke') { if (b.h && !(await st.get('off'))) { await st.put('rv:' + b.h, Date.now()); await this.unseen(b.h) } return json({ ok: true }) }
     if (path === 'use') {   // an authorization code is good once
       if (await st.get('off')) return json({ ok: false })
       const k = 'code:' + String(b.j || '')
       if (await st.get(k)) return json({ ok: false })
       await st.put(k, Date.now())
       if (b.h) await st.delete('rv:' + b.h)   // a new sign-in undoes an old revoke
+      if (b.h) await this.seen(b.h, true)
       await this.touch()
       return json({ ok: true })
     }
@@ -153,6 +167,7 @@ export class Box {
     if (client && path === '/mcp' && await this.state.storage.get('rv:' + client)) return json({ error: 'revoked' }, 401)
     if (off && path.startsWith('/app') && req.method !== 'DELETE') return json({ error: 'off' }, 410)
     if (path === '/mcp' && req.method === 'POST') {
+      await this.seen(client || 'link')
       let msg
       try { msg = await req.json() } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400) }
       const box = { brief: () => this.readBrief(), data: () => this.readData(), send: r => this.send(r),
@@ -188,6 +203,7 @@ export class Box {
       await this.touch()
       return json({ ok: true })
     }
+    if (path === '/app/ai' && req.method === 'GET') return json({ at: Math.max(0, ...Object.values((await this.state.storage.get('ai')) || {})) || null })
     if (path === '/app/pending' && req.method === 'GET') { await this.touch(); return json({ pending: await this.queue() }) }
     if (path === '/app/results' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}))

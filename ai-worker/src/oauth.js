@@ -170,7 +170,7 @@ button.alt{background:none;color:#93c5fd;border:1px solid #333;margin-top:10px}
 function codeForm(p, client, error = '') {
   const who = client.n ? esc(client.n) : 'Your AI app'
   return page('Connect FitSmarter', `<p><b>${who}</b> wants to read your training and make changes you ask for (add exercises, log workouts, routines and body weight).</p>
-<ol><li>Open FitSmarter, then <b>Settings → Cloud &amp; AI → Connect an AI</b>.</li><li>Tap <b>Get a sign-in code</b> and type it here.</li></ol>
+<ol><li>Open FitSmarter, then <b>Settings → Cloud &amp; AI → Connect an AI</b>.</li><li>Tap <b>Copy sign-in code</b> and type it here.</li></ol>
 ${error ? `<p class="err">${esc(error)}</p>` : ''}
 <form method="post" action="/authorize">${KEEP.map(k => p[k] ? `<input type="hidden" name="${k}" value="${esc(p[k])}">` : '').join('')}
 <input name="pair" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" maxlength="9" required autofocus>

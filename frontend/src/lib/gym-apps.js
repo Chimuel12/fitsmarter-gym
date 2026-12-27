@@ -5,20 +5,21 @@
 // The ten most downloaded gym apps on Google Play for logging a gym workout (December 2026, by the
 // store's download bands: 10M+ first, then 5M+), plus Technogym from the 1M+ band. Running, food
 // and step apps (Strava, MyFitnessPal, Google Fit) are left out: they are not where a gym session is
-// logged. Names only, as the stores list them: no logos. Each Android package is also listed in
+// logged. Each shows the icon it has on this phone when
+// installed (fitsmarter/logos.jsx), else its initial on `color`: no logo files are shipped. Each Android package is also listed in
 // AndroidManifest.xml <queries>, or Android cannot open it.
 
 export const GYM_APPS = [
-  { id: 'planetfitness', name: 'Planet Fitness', android: 'com.planetfitness', ios: 399857015 },
-  { id: 'ntc', name: 'Nike Training Club', android: 'com.nike.ntc', ios: 301521403 },
-  { id: 'gymlog', name: 'Gym Workout Tracker', android: 'gymworkout.gym.gymlog.gymtrainer', ios: 1602190236 },
-  { id: 'gymwp', name: 'Gym WP', android: 'com.lealApps.pedro.gymWorkoutPlan', ios: 1524374229 },
-  { id: 'hevy', name: 'Hevy', android: 'com.hevy', ios: 1458862350 },
-  { id: 'jefit', name: 'JEFIT', android: 'je.fit', ios: 449810000 },
-  { id: 'lyfta', name: 'Lyfta', android: 'com.lyfta', ios: 6443740936 },
-  { id: 'virtuagym', name: 'Virtuagym', android: 'digifit.virtuagym.client.android', ios: 808207399 },
-  { id: 'basicfit', name: 'Basic-Fit', android: 'com.basicfit.trainingApp', ios: 1588263601 },
-  { id: 'technogym', name: 'Technogym', android: 'com.technogym.tgapp', ios: 976506047 },
+  { id: 'planetfitness', color: '#6B2C91', name: 'Planet Fitness', android: 'com.planetfitness', ios: 399857015 },
+  { id: 'ntc', color: '#111111', name: 'Nike Training Club', android: 'com.nike.ntc', ios: 301521403 },
+  { id: 'gymlog', color: '#1E7BE5', name: 'Gym Workout Tracker', android: 'gymworkout.gym.gymlog.gymtrainer', ios: 1602190236 },
+  { id: 'gymwp', color: '#E5482D', name: 'Gym WP', android: 'com.lealApps.pedro.gymWorkoutPlan', ios: 1524374229 },
+  { id: 'hevy', color: '#1D83F1', name: 'Hevy', android: 'com.hevy', ios: 1458862350 },
+  { id: 'jefit', color: '#1BA1E2', name: 'JEFIT', android: 'je.fit', ios: 449810000 },
+  { id: 'lyfta', color: '#7A4DFF', name: 'Lyfta', android: 'com.lyfta', ios: 6443740936 },
+  { id: 'virtuagym', color: '#F28C00', name: 'Virtuagym', android: 'digifit.virtuagym.client.android', ios: 808207399 },
+  { id: 'basicfit', color: '#FF6A00', name: 'Basic-Fit', android: 'com.basicfit.trainingApp', ios: 1588263601 },
+  { id: 'technogym', color: '#D9A400', name: 'Technogym', android: 'com.technogym.tgapp', ios: 976506047 },
 ]
 
 /** The app chosen in S.gymApp (an id; `true` from before the list meant Technogym), or null. */

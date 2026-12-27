@@ -1,5 +1,8 @@
 import { tempoSheet } from './components/Tempo.jsx'
 import { STANDALONE } from './lib/demo.js'
+import SaveWorkout from './fitsmarter/SaveWorkout.jsx'
+import FinishShare from './fitsmarter/FinishShare.jsx'
+import { addWorkoutMedia } from './lib/workout-media.js'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
 import { normalizeTempo, repSec } from './lib/tempo.js'
@@ -4706,6 +4709,12 @@ function KeepInRoutine({ additions }) {
 
 function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
   const st = useStore(s => s.S)
+  // FitSmarter: step two, the pictures to share (fitsmarter/FinishShare.jsx)
+  if (STANDALONE) return <FinishShare w={st.workouts.find(x => x.id === w.id) || w} onDone={() => closeThenNav(close, '/home')}>
+    <AutoEndedNote w={w} close={close} />
+    <CircuitResults w={w} />
+    <KeepInRoutine additions={additions} />
+  </FinishShare>
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
     <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
@@ -4747,6 +4756,7 @@ export function finishWorkout() {
   if (S().active?.editingWorkoutId) { saveWorkoutEdits(); return }
   const A = S().active
   if (!A) return
+  if (STANDALONE) { finishWorkoutSheet(); return }
   const done = setsDoneActive(A)
   const total = setUnitsTotal(A.entries)
   if (!done) { confirmSheet({ title: t('Nothing logged yet'), message: t('You haven’t checked off any sets. Finish the workout anyway?'), confirmText: t('Finish anyway'), onConfirm: doFinishWorkout }); return }
@@ -4763,6 +4773,20 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
   if (!A) return
   const done = setsDoneActive(A)
   const total = setUnitsTotal(A.entries)
+  if (STANDALONE) {   // step one: Save workout (fitsmarter/SaveWorkout.jsx)
+    const st = S(), end = A.backfill ? backfillEnd(A) : sessionEnd(A)
+    const stats = { duration: fmtDur(Math.max(0, end - A.start)), volume: fmtVol(sessionVolume(A, st), st.unit), sets: fmtNum(done), left: Math.max(0, total - done) }
+    ui().openSheet(close => <SaveWorkout stats={stats} close={close} onDiscard={onDiscard && (() => { close(); onDiscard() })}
+      onSave={({ name, note, media, date, time }) => {
+        update(s => { if (!s.active) return; if (name && name !== s.active.name) { s.active.name = name; s.active.customName = true } if (note) s.active.note = note; else delete s.active.note })
+        close()
+        doFinishWorkout({ onSaved: w => update(s => {
+          for (const m of media) addWorkoutMedia(s, w, m)
+          if (date && time) s.workouts = moveWorkout(s.workouts, w, date, time) || s.workouts
+        }) })
+      }} />, { wide: true })
+    return
+  }
   menuSheet({
     title: !done ? t('Nothing logged yet') : done < total ? t('Finish early?') : t('Finish workout?'),
     subtitle: !done ? t('You haven’t checked off any sets. Finish the workout anyway?')
@@ -4778,7 +4802,7 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
 // `end` and `auto` (lib/forgotten-workout.js): a workout that ended by itself is saved ending at
 // its last set plus the usual rest, marked as such, and can be reopened for 24 hours.
 export const finishWorkoutNow = (opts) => doFinishWorkout(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : undefined)
-function doFinishWorkout({ end: endAt, auto } = {}) {
+function doFinishWorkout({ end: endAt, auto, onSaved } = {}) {
   // A circuit's clock still running (store/useCircuit.js) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
   const st = S()
@@ -4837,6 +4861,7 @@ function doFinishWorkout({ end: endAt, auto } = {}) {
     // (lib/rotation.js). A planner's queue is left alone: it completes and waits for its writer.
     refillAfter(s, w)
   })
+  if (typeof onSaved === 'function') onSaved(shown)   // photos and a corrected date, before the backup below
   useStore.getState().autoBackupNow()
   // FitSmarter: the workout goes to the cloud now (fitsmarter/cloud.js). From the Finish tap a
   // Drive key that ran out is renewed in the same tap; an automatic end only uses a key it has.

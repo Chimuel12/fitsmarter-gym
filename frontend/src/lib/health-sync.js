@@ -336,6 +336,13 @@ export async function openGymApp(app) {
   return true
 }
 
+/** The icons of the packages installed on this phone, as data URLs. {} off Android. */
+export async function appIcons(packages) {
+  const p = await plugin().catch(() => null)
+  if (p?.platform !== 'android') return {}
+  try { return (await p.HC.appIcons({ packages })).icons || {} } catch { return {} }
+}
+
 /** "Sync gym": reads the gym sessions right now. → how many sessions came in. */
 export async function syncGymNow(getState) {
   const before = Object.keys(getState()?.activities || {}).length

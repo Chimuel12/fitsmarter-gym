@@ -2941,7 +2941,7 @@ function ActiveWorkout() {
       const allDone = A.entries.length > 0 && exDone === A.entries.length
       // FitSmarter: the header's Finish is the early way out, so no second one down here
       if (STANDALONE && !allDone && !editing) return null
-      return <button className={allDone ? 'btn primary' : 'btn ghost dim'} onClick={finishWorkout}>
+      return <button className={allDone ? 'btn primary' : 'btn ghost dim'} onClick={() => (STANDALONE && !editing ? finishWorkoutSheet({ onDiscard: discardWorkout }) : finishWorkout())}>
         {editing ? t('Save changes') : allDone ? t('Finish workout') : t('Finish workout early · {0} exercises', exDone + '/' + A.entries.length)}
       </button>
     })()}

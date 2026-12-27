@@ -7,7 +7,8 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { enableRead } from '../lib/health-sync.js'
-import { gymAppOf, searchGymApps, requestAppMail } from '../lib/gym-apps.js'
+import { gymAppOf, searchGymApps, requestAppMail, GYM_APPS } from '../lib/gym-apps.js'
+import { AppLogo, useAppIcons } from './logos.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Row, SearchField } from '../components/ui.jsx'
@@ -17,15 +18,17 @@ const isIos = () => typeof window !== 'undefined' && window.Capacitor?.getPlatfo
 /** "Search your app": the ten gym apps, a search, and a mail asking for one that is missing. */
 function GymAppPicker({ current, pick, close }) {
   const [q, setQ] = useState('')
-  const list = searchGymApps(q)
+  const icons = useAppIcons(GYM_APPS)
+  // the ones on this phone first
+  const list = searchGymApps(q).slice().sort((a, b) => Number(!!icons[b.android]) - Number(!!icons[a.android]))
   return <>
     <h3>{t('Search your app')}</h3>
     <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t('Search your app')} aria-label={t('Search your app')} />
     <div className="list" style={{ marginTop: 10 }}>
       {list.map(a => <div key={a.id} className="item" {...tappable(() => { close(); pick(a) })}>
-        <span className="lrow-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={current?.id === a.id ? 'checkCircle' : 'dumbbell'} /></span>
+        <AppLogo app={a} src={icons[a.android]} />
         <div className="grow"><div className="tt">{a.name}</div></div>
-        <Icon name="chevronRight" className="chev" />
+        <Icon name={current?.id === a.id ? 'checkCircle' : 'chevronRight'} className="chev" />
       </div>)}
       <div className="item" {...tappable(() => { try { window.open(requestAppMail(q), '_blank') } catch { /* no mail app */ } })}>
         <span className="lrow-i" aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name="plus" /></span>

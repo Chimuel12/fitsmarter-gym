@@ -36,3 +36,12 @@ test('an app from before any name was accepted: only "sent" for an exercise', as
   assert.equal(await b.text('create_routine', { name: 'A', exercises: ['Zzz'] }), 'Sent to FitSmarter.')
   assert.match(await b.text('log_weigh_in', { weight: '80,5 kg' }), /^Saved in FitSmarter: weigh-in .*80\.5 kg/)
 })
+test('the app hears that an AI is connected, and that it left', async () => {
+  const m = new Map(), b = new Box({ getWebSockets: () => [], storage: { get: async k => m.get(k), put: async (k, v) => { m.set(k, v) }, delete: async k => m.delete(k), setAlarm: async () => {} } })
+  const at = async () => (await (await b.fetch(new Request('https://x/app/k/ai'))).json()).at, int = (p, body) => b.fetch(new Request('https://x/internal/' + p, { method: 'POST', body: JSON.stringify(body) }))
+  assert.equal(await at(), null)
+  await int('use', { j: '1', h: 'claude' }); assert.ok(await at() > 0)
+  await int('revoke', { h: 'claude' }); assert.equal(await at(), null)
+  await b.fetch(new Request('https://x/mcp/k', { method: 'POST', body: '{"jsonrpc":"2.0","id":1,"method":"ping"}', headers: { 'X-FS-Via': 'oauth', 'X-FS-Client': 'gemini' } }))
+  assert.ok(await at() > 0, 'one signed in before this existed counts from its next call')
+})

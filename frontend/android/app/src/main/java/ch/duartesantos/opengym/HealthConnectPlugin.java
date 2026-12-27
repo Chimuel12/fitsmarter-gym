@@ -603,6 +603,28 @@ public class HealthConnectPlugin extends Plugin {
         }
     }
 
+    /** FitSmarter: the launcher icons of the given packages installed here, as PNG data URLs. */
+    @PluginMethod
+    public void appIcons(PluginCall call) {
+        JSObject icons = new JSObject();
+        com.getcapacitor.JSArray list = call.getArray("packages");
+        for (int i = 0; list != null && i < Math.min(list.length(), 30); i++) {
+            try {
+                String pkg = list.getString(i);
+                android.graphics.drawable.Drawable d = getContext().getPackageManager().getApplicationIcon(pkg);
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(112, 112, android.graphics.Bitmap.Config.ARGB_8888);
+                d.setBounds(0, 0, 112, 112);
+                d.draw(new android.graphics.Canvas(b));
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+                icons.put(pkg, "data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+            } catch (Exception notInstalled) { /* no icon for it */ }
+        }
+        JSObject ret = new JSObject();
+        ret.put("icons", icons);
+        call.resolve(ret);
+    }
+
     /**
      * Opens another app (2.16.4, Home's "Log workout on Technogym"): its launcher screen when it is
      * installed, else its Play Store page. Only packages listed in AndroidManifest.xml <queries>

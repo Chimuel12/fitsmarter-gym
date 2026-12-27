@@ -49,7 +49,7 @@ export function reconcileLink(synced, local = {}) {
 }
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
 const emit = () => subs.forEach(f => { try { f() } catch { /* */ } })
-export const linkState = () => { const c = linkCfg(); return { on: !!c.key, url: c.key ? `${AI_URL}/mcp/${c.key}` : '', live, last: c.last || null } }
+export const linkState = () => { const c = linkCfg(); return { on: !!c.key, url: c.key ? `${AI_URL}/mcp/${c.key}` : '', live, last: c.last || null, connected: !!c.key && !!(c.ai || c.last) } }
 export function onLink(fn) { subs.add(fn); return () => subs.delete(fn) }
 const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
@@ -192,6 +192,16 @@ export async function pairCode() {
   const r = await app('/pair', { method: 'POST' }).catch(() => null)
   if (!r?.ok) throw new Error(t('The AI connector could not be reached. Check the internet connection and tap again.'))
   return r.json()   // { code: 'ABCD-2345', expires }
+}
+/** Asks the connector whether an AI is signed in (its answer is kept for the next start).
+ *  `since`: only a sign-in after that moment counts, for a code that is out now. → boolean */
+export async function checkConnected({ since = 0 } = {}) {
+  if (!linkCfg().key) return false
+  const r = await app('/ai').then(x => (x.ok ? x.json() : null)).catch(() => null)
+  if (!r) return false   // offline, or a connector from before it could say
+  const c = linkCfg()
+  if (c.key && !!c.ai !== !!r.at) saveCfg({ ...c, ai: r.at || null, ...(r.at ? {} : { last: null }) })
+  return !!r.at && r.at >= since - 5000
 }
 /** Turns it off: the connector forgets everything, and the old link stops working. */
 export async function turnOff() {

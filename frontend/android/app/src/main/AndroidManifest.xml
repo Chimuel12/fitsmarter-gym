@@ -458,6 +458,10 @@
         <package android:name="digifit.virtuagym.client.android" />
         <package android:name="com.basicfit.trainingApp" />
         <package android:name="com.technogym.tgapp" />
+        <!-- Sharing a finished workout (SaveImagePlugin.shareTo) -->
+        <package android:name="com.instagram.android" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <!-- "Film this set" (components/SetVideo.jsx): a file input with capture="environment"
              opens the camera app straight into video. Capacitor's file chooser asks the package
              manager for one first, and since Android 11 that answer is empty without this, so

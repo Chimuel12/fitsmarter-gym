@@ -480,3 +480,56 @@
 .fs-mweek .bm-m.l4{fill:var(--done)}.fs-mweek .bm-m.l2{fill:var(--part)}.fs-mweek .bm-m.l1{fill:var(--todo)}
 .fs-mweek-key i{width:11px;height:11px;border-radius:3px;background:var(--todo)}
 .fs-mweek-key i.done{background:var(--done)}.fs-mweek-key i.part{background:var(--part)}
+
+/* Cloud & AI: a connected service in one line */
+.fs-linkrow{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;background:none;border:0;padding:0;color:inherit;font:inherit;font-size:17px;cursor:pointer}
+.fs-ailogos{display:flex;justify-content:center;gap:22px;margin:14px 0}
+.fs-ailogos figure{margin:0;text-align:center;font-size:12px;color:var(--label-2)}
+.fs-ailogos span{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 6px;border-radius:16px;background:#fff}
+.fs-ailogos svg{width:34px;height:34px}
+.fs-ai-ok{text-align:center;font-size:20px;margin:2px 0 14px}
+.fs-applogo{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#fff;font-size:20px;font-weight:800;object-fit:cover}
+/* Finishing a workout, step one: Save workout */
+.fs-save-h{display:grid;grid-template-columns:84px 1fr 84px;align-items:center;margin-bottom:14px}
+.fs-save-h h3{margin:0;text-align:center;font-size:17px}
+.fs-savebtn,.fs-textbtn{justify-self:end;min-height:44px;border:0;font:inherit;font-weight:700;cursor:pointer}
+.fs-savebtn{padding:0 18px;border-radius:12px;background:var(--acc);color:#fff}
+.fs-textbtn{padding:0 4px;background:none;color:var(--acc-ink)}
+.fs-save-name{display:flex;align-items:center;gap:8px}
+.fs-save input:not([type=file]):not([type=datetime-local]),.fs-save textarea{width:100%;box-sizing:border-box;border:0;background:none;color:inherit;font:inherit;padding:8px 0;outline:none;resize:none}
+.fs-save-name input{font-size:22px!important;font-weight:700!important}
+.fs-save textarea{border-bottom:1px solid var(--sep);border-radius:0;font-size:16px}
+.fs-save-stats{display:grid;grid-template-columns:repeat(3,1fr);padding:14px 0;border-bottom:1px solid var(--sep)}
+.fs-save-stats span{display:block;font-size:13px;color:var(--label-2)}
+.fs-save-stats b{font-size:18px}
+.fs-save-photo{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:104px;margin:16px 0;border:1.5px dashed var(--label-3,#566);border-radius:14px;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer}
+.fs-save-photo svg{font-size:24px}
+.fs-save-media{display:flex;gap:10px;overflow-x:auto;margin-top:16px}
+.fs-save-media button{position:relative;flex:none;border:0;padding:0;background:none;color:#fff}
+.fs-save-media .thumb{width:84px;height:84px;border-radius:12px}
+.fs-save-media button>svg:last-child{position:absolute;top:4px;right:4px;padding:3px;border-radius:50%;background:#000a}
+.fs-save-row{position:relative;display:flex;align-items:center;gap:12px;min-height:54px;border-block:1px solid var(--sep);font-size:16px}
+.fs-save-row b{margin-inline-start:auto;font-weight:400;color:var(--label-2)}
+.fs-save-row input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.fs-save-row input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+.fs-save-discard{display:block;margin:14px auto 0;min-height:44px;padding:0 20px;background:none;border:0;color:var(--red);font:inherit;font-size:16px;cursor:pointer}
+/* step two: pictures to share */
+.fs-fcards{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:0 max(16px,calc(50% - 148px))}
+.fs-fcards::-webkit-scrollbar{display:none}
+.fs-fcard{flex:0 0 296px;scroll-snap-align:center;border-radius:24px;overflow:hidden;background:#0b1020}
+.fs-fcard.clear{background:repeating-conic-gradient(#5b5d63 0 25%,#4b4d53 0 50%) 0 0/36px 36px}
+.fs-fcard canvas{display:block;width:100%;height:auto}
+.fs-dots{display:flex;justify-content:center;gap:8px;margin:14px 0}
+.fs-dots i{width:8px;height:8px;border-radius:50%;background:var(--label-3,#667)}
+.fs-dots i.on{background:var(--acc)}
+.fs-facts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 18px;padding:0 12px}
+.fs-facts::-webkit-scrollbar{display:none}
+.fs-facts button{flex:0 0 76px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 0;border:0;background:none;color:var(--label-2);font:inherit;font-size:12px;cursor:pointer}
+.fs-facts span{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--surface-3);color:var(--label);font-size:23px}
+.fs-facts span svg{width:26px;height:26px}
+.fs-facts .ig{background:linear-gradient(45deg,#FEDA75,#FA7E1E 25%,#D62976 55%,#962FBF 80%,#4F5BD5)}
+.fs-facts .wa{background:#25D366}
+.fs-facts .bg-clear{background:repeating-conic-gradient(#7b7d83 0 25%,#55575d 0 50%) 0 0/16px 16px;color:#fff}
+.fs-facts .bg-dark{background:linear-gradient(#111A33,#060B18);box-shadow:inset 0 0 0 1px var(--sep)}
+.fs-facts .bg-blue{background:#1767F2;color:#fff}
+.fs-linkrow .fs-good,.fs-ai-ok .fs-good{color:var(--green)}
