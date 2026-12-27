@@ -71,7 +71,7 @@ export const BRAND = { green: '#4C8DFF', ink: '#0c0e12', light: '#eef1f6', dark:
 
 /** The logo mark, `h` high, its left edge at x, centred on y. */
 export function drawMark(ctx, x, y, h, color = BRAND.green) {
-  drawMarkOn(ctx, x, y, h, color)  // FitSmarter runner (fitsmarter/mark.js)
+  drawMarkOn(ctx, x, y, h, color)  // FitSmarter spider (fitsmarter/mark.js)
 }
 
 // WCAG contrast between two colours, 1 to 21.

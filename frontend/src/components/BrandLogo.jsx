@@ -3,7 +3,7 @@
 // not the accent: the accent is the user's, the logo is not. Never mirrored in RTL.
 
 import { VIEWBOX, ASPECT, markInner } from '../fitsmarter/mark.js'
-// FitSmarter: the runner mark replaces openGym's five-bar mark
+// FitSmarter: the spider mark replaces openGym's five-bar mark
 
 /** The mark alone, `height` px high (width follows, 352:174). `color` only for a one-colour use. */
 export function BrandMark({ height = 24, color = '#4C8DFF', className, style }) {

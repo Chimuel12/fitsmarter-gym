@@ -46,7 +46,7 @@ export function probeMarks(probe) {
 
 // The logo's mark (assets/logo/opengym-mark.svg): five plain rectangles in brand green, beside "open"
 // plus "Gym" in brand green, the light lockup of assets/logo/opengym-logo-light.svg.
-export const LOGO_SVG = markSvg('logo-mark')  // FitSmarter runner (fitsmarter/mark.js)
+export const LOGO_SVG = markSvg('logo-mark')  // FitSmarter spider (fitsmarter/mark.js)
 
 // "Page {0} of {1}" in the reader's language, as the content of an @page margin box: the text
 // around the two numbers comes from the translation, the numbers from CSS counters.
@@ -97,7 +97,7 @@ export const PRINT_CSS = `
   .mast-top { display: flex; align-items: center; justify-content: space-between; gap: 12pt; margin-bottom: 11pt; }
   .brand { display: flex; align-items: center; gap: .2em; font-weight: 700; font-size: 12pt; letter-spacing: -.036em; color: #12151b; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
   .brand .g { color: #4C8DFF; }
-  .logo-mark { height: 1.15em; width: calc(1.15em * 330 / 320); flex: none; }
+  .logo-mark { height: 1.15em; width: calc(1.15em * 370 / 470); flex: none; }
   .mast-meta { font-size: 8pt; color: var(--muted); text-align: end; line-height: 1.35; }
   .mast-meta b { color: var(--ink-2); font-weight: 600; }
   .kicker { font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; color: var(--lime-ink); font-weight: 700; margin-bottom: 2pt; }

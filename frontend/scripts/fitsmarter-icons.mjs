@@ -11,7 +11,7 @@ import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'n
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { markInner, VIEWBOX, LEGS, LEG_W, TIPS, BODY, BLUE, NAVY } from '../src/fitsmarter/mark.js'
+import { markInner, VIEWBOX, SPIDER, BLUE, TILE } from '../src/fitsmarter/mark.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const RES = join(ROOT, 'android/app/src/main/res')
@@ -19,16 +19,14 @@ const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const SPLASH_BG = '#0c0e12'
 const tmp = mkdtempSync(join(tmpdir(), 'fs-icons-'))
 
-// The navy tile behind the spider, lighter at the top.
-const tile = `<defs><radialGradient id="bg" cx="50%" cy="22%" r="85%"><stop offset="0" stop-color="#16285a"/><stop offset="1" stop-color="${NAVY}"/></radialGradient></defs>`
-/** An SVG `w`×`h`: optional background (`bg`: 'tile', a colour or null), the spider `frac` of the short side high. */
-function svg(w, h, { bg = 'tile', frac = 0.7, round = false } = {}) {
+/** An SVG `w`×`h`: optional background (`bg`: 'tile', a colour or null), the spider `frac` of the short side high, white on the tile. */
+function svg(w, h, { bg = 'tile', frac = 0.7, round = false, color = '#fff' } = {}) {
   const sh = Math.min(w, h) * frac, s = sh / VIEWBOX[3]
   const tx = w / 2 - (VIEWBOX[0] + VIEWBOX[2] / 2) * s, ty = h / 2 - (VIEWBOX[1] + VIEWBOX[3] / 2) * s
-  const fill = bg === 'tile' ? 'url(#bg)' : bg
+  const fill = bg === 'tile' ? TILE : bg
   const back = !bg ? '' : round ? `<circle cx="${w / 2}" cy="${h / 2}" r="${w / 2}" fill="${fill}"/>` : `<rect width="${w}" height="${h}" fill="${fill}"/>`
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${bg === 'tile' ? tile : ''}${back}`
-    + `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${s.toFixed(5)})">${markInner(BLUE, bg === 'tile' ? '#0b1530' : bg || NAVY)}</g></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${back}`
+    + `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${s.toFixed(5)})">${markInner(color)}</g></svg>`
 }
 
 let n = 0
@@ -44,9 +42,9 @@ function render(file, w, h, opts) {
 const DENS = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
 for (const [d, k] of Object.entries(DENS)) {
   const px = Math.round(48 * k), ad = Math.round(108 * k)
-  render(join(RES, `mipmap-${d}/ic_launcher.png`), px, px, { frac: 0.72 })
-  render(join(RES, `mipmap-${d}/ic_launcher_round.png`), px, px, { frac: 0.62, round: true })
-  render(join(RES, `mipmap-${d}/ic_launcher_foreground.png`), ad, ad, { bg: null, frac: 0.72 })
+  render(join(RES, `mipmap-${d}/ic_launcher.png`), px, px, { frac: 0.8 })
+  render(join(RES, `mipmap-${d}/ic_launcher_round.png`), px, px, { frac: 0.7, round: true })
+  render(join(RES, `mipmap-${d}/ic_launcher_foreground.png`), ad, ad, { bg: null, frac: 0.7 })
   render(join(RES, `mipmap-${d}/ic_launcher_background.png`), ad, ad, { frac: 0 })
 }
 // Splash screens: the same sizes the files have now, the spider small in the middle.
@@ -55,15 +53,16 @@ for (const dir of readdirSync(RES).filter(x => x.startsWith('drawable'))) {
   const f = join(RES, dir, 'splash.png')
   try { readFileSync(f) } catch { continue }
   const [w, h] = size(f)
-  render(f, w, h, { bg: SPLASH_BG, frac: 0.24 })
+  render(f, w, h, { bg: SPLASH_BG, frac: 0.24, color: BLUE })
 }
 const IOS = join(ROOT, 'ios/App/App/Assets.xcassets')
-for (const f of readdirSync(join(IOS, 'Splash.imageset')).filter(x => x.endsWith('.png'))) render(join(IOS, 'Splash.imageset', f), 2732, 2732, { bg: SPLASH_BG, frac: 0.14 })
-render(join(IOS, 'AppIcon.appiconset/AppIcon-512@2x.png'), 1024, 1024, { frac: 0.72 })
+for (const f of readdirSync(join(IOS, 'Splash.imageset')).filter(x => x.endsWith('.png'))) render(join(IOS, 'Splash.imageset', f), 2732, 2732, { bg: SPLASH_BG, frac: 0.14, color: BLUE })
+render(join(IOS, 'AppIcon.appiconset/AppIcon-512@2x.png'), 1024, 1024, { frac: 0.8 })
 // Web.
-render(join(ROOT, 'public/icon-512.png'), 512, 512, { frac: 0.72 })
-render(join(ROOT, 'public/icon-180.png'), 180, 180, { frac: 0.72 })
-render(join(ROOT, 'public/app-icons/default.png'), 512, 512, { frac: 0.72 })
+render(join(ROOT, 'public/icon-512.png'), 512, 512, { frac: 0.8 })
+render(join(ROOT, '../fastlane/metadata/android/en-US/images/icon.png'), 512, 512, { frac: 0.8 })  // Play Store
+render(join(ROOT, 'public/icon-180.png'), 180, 180, { frac: 0.8 })
+render(join(ROOT, 'public/app-icons/default.png'), 512, 512, { frac: 0.8 })
 
 // Android 13 themed icon: the spider alone in one colour, inside the adaptive safe zone.
 const v = 768, sc = 330 / VIEWBOX[3], cx = VIEWBOX[0] + VIEWBOX[2] / 2, cy = VIEWBOX[1] + VIEWBOX[3] / 2
@@ -75,8 +74,7 @@ writeFileSync(join(RES, 'drawable/ic_launcher_monochrome.xml'), `<?xml version="
     android:viewportWidth="${v}"
     android:viewportHeight="${v}">
     <group android:pivotX="${cx}" android:pivotY="${cy}" android:scaleX="${sc.toFixed(4)}" android:scaleY="${sc.toFixed(4)}" android:translateX="${v / 2 - cx}" android:translateY="${v / 2 - cy}">
-        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="${LEG_W}" android:strokeLineJoin="miter" android:strokeMiterLimit="6" android:pathData="${LEGS}" />
-        <path android:fillColor="#FFFFFFFF" android:pathData="${TIPS} ${BODY}" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="${SPIDER}" />
     </group>
 </vector>
 `)
@@ -88,9 +86,8 @@ writeFileSync(join(RES, 'drawable/ic_stat_dumbbell.xml'), `<?xml version="1.0" e
     android:height="24dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="${LEG_W + 5}" android:strokeLineJoin="miter" android:strokeMiterLimit="6" android:pathData="${LEGS}" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="${TIPS} ${BODY}" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="${SPIDER}" />
 </vector>
 `)
-writeFileSync(join(RES, 'values/ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${NAVY}</color>\n</resources>`)
+writeFileSync(join(RES, 'values/ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">${TILE}</color>\n</resources>`)
 rmSync(tmp, { recursive: true, force: true })
