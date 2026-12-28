@@ -24,9 +24,12 @@ const EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'tou
 
 /** Which question is due for this profile, { kind: 'resume', at } or { kind: 'offer' }, or null. */
 export function offerDue(st = useStore.getState()) {
-  if (STANDALONE || !st.S || st.S.active) return null   // FitSmarter: no first-run question
+  if (!st.S || st.S.active) return null
   const rec = readTour()
   const at = resumeAt(rec)
+  // FitSmarter: no question first. The tour starts by itself, once, for someone new, and one that
+  // was cut off (the app closed on it, say on the way to an AI) goes on where it was.
+  if (STANDALONE) return at ? { kind: 'run', at } : shouldOffer(rec, st.S) ? { kind: 'run', at: null } : null
   if (at) return { kind: 'resume', at }
   const synced = !st.user || (st.sync?.status === 'ok' && st.sync.lastSynced > 0)
   return shouldOffer(rec, st.S, { synced }) ? { kind: 'offer' } : null

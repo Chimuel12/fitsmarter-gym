@@ -9,6 +9,9 @@ GOOGLE_VERIFICATION = ""
 # OpenAI plugin domain check: the public token the portal shows
 OPENAI_VERIFICATION = "yxN9ZP4N062_-04i9JRd5OgpoGXSDqRz7FutmbmHxV0"
 
+# ChatGPT's page for FitSmarter, once OpenAI approves the plugin (https://chatgpt.com/...). Empty: the app says "Soon".
+CHATGPT_URL = ""
+
 [[durable_objects.bindings]]
 name = "BOX"
 class_name = "Box"

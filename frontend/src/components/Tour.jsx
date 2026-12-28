@@ -28,10 +28,14 @@ import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { PRESETS, presetOf, applyPreset } from '../lib/modules.js'
 import { presetCopy } from '../lib/modules-copy.js'
+import { STANDALONE } from '../lib/demo.js'
+import { healthStatus } from '../lib/health-sync.js'
+import { FS_COPY, FS_SCREENS } from '../fitsmarter/TourSteps.jsx'
 import './Tour.css'
 
 // What each stop says. Literal t() calls, so check-source-strings sees every one.
 const COPY = {
+  ...FS_COPY,
   today: () => [t('Today at a glance'), t('Today’s session lives here. One tap and you’re lifting. On a rest day it says so, no guilt trip.')],
   'go-plan': () => [t('Off to Plan'), t('Your routines live behind this tab. Tap Plan.')],
   'plan-mode': () => [t('Week or rotation'), t('Train on fixed weekdays, or run your routines in a loop where the next one waits for you.')],
@@ -320,11 +324,11 @@ function Question({ kind, at }) {
 // A tutorial from the closing card: the tour counts as seen, the tutorial runs from its start.
 const runTutorial = flow => { markTourDone(); leaveSandbox(); openTour({ kind: 'run', at: null, flow }) }
 
-function Run({ at, flow = 'tour' }) {
+function Run({ at, flow = 'tour', health = false }) {
   const nav = useNavigate()
   const loc = useLocation()
   const S0 = useRef(useStore.getState().S).current
-  const steps = useMemo(() => tourSteps(profileOf(S0), flow), [S0, flow])
+  const steps = useMemo(() => tourSteps({ ...profileOf(S0), health }, flow), [S0, flow])
   const [i, setI] = useState(() => indexOfStep(steps, at))
   const [rect, setRect] = useState(null)
   // The stop the spotlight is ready for: a stale true from the stop before never counts.
@@ -347,6 +351,7 @@ function Run({ at, flow = 'tour' }) {
   const step = steps[i]
   const [title, body] = (COPY[step.id] || (() => [step.id, '']))()
   const tutorial = flow !== 'tour'
+  const Screen = step.screen ? FS_SCREENS[step.id] : null
 
   // What the stops' rules read (lib/tour.js until / lost / skip).
   const ctxNow = () => ({
@@ -553,6 +558,7 @@ function Run({ at, flow = 'tour' }) {
   // rather than flashing up in the middle.
   const settling = !ready || (step.anchor && !rect && Date.now() - shownAt.current < 700)
   const counter = <span className="tour-count">{t('Step {0} of {1}', i + 1, steps.length)}</span>
+  const dots = <span className="tour-dots" role="img" aria-label={t('Step {0} of {1}', i + 1, steps.length)}>{steps.map((s, k) => <i key={s.id} className={k === i ? 'on' : ''} />)}</span>
   const skip = !last && <button type="button" className="tour-skip" onClick={() => finish(false)}>{tutorial ? t('Skip') : t('Skip tour')}</button>
   const routine = step.commit ? useStore.getState().S.routines.find(r => r.id === madeRef.current) : null
 
@@ -574,9 +580,18 @@ function Run({ at, flow = 'tour' }) {
     </div>
   }
 
+  // FitSmarter: a stop that is a screen of its own, over everything, with its button on it.
+  if (Screen) return <div className="tour" data-step={step.id} data-flow={flow}>
+    <div className="tour-full" ref={cardRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="tour-t" aria-describedby="tour-b">
+      <div className="tour-full-m"><Screen next={() => go(1)} /></div>
+      <div className="tour-foot">{skip}{dots}<Button variant="primary" onClick={() => go(1)}>{t('Next')}</Button></div>
+    </div>
+  </div>
+
   return <div className="tour" data-step={step.id} data-flow={flow}>
     {hole ? <>
       <div className="tour-hole" data-testid="tour-hole" style={{ ...hole, transition: motion }} />
+      {step.finger && !reduced && <span key={step.id} className="tour-finger" aria-hidden="true" style={{ top: hole.top + hole.height / 2, left: hole.left + hole.width / 2 }} />}
       {/* Four panes around the hole take the taps the dimmed screen should not get. */}
       <div className="tour-block" style={{ top: 0, left: 0, right: 0, height: Math.max(0, hole.top) }} />
       <div className="tour-block" style={{ top: hole.top + hole.height, left: 0, right: 0, bottom: 0 }} />
@@ -588,7 +603,7 @@ function Run({ at, flow = 'tour' }) {
       role="dialog" aria-modal="true" aria-labelledby="tour-t" aria-describedby="tour-b" data-side={hole ? pos.side : 'center'}
       style={{ ...(hole ? { top: pos.top, left: pos.left, transition: motion } : null), visibility: settling ? 'hidden' : undefined }}>
       {hole && pos.arrow != null && <span className={'tour-arrow ' + pos.side} aria-hidden="true" style={{ left: pos.arrow }} />}
-      <div className="tour-top">{counter}{skip}</div>
+      {!step.finger && <div className="tour-top">{counter}{skip}</div>}
       <h2 id="tour-t">{title}</h2>
       <p id="tour-b">{body}{step.commit && !routine?.ex.length ? ' ' + t('Add an exercise first, then it’s worth saving.') : ''}{what && <span className="tour-sr"> {t('Pointing at: {0}', what)}</span>}</p>
       {step.id === 'done' && <div className="tour-list" role="group" aria-label={t('Tutorials')}>
@@ -600,21 +615,34 @@ function Run({ at, flow = 'tour' }) {
           </button>
         })}
       </div>}
-      <div className="tour-acts">
+      {step.finger ? <div className="tour-foot">{skip || <span className="tour-skip" />}{dots}<Button variant="primary" onClick={() => go(1)}>{last ? t('Done') : t('Next')}</Button></div> : <div className="tour-acts">
         {i > 0 && <Button onClick={() => go(-1)}>{t('Back')}</Button>}
         {step.commit
           ? <Button variant="primary" disabled={!routine?.ex.length} onClick={save}>{t('Save plan')}</Button>
           : step.go || step.intercept
             ? <Button variant="primary" onClick={showMe}>{t('Show me')}</Button>
             : <Button variant="primary" onClick={() => go(1)}>{last ? (tutorial ? t('Done') : t('Let’s go')) : t('Next')}</Button>}
-      </div>
+      </div>}
     </div>
   </div>
+}
+
+// FitSmarter's tour has a stop only for a phone with a health store: known before it starts, so
+// its number of stops never changes under way.
+function FsRun({ at }) {
+  const [health, setHealth] = useState(null)
+  useEffect(() => {
+    let live = true
+    healthStatus().then(s => live && setHealth(s.status !== 'unsupported')).catch(() => live && setHealth(false))
+    return () => { live = false }
+  }, [])
+  return health === null ? null : <Run at={at} health={health} />
 }
 
 export default function Tour() {
   const st = useTour()
   if (!st) return null
+  if (st.kind === 'run' && STANDALONE && !st.flow) return <FsRun key="run-fs" at={st.at} />
   if (st.kind === 'run') return <Run key={'run-' + (st.flow || 'tour')} at={st.at} flow={st.flow || 'tour'} />
   return <Question kind={st.kind} at={st.at} />
 }

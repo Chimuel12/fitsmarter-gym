@@ -442,7 +442,7 @@ export default function Hub() {
       <div className={'fs-peekbar' + (forced || missing ? '' : ' alone')}>{forced
         ? <><span>{t('Preview: {0}', TIERS[tierIndex(forced)].n)}</span><button onClick={() => { setPeek(null); if (location.hash.includes('skin=')) location.hash = '#/body' }}>{t('Back to my body')}</button></>
         : <>{missing && <button onClick={profile}>{t('For accurate levels')}</button>}<button onClick={() => levelsSheet(prof)}>{t('What the levels mean')}</button></>}</div>
-      <div className={'fs-stage skin-' + skin + ' ' + skinClasses(level) + (fx ? ' fx-now-' + fx.dir : '')} style={{ '--skin-a': SKINS[skin].stops[0], '--skin-b': SKINS[skin].stops.at(-1) }}>
+      <div data-tour="fs-body" className={'fs-stage skin-' + skin + ' ' + skinClasses(level) + (fx ? ' fx-now-' + fx.dir : '')} style={{ '--skin-a': SKINS[skin].stops[0], '--skin-b': SKINS[skin].stops.at(-1) }}>
         {moves.length > 0 && <div className="fs-delta" role="status" onClick={() => setMoves([])}>{[...moves.filter(x => x.dir === 'up').slice(0, 3), ...moves.filter(x => x.dir === 'down').slice(0, 2)].map(x => <div key={x.slug} className={x.dir}>
           <i>{x.dir === 'up' ? '▲' : '▼'}</i><b>{t(MUSCLE_NAME[x.slug])}</b><span>{x.from ? x.from.n : t('Untrained')} → {x.to ? x.to.n : t('Untrained')}</span></div>)}
           {moves.length > Math.min(3, moves.filter(x => x.dir === 'up').length) + Math.min(2, moves.filter(x => x.dir === 'down').length) && <small>{t('+{0} more', moves.length - Math.min(3, moves.filter(x => x.dir === 'up').length) - Math.min(2, moves.filter(x => x.dir === 'down').length))}</small>}</div>}

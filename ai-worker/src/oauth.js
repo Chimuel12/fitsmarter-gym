@@ -10,13 +10,20 @@
 // Client ID Metadata Document (CIMD: the client id is an https URL to a JSON file of theirs, as
 // Claude and VS Code do). Loopback return addresses match on any port (Claude Code, VS Code).
 //
+// Tapping an AI in FitSmarter skips the typing: the app opens /go?to=gemini&pair=<code> in the
+// browser, which takes the code, leaves a sealed cookie for 15 minutes and goes on to the AI's own
+// "add a connector" page. When the AI then sends that same browser to /authorize, the page only
+// asks "Connect Gemini?" with Allow. The cookie is HttpOnly and SameSite=Lax, so no other site can
+// press Allow, and without it (another browser) the code form is there as before.
+//
 // Nothing here is stored: client ids, authorization codes and tokens are sealed (AES-GCM with the
 // TOKEN_KEY secret) and carry what they need. Only the code's single use is kept, in the box.
+import { NAMES, addPage, appOf, markOf } from './apps.js'
 const enc = new TextEncoder(), dec = new TextDecoder()
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0))
 
-const CODE_MS = 5 * 60e3, ACCESS_S = 3600, PAIR_MS = 10 * 60e3
+const CODE_MS = 5 * 60e3, ACCESS_S = 3600, PAIR_MS = 10 * 60e3, GO_MS = 15 * 60e3
 export const PAIR_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
 let keyCache = null
@@ -153,31 +160,62 @@ function redirect(to, params) {
   for (const [k, v] of Object.entries(params)) if (v != null && v !== '') u.searchParams.set(k, v)
   return new Response(null, { status: 302, headers: { Location: u.toString(), 'Cache-Control': 'no-store' } })
 }
+const ICON = 'https://chimuel12.github.io/fitsmarter-gym/icon-180.png'
 const KEEP = ['client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state', 'scope', 'resource']
-function page(title, body, status = 200) {
+function page(title, body, status = 200, { ask = false, headers = {} } = {}) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><style>
-body{margin:0;font:16px/1.45 system-ui,-apple-system,sans-serif;background:#0b0b0c;color:#f2f2f2;display:flex;justify-content:center}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,sans-serif;background:#050a18;color:#f2f2f2;display:flex;justify-content:center}
 main{max-width:420px;width:100%;padding:32px 20px}h1{font-size:22px;margin:12px 0}
 img{width:56px;height:56px;border-radius:14px}ol{padding-left:20px;color:#c9c9cc}
 input{width:100%;box-sizing:border-box;font:600 26px/1 ui-monospace,monospace;letter-spacing:4px;text-align:center;text-transform:uppercase;padding:14px;border-radius:12px;border:1px solid #444;background:#18181b;color:#fff}
 button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#3b82f6;color:#fff;font:600 17px system-ui,sans-serif}
+form+form{margin-top:0}.pair{display:flex;align-items:center;justify-content:center;gap:16px;margin:48px 0 20px;color:#7f93c4;font-size:26px}
+.pair img,.pair span{width:72px;height:72px;border-radius:18px}.pair span{display:grid;place-items:center;background:#fff}.pair svg{width:46px;height:46px}.ask h1,.ask p{text-align:center}.ask h1{font-size:28px}.ask p{color:#aab8d8}
 button.alt{background:none;color:#93c5fd;border:1px solid #333;margin-top:10px}
 .err{background:#3b1414;color:#fca5a5;padding:10px 12px;border-radius:10px}.small{font-size:13px;color:#9a9aa0}a{color:#93c5fd}
-</style></head><body><main><img src="https://chimuel12.github.io/fitsmarter-gym/icon-180.png" alt=""><h1>${esc(title)}</h1>${body}</main></body></html>`,
-  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src https:; frame-ancestors 'none'", 'Referrer-Policy': 'no-referrer' } })
+</style></head><body><main${ask ? ' class="ask"' : ''}>${ask || `<img src="${ICON}" alt="">`}<h1>${esc(title)}</h1>${body}</main></body></html>`,
+  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src https:; frame-ancestors 'none'", 'Referrer-Policy': 'no-referrer', ...headers } })
+}
+const hidden = p => KEEP.map(k => p[k] ? `<input type="hidden" name="${k}" value="${esc(p[k])}">` : '').join('')
+/** The browser FitSmarter sent here: no code to type, just the question. */
+function askForm(p, client) {
+  const app = appOf(p.redirect_uri), who = NAMES[app] || client.n || 'your AI app'
+  return page(`Connect ${who}?`, `<p>It can read your training and save the workouts, routines and body weight you ask for.</p>
+${app ? '' : `<p class="err">This is not Gemini, ChatGPT or Claude: it sends you back to <b>${esc(new URL(p.redirect_uri).host)}</b>. Allow it only if you know it.</p>`}
+<form method="post" action="/authorize">${hidden(p)}<button type="submit" name="allow" value="1">Allow</button></form>
+<form method="post" action="/authorize">${hidden(p)}<button type="submit" class="alt" name="allow" value="0">Not now</button></form>`, 200,
+  { ask: `<div class="pair">${markOf(app) ? `<span>${markOf(app)}</span>⇄` : ''}<img src="${ICON}" alt=""></div>` })
 }
 function codeForm(p, client, error = '') {
   const who = client.n ? esc(client.n) : 'Your AI app'
   return page('Connect FitSmarter', `<p><b>${who}</b> wants to read your training and make changes you ask for (add exercises, log workouts, routines and body weight).</p>
-<ol><li>Open FitSmarter, then <b>Settings → Cloud &amp; AI → Connect an AI</b>.</li><li>Tap <b>Copy sign-in code</b> and type it here.</li></ol>
+<ol><li>Open FitSmarter, then <b>Settings → Cloud &amp; AI → Connect an AI</b>.</li><li>Tap <b>Use a code instead</b>, then <b>Copy sign-in code</b>, and type it here.</li></ol>
 ${error ? `<p class="err">${esc(error)}</p>` : ''}
-<form method="post" action="/authorize">${KEEP.map(k => p[k] ? `<input type="hidden" name="${k}" value="${esc(p[k])}">` : '').join('')}
+<form method="post" action="/authorize">${hidden(p)}
 <input name="pair" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" maxlength="9" required autofocus>
 <button type="submit">Connect</button>
 <button type="submit" class="alt" name="sample" value="1" formnovalidate>Try with sample data</button></form>
 <p class="small">Sample data is a made-up account to try things on: your own training is not touched.</p>
 <p class="small">No FitSmarter yet? It also works in your browser: <a href="https://chimuel12.github.io/fitsmarter-gym/" target="_blank" rel="noopener">open FitSmarter</a>. You can turn the connection off at any time in the same place.</p>`)
+}
+
+const COOKIE = '__Host-fs_go'
+const setCookie = (v, age) => `${COOKIE}=${v}; Path=/; Max-Age=${age}; Secure; HttpOnly; SameSite=Lax`
+/** The box this browser may connect, from the cookie /go left. → its secret or null */
+async function goOf(req, env) {
+  const v = (req.headers.get('Cookie') || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='))
+  const k = v ? await open(env, 'k', v.slice(COOKIE.length + 1)) : null
+  return k && k.e > Date.now() ? k.s : null
+}
+/** GET /go?to=<app>&pair=<code>, opened by FitSmarter. */
+async function go(env, url) {
+  const app = url.searchParams.get('to'), to = addPage(app, base(url) + '/mcp', env)
+  if (!to) return page('Not available yet', '<p>Go back to FitSmarter and choose another AI.</p>', 404)
+  const got = await internal(pairBox(env, normPair(url.searchParams.get('pair')) || '-'), 'pair-take')
+  if (!got?.s) return page('This link has expired', `<p>Go back to FitSmarter and tap ${esc(NAMES[app])} again.</p>`, 410)
+  const k = await seal(env, 'k', { s: got.s, e: Date.now() + GO_MS })
+  return new Response(null, { status: 302, headers: { Location: to, 'Set-Cookie': setCookie(k, GO_MS / 1000), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
 }
 export const normPair = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 
@@ -213,12 +251,18 @@ async function authorizePost(req, env, url) {
   const c = await checkAuthorize(env, p)
   if (c.error) return c.error
   const sample = f.get('sample') === '1'   // the button: a made-up account, no code needed
+  const ask = f.get('allow')
+  if (ask === '0') return redirect(p.redirect_uri, { error: 'access_denied', state: p.state, iss: base(url) })
+  const mine = ask === '1' ? await goOf(req, env) : null
+  if (ask === '1' && !mine) return codeForm(p, c.client, 'This took too long. Tap your AI in FitSmarter again, or type a code.')
   const code = normPair(f.get('pair'))
-  if (!sample && code.length !== 8) return codeForm(p, c.client, 'The code has 8 letters and numbers, like ABCD-2345.')
-  const got = sample || isReview(env, code) ? await reviewBox(env) : await internal(pairBox(env, code), 'pair-take')
+  if (!sample && !mine && code.length !== 8) return codeForm(p, c.client, 'The code has 8 letters and numbers, like ABCD-2345.')
+  const got = mine ? { s: mine } : sample || isReview(env, code) ? await reviewBox(env) : await internal(pairBox(env, code), 'pair-take')
   if (!got?.s) return codeForm(p, c.client, 'That code is not valid or has expired. Get a new one in FitSmarter.')
   const z = await seal(env, 'z', { s: got.s, h: await sha256u(p.client_id), ru: p.redirect_uri, cc: p.code_challenge, e: Date.now() + CODE_MS, j: crypto.randomUUID() })
-  return redirect(p.redirect_uri, { code: z, state: p.state, iss: base(url) })
+  const res = redirect(p.redirect_uri, { code: z, state: p.state, iss: base(url) })
+  if (mine) res.headers.append('Set-Cookie', setCookie('', 0))   // one Allow per tap in the app
+  return res
 }
 
 async function token(req, env) {
@@ -239,14 +283,14 @@ async function token(req, env) {
     if (!z || z.h !== hash || z.e < Date.now()) return oerr('invalid_grant', 'The code is not valid or has expired.')
     if (f.redirect_uri && f.redirect_uri !== z.ru) return oerr('invalid_grant', 'redirect_uri does not match.')
     if (!f.code_verifier || await sha256u(f.code_verifier) !== z.cc) return oerr('invalid_grant', 'PKCE check failed.')
-    const used = await internal(boxOf(env, z.s), 'use', { j: z.j, h: hash })
+    const used = await internal(boxOf(env, z.s), 'use', { j: z.j, h: hash, who: appOf(z.ru) })
     if (!used.ok) return oerr('invalid_grant', 'The code was already used, or the connector is off.')
     return json(await tokens(env, z.s, hash, await seal(env, 'r', { s: z.s, h: hash })))
   }
   if (f.grant_type === 'refresh_token') {
     const r = await open(env, 'r', f.refresh_token)
     if (!r || r.h !== hash) return oerr('invalid_grant', 'The refresh token is not valid.')
-    const alive = await internal(boxOf(env, r.s), 'check', { h: hash })
+    const alive = await internal(boxOf(env, r.s), 'check', { h: hash, who: appOf(client.r[0]) })
     if (alive.off) return oerr('invalid_grant', 'The connector was turned off in FitSmarter.')
     if (alive.revoked) return oerr('invalid_grant', 'This sign-in was revoked. Connect again with a new code.')
     return json(await tokens(env, r.s, hash, f.refresh_token))   // the same refresh token, as Google asks
@@ -302,10 +346,13 @@ export async function oauthRoute(req, env, url) {
   if (p === '/register' && req.method === 'POST') return register(req, env)
   if (p === '/token' && req.method === 'POST') return token(req, env)
   if (p === '/revoke' && req.method === 'POST') return revoke(req, env)
+  if (p === '/go' && req.method === 'GET') return go(env, url)
+  // which of the three can be added with a tap right now (the app asks: ChatGPT waits for its review)
+  if (p === '/apps' && req.method === 'GET') return json(Object.fromEntries(Object.keys(NAMES).map(a => [a, !!addPage(a, base(url), env)])))
   if (p === '/authorize' && req.method === 'GET') {
     const q = Object.fromEntries(KEEP.map(k => [k, url.searchParams.get(k) || '']))
     const c = await checkAuthorize(env, q)
-    return c.error || codeForm(q, c.client)
+    return c.error || (await goOf(req, env) ? askForm(q, c.client) : codeForm(q, c.client))
   }
   if (p === '/authorize' && req.method === 'POST') return authorizePost(req, env, url)
   return null

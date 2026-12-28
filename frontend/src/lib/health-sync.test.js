@@ -25,6 +25,7 @@ vi.mock('@capacitor/core', () => ({
     status: async () => ({ ...h.status }),
     requestPermissions: async arg => {
       h.calls.push(arg ? ['request', arg] : ['request'])
+      if (h.answer) return h.answer
       if (arg?.write?.includes('calories')) { h.status.calories = h.grantKcal; return { granted: h.status.granted, calories: h.grantKcal } }
       h.status.granted = h.grant; return { granted: h.grant }
     },
@@ -54,7 +55,7 @@ const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
 let hs
 beforeEach(async () => {
   vi.resetModules()
-  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.fail = null; h.removeFail = null; h.left = null; h.writeAnswer = null; h.platform = 'android'; h.plugins = []
+  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.fail = null; h.removeFail = null; h.left = null; h.writeAnswer = null; h.answer = null; h.platform = 'android'; h.plugins = []
   hs = await import('./health-sync.js')
 })
 
@@ -352,5 +353,37 @@ describe('records the stores refuse', () => {
     await hs.syncHealth(state([...bad, workout('ok', 18)], [{ d: '2026-09-17', w: 8000, t: at(17, 7) }, { d: '2026-09-18', w: 80, t: at(18, 7) }]))
     expect(writes()[0].sessions.map(s => s.id)).toEqual(['opengym-w-ok'])
     expect(writes()[0].weights.map(s => s.id)).toEqual(['opengym-bw-2026-09-18'])
+  })
+})
+
+// FitSmarter: the one "Connect" button (fitsmarter/HealthLink.jsx).
+describe('connectHealth', () => {
+  const S = () => state([workout('w1', 10)], [])
+  it('asks for everything in one Health Connect dialog, and turns on what was allowed', async () => {
+    h.answer = { granted: true, calories: true, read: { heartRate: true, weight: true, history: false, vitals: false, exercise: true } }
+    const r = await hs.connectHealth(S)
+    expect(r.ok).toBe(true)
+    const asks = h.calls.filter(c => c[0] === 'request')
+    expect(asks).toHaveLength(1)
+    expect(asks[0][1].write).toEqual(['exercise', 'weight', 'calories'])
+    for (const k of ['weight', 'exercise', 'heartRate', 'sleep', 'steps', 'hrv']) expect(asks[0][1].read).toContain(k)
+    expect(file()).toMatchObject({ on: true, readWeight: true, readHr: true, readSport: true, readGym: true, readVitals: false })
+    expect(writes().length).toBeGreaterThan(0)
+  })
+  it('only reading allowed: nothing is written', async () => {
+    h.answer = { granted: false, read: { weight: true } }
+    expect((await hs.connectHealth(S)).ok).toBe(true)
+    expect(file()).toMatchObject({ on: false, readWeight: true, readHr: false })
+    expect(writes()).toHaveLength(0)
+  })
+  it('nothing allowed: nothing is switched on', async () => {
+    h.answer = { granted: false, read: {} }
+    expect(await hs.connectHealth(S)).toMatchObject({ ok: false, reason: 'denied' })
+    expect(file()?.on || false).toBe(false)
+  })
+  it('no health store on the phone', async () => {
+    h.status = { status: 'missing', granted: false }
+    expect(await hs.connectHealth(S)).toEqual({ ok: false, reason: 'missing' })
+    expect(h.calls).toHaveLength(0)
   })
 })

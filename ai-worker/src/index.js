@@ -4,6 +4,7 @@
 //   POST /mcp/<secret>        the MCP endpoint an AI connects to (the link the app shows)
 //   POST /mcp                 the same with a sign-in token (AI app directories: oauth.js)
 //   /app/<secret>/...         the app's side: ws, brief, pending, results, pair, DELETE
+//   /go, /apps                a tap on Gemini or Claude in the app, straight to its form (oauth.js)
 //   /authorize, /token, /register, /revoke, /.well-known/...   sign-in with a code from the app (oauth.js)
 //
 // The secret in the link is the only key: the app makes it (32 random bytes), and whoever has

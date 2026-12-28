@@ -43,6 +43,12 @@ export class Box {
     if (ai[h] && !now) return
     await this.state.storage.put('ai', Object.fromEntries(Object.entries({ ...ai, [h]: Date.now() }).slice(-20)))
   }
+  /** Which of the three AIs a client is (apps.js), for the app's own list. */
+  async named(h, who) {
+    if (!h || !who) return
+    const w = (await this.state.storage.get('who')) || {}
+    if (w[h] !== who) await this.state.storage.put('who', Object.fromEntries(Object.entries({ ...w, [h]: who }).slice(-20)))
+  }
   async unseen(h) {
     const ai = { ...((await this.state.storage.get('ai')) || {}) }
     delete ai[h]
@@ -135,6 +141,7 @@ export class Box {
     const st = this.state.storage, b = req.method === 'GET' ? {} : await req.json().catch(() => ({}))
     if (path === 'alive') return json({ off: !!(await st.get('off')) })
     // A client (an AI app, by its hash) the user unlinked: refused until it signs in again.
+    if (path === 'check' && b.who) await this.named(b.h, b.who)   // sign-ins from before the names
     if (path === 'check') return json({ off: !!(await st.get('off')), revoked: !!(b.h && await st.get('rv:' + b.h)) })
     if (path === 'revoke') { if (b.h && !(await st.get('off'))) { await st.put('rv:' + b.h, Date.now()); await this.unseen(b.h) } return json({ ok: true }) }
     if (path === 'use') {   // an authorization code is good once
@@ -143,7 +150,7 @@ export class Box {
       if (await st.get(k)) return json({ ok: false })
       await st.put(k, Date.now())
       if (b.h) await st.delete('rv:' + b.h)   // a new sign-in undoes an old revoke
-      if (b.h) await this.seen(b.h, true)
+      if (b.h) { await this.seen(b.h, true); await this.named(b.h, b.who) }
       await this.touch()
       return json({ ok: true })
     }
@@ -203,7 +210,12 @@ export class Box {
       await this.touch()
       return json({ ok: true })
     }
-    if (path === '/app/ai' && req.method === 'GET') return json({ at: Math.max(0, ...Object.values((await this.state.storage.get('ai')) || {})) || null })
+    if (path === '/app/ai' && req.method === 'GET') {
+      const ai = (await this.state.storage.get('ai')) || {}, who = (await this.state.storage.get('who')) || {}
+      const apps = {}
+      for (const [h, at] of Object.entries(ai)) if (who[h]) apps[who[h]] = Math.max(apps[who[h]] || 0, at)
+      return json({ at: Math.max(0, ...Object.values(ai)) || null, apps })
+    }
     if (path === '/app/pending' && req.method === 'GET') { await this.touch(); return json({ pending: await this.queue() }) }
     if (path === '/app/results' && req.method === 'POST') {
       const b = await req.json().catch(() => ({}))

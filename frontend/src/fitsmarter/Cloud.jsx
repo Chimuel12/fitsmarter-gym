@@ -9,7 +9,8 @@ import { copyText } from '../lib/clipboard.js'
 import { IOS_APP } from './Compete.jsx'
 import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS } from './cloud.js'
 import { AI_URL, turnOn, turnOff, pairCode, linkState, onLink, checkConnected } from './ai-connector.js'
-import { AiLogos } from './logos.jsx'
+import { AiList } from './AiConnect.jsx'
+import { HealthCard } from './HealthLink.jsx'
 import { calState, onCal, connectCalendar, disconnectCalendar, syncCalendar, calAvailable } from './calendar-sync.js'
 import { preferredCalendar } from './calendar-events.js'
 import OldAccount from './OldAccount.jsx'
@@ -88,14 +89,24 @@ function CloudCard({ s }) {
   return <Linked name={s.label} s={s} sheet={CloudSheet} again={() => syncNow({ interactive: true }).catch(fail)} />
 }
 
-/* Gemini, Claude or ChatGPT as a connector: "add sled hack squat to today's workout" and it is there.
- * Not connected: the address to add in the AI app and the sign-in code to type there. Connected:
- * just that, and Try again, which shows the two again for another AI or a new sign-in. Try again
- * there forgets the old connections and starts over with a new link. */
+/* Gemini, ChatGPT or Claude as a connector: "add sled hack squat to today's workout" and it is there.
+ * One row each (AiConnect.jsx): a tap opens that AI with everything filled in, and the row says
+ * Connected once it is. "Use a code instead" is the way by hand, for any other AI app or another
+ * computer: the address to add there and the sign-in code to type. Start over forgets the old
+ * connections and makes a new link. */
 function ConnectorCard() {
   const link = useSyncExternalStore(onLink, () => linkState().connected)
-  const [busy, setBusy] = useState(false), [code, setCode] = useState(null), [now, setNow] = useState(Date.now()), [again, setAgain] = useState(false)
-  useEffect(() => { checkConnected() }, [])
+  const named = useSyncExternalStore(onLink, () => linkState().appKey)
+  const [hand, setHand] = useState(false)
+  return <div className="card fs-drive fs-connector">
+    <h3 style={{ margin: 0 }}>{t('Connect an AI')}</h3>
+    {link && !named && <div className="fs-ai-ok"><Good>{t('Connected')}</Good></div>}
+    <AiList />
+    {hand ? <ByHand /> : <button type="button" className="fs-textlink" onClick={() => setHand(true)}>{t('Use a code instead')}</button>}
+  </div>
+}
+function ByHand() {
+  const [busy, setBusy] = useState(false), [code, setCode] = useState(null), [now, setNow] = useState(Date.now())
   useEffect(() => { if (!code) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [code])
   const left = code ? Math.max(0, Math.round((code.expires - now) / 1000)) : 0
   // while a code is out, notice the AI signing in with it
@@ -103,7 +114,7 @@ function ConnectorCard() {
     if (!code) return
     const i = setInterval(async () => {
       if (Date.now() > code.expires) return clearInterval(i)
-      if (await checkConnected({ since: code.at })) { clearInterval(i); setCode(null); setAgain(false); toast(t('Connected')) }
+      if (await checkConnected({ since: code.at })) { clearInterval(i); setCode(null); toast(t('Connected')) }
     }, 3000)
     return () => clearInterval(i)
   }, [code])
@@ -113,23 +124,16 @@ function ConnectorCard() {
     try { const at = Date.now(), c = await make(); setCode({ ...c, at }); setNow(Date.now()); await copied(c.code) } catch (e) { fail(e) } finally { setBusy(false) }
   }
   const copyCode = () => (code && left > 0 ? copied(code.code) : fresh(pairCode))
-  const retry = () => { setCode(null); fresh(async () => { await turnOff(); await turnOn(); return pairCode() }) }
-  return <div className="card fs-drive fs-connector">
-    <h3 style={{ margin: 0 }}>{t('Connect an AI')}</h3>
-    <AiLogos />
-    {link && !again ? <>
-      <div className="fs-ai-ok"><Good>{t('Connected')}</Good></div>
-      <button className="btn fs-full" onClick={() => setAgain(true)}>{t('Try again')}</button>
-    </> : <>
-      {code && left > 0 && <div style={{ textAlign: 'center' }}>
-        <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 34, fontWeight: 700, letterSpacing: 4, margin: '6px 0' }}>{code.code}</div>
-        <div className="fs-small fs-muted">{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</div>
-      </div>}
-      <button className="btn fs-full" onClick={() => copied(`${AI_URL}/mcp`)}>{t('Copy connector address')}</button>
-      <button className="btn fs-full fs-primary" disabled={busy} onClick={copyCode}>{busy ? t('Connecting…') : t('Copy sign-in code')}</button>
-      <button className="btn fs-full" disabled={busy} onClick={retry}>{t('Try again')}</button>
-    </>}
-  </div>
+  const again = () => { setCode(null); fresh(async () => { await turnOff(); await turnOn(); return pairCode() }) }
+  return <>
+    {code && left > 0 && <div style={{ textAlign: 'center' }}>
+      <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 34, fontWeight: 700, letterSpacing: 4, margin: '6px 0' }}>{code.code}</div>
+      <div className="fs-small fs-muted">{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</div>
+    </div>}
+    <button className="btn fs-full" onClick={() => copied(`${AI_URL}/mcp`)}>{t('Copy connector address')}</button>
+    <button className="btn fs-full fs-primary" disabled={busy} onClick={copyCode}>{busy ? t('Connecting…') : t('Copy sign-in code')}</button>
+    <button className="btn fs-full" disabled={busy} onClick={again}>{t('Start over')}</button>
+  </>
 }
 
 /* Your plan and workouts in Google Calendar or Outlook: a calendar of its own, "FitSmarter",
@@ -160,6 +164,7 @@ export default function Cloud() {
     <div className="hdr"><div style={{ flex: 1 }}><h1>{t('Cloud & AI')}</h1><div className="sub">{t('Your data, in your own cloud, on every device')}</div></div></div>
     <CloudCard s={s} />
     <CalendarCard cloud={s} />
+    {MOBILE && <HealthCard />}
     <ConnectorCard />
     <OldAccount />
   </div>

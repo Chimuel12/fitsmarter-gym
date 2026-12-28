@@ -65,3 +65,27 @@
 /* A short screen (320 x 568): the closing card's tutorials go to one line each, so its buttons
    stay in sight without scrolling the card. */
 @media (max-height:680px){.tour-tut-s{display:none}.tour-tut{padding:9px 12px}.tour-list{gap:5px}}
+
+/* FitSmarter's tour: Skip, dots and Next in one row; a finger tapping the spotlight; and the stops
+   that are a screen of their own. */
+.tour-foot{display:flex;align-items:center;gap:10px}
+.tour-foot .tour-skip{flex:0 0 74px;text-align:start;min-height:44px}
+.tour-foot .btn{flex:0 0 auto;width:auto;min-width:88px}
+.tour-dots{flex:1;display:flex;justify-content:center;gap:6px}
+.tour-dots i{width:6px;height:6px;border-radius:6px;background:var(--label-3,var(--label));opacity:.45;transition:width .25s ease}
+.tour-dots i.on{width:18px;background:var(--acc);opacity:1}
+.tour-finger{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.28);box-shadow:0 2px 12px rgba(0,0,0,.35);pointer-events:none;animation:tour-finger 2.6s ease-in-out infinite}
+@keyframes tour-finger{0%{transform:translate(46px,90px);opacity:0}22%{opacity:1}42%{transform:none}50%{transform:scale(.7);background:rgba(255,255,255,.6)}60%,84%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+.tour-full{position:fixed;inset:0;pointer-events:auto;outline:none;overflow-y:auto;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(var(--sat,0px) + 24px) 22px calc(var(--sab,0px) + 18px);background:var(--bg,#050a18);color:var(--label)}
+.tour-full-m{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:400px;margin:0 auto;text-align:center;padding-bottom:16px}
+.tour-full-i{width:76px;height:76px;border-radius:19px;margin:0 auto 22px;display:grid;place-items:center;font-size:42px}
+.tour-full-i svg{width:1.3em;height:1.3em}
+.tour-full h2{margin:0 0 8px;font-size:1.75rem;font-weight:700;letter-spacing:-.02em;text-transform:none;line-height:1.15}
+.tour-full p{margin:0 0 18px;color:var(--label-2);line-height:1.45}
+.tour-full p.tour-fine{margin:16px 0 0;font-size:var(--fs-footnote)}
+.tour-full .tour-foot{width:100%;max-width:400px;margin:0 auto}
+.tour-checks{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:10px;text-align:start}
+.tour-checks li:before{content:"✓";color:var(--green);font-weight:700;margin-inline-end:10px}
+.tour-big{width:100%}
+.tour-okay{color:var(--green);font-size:1.25rem}
+@media (prefers-reduced-motion:reduce){.tour-dots i{transition:none}}

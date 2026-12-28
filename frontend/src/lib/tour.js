@@ -9,6 +9,7 @@
 // on the phone says nothing about the laptop. Nothing about it leaves the device.
 import { useSyncExternalStore } from 'react'
 import { t } from './i18n.js'
+import { STANDALONE } from './demo.js'
 
 const KEY = 'gym_tour_v1'
 
@@ -66,6 +67,19 @@ export const STEPS = [
   { id: 'look', route: '/settings', anchor: 'settings-look' },
   { id: 'data', route: '/settings', anchor: 'settings-data' },
   { id: 'done', route: null, anchor: null },
+]
+
+/** FitSmarter's own tour (fitsmarter/TourSteps.jsx has the words): seven stops, only Next to tap.
+ *  `screen`: the stop is a full screen of its own, with something to connect on it.
+ *  `finger`: a finger taps the spotlight, to show where. */
+export const FS_STEPS = [
+  { id: 'fs-week', route: '/home', anchor: 'fs-week', finger: true },
+  { id: 'fs-routines', route: '/plan', anchor: 'fs-routines', finger: true },
+  { id: 'fs-body', route: '/body', anchor: 'fs-body', finger: true },
+  { id: 'fs-compete', route: '/compete', anchor: 'fs-compete', finger: true },
+  { id: 'fs-health', route: null, anchor: null, screen: true, when: c => c.health },
+  { id: 'fs-ai', route: null, anchor: null, screen: true },
+  { id: 'fs-settings', route: '/settings', anchor: 'settings-cloud', finger: true },
 ]
 
 const routineOf = c => c.S?.routines?.find(r => r.id === c.made)
@@ -153,7 +167,7 @@ const BACKUP = [
 ]
 
 /** Every flow by name: the tour, then the tutorials in the order Settings lists them. */
-export const FLOWS = { tour: STEPS, plan: PLAN, custom: CUSTOM, edit: EDIT, backup: BACKUP }
+export const FLOWS = { tour: STANDALONE ? FS_STEPS : STEPS, plan: PLAN, custom: CUSTOM, edit: EDIT, backup: BACKUP }
 export const TUTORIALS = ['plan', 'custom', 'edit', 'backup']
 // What the closing card and Settings call each tutorial (literal t() calls for check-source-strings).
 export const TUTORIAL_COPY = {
@@ -166,7 +180,7 @@ export const TUTORIAL_COPY = {
 
 /** The stops of `flow` for this profile, in order. `ctx`: { plannedDays, rest, swipe, balance, workouts }. */
 export function tourSteps(ctx = {}, flow = 'tour') {
-  return (FLOWS[flow] || STEPS).filter(s => !s.when || s.when(ctx))
+  return (FLOWS[flow] || FLOWS.tour).filter(s => !s.when || s.when(ctx))
 }
 
 /** Where to go from `i` in direction `dir` (+1 / -1): the index, or -1 past either end. */

@@ -49,7 +49,7 @@ export function reconcileLink(synced, local = {}) {
 }
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
 const emit = () => subs.forEach(f => { try { f() } catch { /* */ } })
-export const linkState = () => { const c = linkCfg(); return { on: !!c.key, url: c.key ? `${AI_URL}/mcp/${c.key}` : '', live, last: c.last || null, connected: !!c.key && !!(c.ai || c.last) } }
+export const linkState = () => { const c = linkCfg(); return { on: !!c.key, url: c.key ? `${AI_URL}/mcp/${c.key}` : '', live, last: c.last || null, connected: !!c.key && !!(c.ai || c.last), appKey: c.key ? Object.keys(c.apps || {}).sort().join(',') : '' } }
 export function onLink(fn) { subs.add(fn); return () => subs.delete(fn) }
 const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
@@ -193,15 +193,46 @@ export async function pairCode() {
   if (!r?.ok) throw new Error(t('The AI connector could not be reached. Check the internet connection and tap again.'))
   return r.json()   // { code: 'ABCD-2345', expires }
 }
+/** The AIs with a button of their own (AiConnect.jsx). */
+export const AI_APPS = { gemini: 'Gemini', chatgpt: 'ChatGPT', claude: 'Claude' }
+/** Which of them can be added with a tap right now: the connector knows (ChatGPT waits for its
+ *  review there, so it turns on without a new version of the app). */
+export async function aiApps() {
+  const r = await fetch(`${AI_URL}/apps`, { cache: 'no-store' }).then(x => (x.ok ? x.json() : null)).catch(() => null)
+  if (r) aiApps.last = Object.fromEntries(Object.keys(AI_APPS).map(a => [a, r[a] === true]))
+  return aiApps.last
+}
+aiApps.last = { gemini: true, chatgpt: false, claude: true }
+/** From a tap: opens that AI's "add a connector" page, filled in, in the browser. The one-use code
+ *  in the link lets that browser finish with just "Allow" (ai-worker/src/oauth.js, /go). */
+export async function connectApp(id) {
+  // a browser only lets a tap open a tab, so it is opened before the code is there
+  const tab = MOBILE ? null : window.open('', '_blank')
+  try {
+    const { code } = await pairCode()
+    const url = `${AI_URL}/go?to=${encodeURIComponent(id)}&pair=${encodeURIComponent(code)}`
+    if (MOBILE) return await openInBrowser(url)
+    if (tab) { tab.opener = null; tab.location.replace(url) } else window.location.assign(url)
+  } catch (e) { try { tab?.close() } catch { /* */ } throw e }
+}
+async function openInBrowser(url) {
+  const { Capacitor, registerPlugin } = await import('@capacitor/core')
+  // the phone's own browser: the AI's sign-in lives there, not in the app
+  if (Capacitor.getPlatform() === 'android') { await registerPlugin('OidcBrowser').open({ url }); return }
+  window.open(url, '_blank')
+}
 /** Asks the connector whether an AI is signed in (its answer is kept for the next start).
- *  `since`: only a sign-in after that moment counts, for a code that is out now. → boolean */
-export async function checkConnected({ since = 0 } = {}) {
+ *  `since`: only a sign-in after that moment counts, for a code that is out now; `app`: only one
+ *  of that AI (one of AI_APPS). → boolean */
+export async function checkConnected({ since = 0, app: want = null } = {}) {
   if (!linkCfg().key) return false
   const r = await app('/ai').then(x => (x.ok ? x.json() : null)).catch(() => null)
   if (!r) return false   // offline, or a connector from before it could say
   const c = linkCfg()
-  if (c.key && !!c.ai !== !!r.at) saveCfg({ ...c, ai: r.at || null, ...(r.at ? {} : { last: null }) })
-  return !!r.at && r.at >= since - 5000
+  const apps = r.apps && typeof r.apps === 'object' ? r.apps : {}
+  if (c.key && (!!c.ai !== !!r.at || Object.keys(c.apps || {}).sort().join() !== Object.keys(apps).sort().join())) saveCfg({ ...c, apps, ai: r.at || null, ...(r.at ? {} : { last: null }) })
+  const at = want ? apps[want] : r.at
+  return !!at && at >= since - 5000
 }
 /** Turns it off: the connector forgets everything, and the old link stops working. */
 export async function turnOff() {

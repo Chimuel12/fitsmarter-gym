@@ -325,6 +325,45 @@ export async function enableRead(kind, getState, { apply = null } = {}) {
   return { ok: true, reason: null, health: cached }
 }
 
+/** Whether anything is shared with the phone's health store, either way. */
+export const healthOn = h => !!(h && (h.on || anyRead(h)))
+
+/**
+ * FitSmarter: everything at once, for the one "Connect" button (fitsmarter/HealthLink.jsx): workouts
+ * and weigh-ins go out; workouts, weight, heart rate, sleep and the daily numbers come in. Health
+ * Connect asks for it all in one dialog, and whatever the user left out there simply stays off.
+ * Resolves with { ok, reason, health }; reason 'denied' when nothing was allowed.
+ */
+export async function connectHealth(getState, { apply = null } = {}) {
+  const p = await plugin()
+  if (!p) return { ok: false, reason: 'unsupported' }
+  const st = await p.HC.status().catch(() => ({ status: 'unsupported' }))
+  if (st.status !== 'available') return { ok: false, reason: st.status }
+  const ios = p.platform === 'ios'
+  const history = !ios && st.history === true
+  const read = [...new Set(['weight', ...(history ? ['history'] : []), ...SPORT_READS, ...VITAL_READS])]
+  // Apple Health's sheet takes the writes on their own (AppleHealthPlugin.swift), so it shows two
+  const w = ios ? await p.HC.requestPermissions().catch(() => null) : null
+  const res = await p.HC.requestPermissions({ read, write: ios ? [] : ['exercise', 'weight', 'calories'] }).catch(() => null)
+  if (!res) return { ok: false, reason: 'denied' }
+  // Apple Health never says whether reading was allowed: a refusal just reads nothing.
+  const may = k => (res.read ? res.read[k] === true : true)
+  const on = !!(ios ? w?.granted : res.granted)
+  const h = await loadHealth()
+  const out = { ...h, on: on || h.on, readWeight: may('weight') || !!h.readWeight, readHr: may('heartRate') || !!h.readHr,
+    readVitals: may('vitals') || !!h.readVitals, readSport: may('exercise') || !!h.readSport, readGym: may('exercise') || !!h.readGym }
+  if (!healthOn(out)) return { ok: false, reason: 'denied' }
+  if (on) Object.assign(out, { error: null, kcalAsked: true })
+  if (may('weight')) out.wHistory = history && res.read?.history === true
+  if (may('exercise')) out.sCursor = 0
+  out.readError = null
+  await saveHealth(out)
+  if (on) { await mirrorOn(true); await syncHealth(getState()) }
+  told(out)
+  await readHealth(getState, { force: true, apply }).catch(() => {})
+  return { ok: true, reason: null, health: cached }
+}
+
 /** Opens a gym app (lib/gym-apps.js): the app on Android (its Play page when missing), its App
  * Store page on iPhone, where an installed app shows Open. */
 export async function openGymApp(app) {

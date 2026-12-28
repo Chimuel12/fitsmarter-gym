@@ -230,7 +230,7 @@ function WorkoutHub({ S, update, nav, strip }) {
       <h2>{t('Routines')}</h2>
       <button className="iconbtn" onClick={() => newFolderSheet(S, nav)} aria-label={t('New folder')} title={t('New folder')}><Icon name="folderPlus" /></button>
     </div>
-    <div className="fs-grid2">
+    <div className="fs-grid2" data-tour="fs-routines">
       <button type="button" className="fs-wbtn" data-tour="plan-new" onClick={() => newRoutine(update, nav)}>
         <span className="fs-wbtn-i"><Icon name="clipboard" /></span><span>{t('New routine')}</span>
       </button>

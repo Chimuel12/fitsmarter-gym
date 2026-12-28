@@ -54,7 +54,9 @@ function useGymApp(after) {
       ok = r.ok
       if (ok) {
         update(s => { s.gymApp = a.id })
-        toast(isIos() ? t('Linked. In {0}, turn on Apple Health too.', a.name) : t('Linked. In {0}, turn on Health Connect too.', a.name))
+        toast(isIos() ? t('Linked. In {0}, turn on Apple Health too.', a.name)
+          : a.hc === false ? t('Linked, but {0} does not say it works with Health Connect, so its workouts may not show up here.', a.name)
+          : t('Linked. In {0}, turn on Health Connect too.', a.name))
       } else toast(isIos() ? t('Allow Apple Health so your gym sessions can come in.') : t('Allow Health Connect so your gym sessions can come in.'))
     } catch { toast(t('Could not read the gym sessions')) } finally { setBusy(false) }
     after?.(ok)
@@ -69,7 +71,7 @@ export function GymAppStep({ next }) {
   return <div className="narrow fs-gymstep">
     <div className="fs-gymstep-i"><Icon name="dumbbell" /></div>
     <h1 className="t-large">{t('Where do you log your workouts?')}</h1>
-    <p className="muted">{t('If your gym already has an app, such as Technogym, keep using it. Those workouts show up here by themselves.')}</p>
+    <p className="muted">{isIos() ? t('If your gym app saves its workouts to Apple Health, they show up here by themselves.') : t('If your gym app saves its workouts to Health Connect, they show up here by themselves.')}</p>
     <Button variant="primary" disabled={g.busy} onClick={next}>{t('In FitSmarter')}</Button>
     <Button disabled={g.busy} onClick={g.choose}>{g.busy ? t('Connecting…') : t('In another gym app')}</Button>
     <p className="dim small">{t('You can change it anytime in Settings.')}</p>
@@ -81,7 +83,9 @@ export function GymAppRow() {
   const g = useGymApp()
   const open = () => useUI.getState().openSheet(close => <div className="fs-sheet">
     <h2>{g.app.name}</h2>
-    <p className="muted">{t('Workouts you log there show up in History when you open FitSmarter.')}</p>
+    <p className="muted">{!isIos() && g.app.hc === false
+      ? t('{0} does not say it works with Health Connect, so its workouts may not show up here.', g.app.name)
+      : t('Workouts you log there show up in History when you open FitSmarter.')}</p>
     <Button onClick={() => { close(); g.choose() }}>{t('Choose another app')}</Button>
     <div style={{ height: 10 }} />
     <Button onClick={() => { close(); g.off() }}>{t('Stop using it')}</Button>

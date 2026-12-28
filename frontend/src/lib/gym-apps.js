@@ -9,6 +9,9 @@
 // installed (fitsmarter/logos.jsx), else its initial on `color`: no logo files are shipped. Each Android package is also listed in
 // AndroidManifest.xml <queries>, or Android cannot open it.
 
+// `hc: false`: its maker does not list Health Connect among what it connects to on Android (Technogym
+// names Google Fit and Samsung Health, December 2026), so its workouts may never reach this phone's
+// store and the app says so instead of promising them.
 export const GYM_APPS = [
   { id: 'planetfitness', color: '#6B2C91', name: 'Planet Fitness', android: 'com.planetfitness', ios: 399857015 },
   { id: 'ntc', color: '#111111', name: 'Nike Training Club', android: 'com.nike.ntc', ios: 301521403 },
@@ -19,7 +22,7 @@ export const GYM_APPS = [
   { id: 'lyfta', color: '#7A4DFF', name: 'Lyfta', android: 'com.lyfta', ios: 6443740936 },
   { id: 'virtuagym', color: '#F28C00', name: 'Virtuagym', android: 'digifit.virtuagym.client.android', ios: 808207399 },
   { id: 'basicfit', color: '#FF6A00', name: 'Basic-Fit', android: 'com.basicfit.trainingApp', ios: 1588263601 },
-  { id: 'technogym', color: '#D9A400', name: 'Technogym', android: 'com.technogym.tgapp', ios: 976506047 },
+  { id: 'technogym', color: '#D9A400', name: 'Technogym', android: 'com.technogym.tgapp', ios: 976506047, hc: false },
 ]
 
 /** The app chosen in S.gymApp (an id; `true` from before the list meant Technogym), or null. */

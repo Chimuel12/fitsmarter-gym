@@ -157,7 +157,7 @@ function Start({ name, setName, onHold, onShowQr, onScanQr }) {
   return <div className="card fs-live">
     <div className="fs-live-art" aria-hidden="true"><span className="ph a" /><span className="ph b" /><span className="wave" /></div>
     <TextField value={v} maxLength={24} placeholder={t('Your name')} aria-label={t('Your name')} onChange={e => setV(e.target.value)} onBlur={() => setName(v)} />
-    <Button variant="primary" icon="phoneScreen" className="fs-full" onClick={() => { setName(v); onHold() }}>{t('Hold phones together')}</Button>
+    <Button variant="primary" icon="phoneScreen" className="fs-full" data-tour="fs-compete" onClick={() => { setName(v); onHold() }}>{t('Hold phones together')}</Button>
     <div className="fs-live-or">{t('No Bluetooth? Use a QR code')}</div>
     <div className="fs-live-two">
       <Button icon="qr" onClick={() => { setName(v); onShowQr() }}>{t('My code')}</Button>

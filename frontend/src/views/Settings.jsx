@@ -1511,7 +1511,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
       </Section>}
       {/* FitSmarter: the sync is your own cloud, and any AI can use it (fitsmarter/cloud.js). */}
       {STANDALONE && <Section>
-        <Row icon="cloud" iconTint="var(--acc)" title={t('Cloud & AI')} value={driveLine()} accessory="chevron" onClick={() => nav('/cloud')} className="sp-root-row" />
+        <Row icon="cloud" iconTint="var(--acc)" title={t('Cloud & AI')} value={driveLine()} accessory="chevron" onClick={() => nav('/cloud')} className="sp-root-row" tour="settings-cloud" />
         {MOBILE && <GymAppRow />}
       </Section>}
       {ROOT_GROUPS.map(g => ({ ...g, ids: g.ids.filter(id => onRoot(id, ctx) && !(STANDALONE && id === 'integrations' && !MOBILE)) })).filter(g => g.ids.length).map(g => (
@@ -2305,7 +2305,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       {/* FitSmarter: Technogym, Mywellness and other gym apps save their sessions as strength or gym
           workouts, which the switch above leaves out. This brings them in as Gym activities. */}
       <Row icon="dumbbell" iconTint="var(--acc)" title={t('Gym sessions from other apps')}
-        subtitle={t('Technogym, Mywellness and other gym apps: their sessions show on Home, in History and in your calendar. No sets.')}>
+        subtitle={t('Gym apps that save to your phone’s health store: their sessions show on Home, in History and in your calendar. No sets.')}>
         <Switch checked={!!h.readGym} disabled={busy} onChange={toggleRead('gym')} />
       </Row>
       {/* The Apple Watch's Zones page: max heart rate from the age, a watch setting (show.zones).
