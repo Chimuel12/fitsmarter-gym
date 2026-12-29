@@ -13,6 +13,8 @@ import { freezeLine } from '../lib/streak-explain.js'
 import { levelOf, earnedBadges, pinnedBadges, pinnedIds, togglePin, PIN_MAX } from '../lib/levels.js'
 import { monthLabel } from '../lib/challenge-copy.js'
 import { useUI } from '../store/useUI.js'
+import { STANDALONE } from '../lib/demo.js'
+import LiveFlame from '../fitsmarter/LiveFlame.jsx'
 
 /* The week streak's extras (lib/streak.js): the best run and the freezes under the streak, the
    milestone badges on Stats, and Home's little party when a week is done or a badge is reached.
@@ -32,6 +34,7 @@ export function StreakFlame ({ className = '', style, lit = true, plain = false 
   // `plain` is the default flame whatever was picked (the picker's own "default" cell).
   const own = iconChoice({ flameIcon: useStore(s => s.S?.flameIcon) }, 'flame')
   if (own && !plain) return <OwnSymbol own={own} cls={'flame flame-own' + (lit ? ' lit' : ' out') + (className ? ' ' + className : '')} style={style} />
+  if (STANDALONE) return <LiveFlame lit={lit} className={className} style={style} />
   return <svg className={'flame' + (lit ? ' lit glyph-svg' : ' out') + (className ? ' ' + className : '')} style={style} viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id={id + 'o'} x1="0" y1="1" x2="0" y2="0">

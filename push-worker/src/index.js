@@ -1,6 +1,6 @@
 // FitSmarter push server (Cloudflare Worker): the browser-only app on GitHub Pages has no server
 // of its own, so this one sends its notifications: the end of a rest, the workout-day reminder
-// and the test. Every request goes to one Durable Object (hub.js), except Compete live's rooms
+// and the test. Every request goes to one Durable Object (hub.js), except Live's rooms
 // (room.js, one object per room); this file only answers CORS for the app's own origins.
 export { Hub } from './hub.js'
 export { Room } from './room.js'
@@ -9,7 +9,7 @@ const origins = env => String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.t
 function cors(req, env) {
   const o = req.headers.get('Origin') || ''
   return origins(env).includes(o)
-    ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
+    ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
     : null
 }
 

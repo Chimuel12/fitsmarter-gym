@@ -19,9 +19,12 @@
 import { EXIDX, isCustomEx } from './exercises.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 import { t } from './i18n-core.js'
+import { STANDALONE } from './demo.js'
 
 export const LINK_FMT = 1
 export const LINK_BASE = 'https://opengym.ch/r'
+// FitSmarter: its own address, so a friend lands in FitSmarter (the #/r/ route below)
+export const WEB_APP = 'https://chimuel12.github.io/fitsmarter-gym/'
 // Past this a link starts breaking in chat apps and SMS: the share falls back to a plan file.
 export const MAX_LINK = 2000
 // What a link may hold at all, before and after inflating: far past any real routine.
@@ -155,7 +158,7 @@ export async function decodePayload(payload) {
   return data
 }
 
-export const linkFor = payload => `${LINK_BASE}#${payload}`
+export const linkFor = payload => (STANDALONE ? `${WEB_APP}#/r/${payload}` : `${LINK_BASE}#${payload}`)
 
 /**
  * The link for a routine, or `{ tooLong: true }` when it would pass MAX_LINK (the caller shares a

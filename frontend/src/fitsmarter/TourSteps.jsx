@@ -8,10 +8,11 @@ import { TILE, markSvg } from './mark.js'
 
 // Literal t() calls, so check-source-strings sees every one.
 export const FS_COPY = {
-  'fs-week': () => [t('Your week'), t('See what is planned today and what you already trained.')],
+  'fs-week': () => [t('Start here'), t('Slide through your next workouts and tap Start.')],
+  'fs-streak': () => [t('Your streak'), t('Train at least once a week and the fire keeps burning.')],
   'fs-routines': () => [t('Your routines'), t('Make one, or take a ready-made plan from Explore. Then tap Start and log your sets.')],
   'fs-body': () => [t('Your body'), t('Muscles light up as you train them.')],
-  'fs-compete': () => [t('Compete live'), t('Hold two phones together and compare your training.')],
+  'fs-compete': () => [t('Live'), t('Hold two phones together and see each other’s workouts for a day.')],
   'fs-health': () => [t('Connect Google Health'), t('Your workouts, weight, heart rate and sleep in one place.')],
   'fs-ai': () => [t('Train with your AI'), t('Say “I did 3 sets of bench at 60 kg” and it is saved here.')],
   'fs-settings': () => [t('Everything else is in Settings'), t('Your cloud, calendar, AI, units and timers. This tour is there too, under About & updates.')],

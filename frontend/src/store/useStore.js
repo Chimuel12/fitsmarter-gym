@@ -1605,7 +1605,11 @@ export const useStore = create((set, get) => {
     // An edit that took out every set deletes the workout rather than saving it empty.
     deleteHistoryEdit() {
       let removed = false
+      const before = get().S.workouts
       get().update(S => { removed = deleteEditedWorkout(S) })
+      // FitSmarter: a link it was shared with goes too
+      const kept = new Set(get().S.workouts.map(w => w.id)), gone = STANDALONE && removed ? before.map(w => w.id).filter(id => id && !kept.has(id)) : []
+      if (gone.length) import('../fitsmarter/workout-link.js').then(m => m.dropLinks(gone)).catch(() => {})
       return removed
     },
     // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.js); off,

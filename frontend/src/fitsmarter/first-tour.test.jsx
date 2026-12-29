@@ -44,19 +44,19 @@ describe('the first tour', () => {
     useStore.setState({ S: { ...useStore.getState().S, workouts: [{ id: 'w', d: '2026-12-01', entries: [] }] } })
     expect(offerDue()).toBeNull()
   })
-  it('walks the screens with Next alone, ends on Home and never comes back', async () => {
+  it('walks the screens with Next alone, ends on Start and never comes back', async () => {
     openTour({ kind: 'run', at: null }); await show(<Tour />)
     const seen = []
-    for (let i = 0; i < 6; i++) { seen.push(step() + ' ' + where); await act(async () => (button('Next') || button('Done')).click()); await tick() }
-    expect(seen).toEqual(['fs-week /home', 'fs-routines /plan', 'fs-body /body', 'fs-compete /compete', 'fs-ai /compete', 'fs-settings /settings'])
-    expect(tourState()).toBeNull(); expect(where).toBe('/home')
+    for (let i = 0; i < 7; i++) { seen.push(step() + ' ' + where); await act(async () => (button('Next') || button('Done')).click()); await tick() }
+    expect(seen).toEqual(['fs-week /start', 'fs-streak /home', 'fs-routines /plan', 'fs-body /body', 'fs-compete /compete', 'fs-ai /compete', 'fs-settings /settings'])
+    expect(tourState()).toBeNull(); expect(where).toBe('/start')
     expect(readTour().done).toBeTruthy(); expect(offerDue()).toBeNull()
   })
   it('Skip counts as seen; one the phone cut off goes on where it was', async () => {
     openTour({ kind: 'run', at: null }); await show(<Tour />)
     await act(async () => button('Next').click()); await tick()
     act(() => closeTour())
-    expect(offerDue()).toEqual({ kind: 'run', at: 'fs-routines' })
+    expect(offerDue()).toEqual({ kind: 'run', at: 'fs-streak' })
     act(() => openTour(offerDue())); await tick()
     await act(async () => button('Skip tour').click())
     expect(offerDue()).toBeNull()
@@ -64,7 +64,7 @@ describe('the first tour', () => {
   it('has the health stop on a phone with Health Connect', async () => {
     h.health = 'available'
     openTour({ kind: 'run', at: 'fs-health' }); await show(<Tour />)
-    expect(document.querySelectorAll('.tour-dots i')).toHaveLength(7)
+    expect(document.querySelectorAll('.tour-dots i')).toHaveLength(8)
     expect(document.querySelector('.tour h2').textContent).toBe('Connect Google Health')
     expect(button('Connect')).toBeTruthy()
   })

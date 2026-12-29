@@ -1,3 +1,4 @@
+import { useHold } from '../fitsmarter/use-hold.js'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -254,8 +255,14 @@ function WorkoutHub({ S, update, nav, strip }) {
         {open && <div className="fs-cards">{g.routines.map(card)}</div>}
       </div>
     })}
+    {routines.length > 0 && !wasHeld() && <p className="fs-holdhint">{t('Hold a routine to edit, copy, move or delete it.')}</p>}
   </>
 }
+
+// A routine's options are behind press and hold; said once under the list, until it was done.
+const HELD = 'fs_held'
+const wasHeld = () => { try { return !!localStorage.getItem(HELD) } catch { return true } }
+const held = () => { try { localStorage.setItem(HELD, '1') } catch { /* private mode */ } }
 
 function RoutineCard({ r, days, S, update, nav }) {
   const menu = () => menuSheet({
@@ -271,14 +278,14 @@ function RoutineCard({ r, days, S, update, nav }) {
       { icon: 'trash', label: t('Delete routine'), danger: true, onClick: () => deleteRoutineWithUndo(r.id) },
     ],
   })
-  return <div className="card fs-rcard">
+  const hold = useHold(() => { held(); menu() })
+  return <div className="card fs-rcard" {...hold}>
     <div className="fs-rtop" {...tappable(() => nav('/plan/r/' + r.id))}>
       <span className="fs-rglyph"><Icon name={glyphOf(r.emoji)} /></span>
       <div className="grow">
         <div className="fs-rname">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div>
         {!r.ex.length && <div className="fs-rex">{t('No exercises yet')}</div>}
       </div>
-      <button type="button" className="iconbtn fs-rmore" onClick={e => { e.stopPropagation(); menu() }} aria-label={t('Options for {0}', said(r.name))}><Icon name="more" /></button>
     </div>
     {(days.length > 0 || r._by?.kind === 'trainer') && <div className="fs-rtags">
       {days.length > 0 && <span className="tag acc">{days.join(' · ')}</span>}

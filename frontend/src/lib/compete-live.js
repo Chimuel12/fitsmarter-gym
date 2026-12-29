@@ -1,5 +1,5 @@
 // FitSmarter Compete live (2.16.4): two people hold their phones together and compare their
-// training for five minutes, then it is gone. Part of this AGPL fork.
+// training for a day, then it is gone (lib/live-friends.js keeps the people). Part of this AGPL fork.
 //
 // How two phones find each other: each one broadcasts a random 12-byte token over Bluetooth LE,
 // written into a 128-bit service UUID that starts with MAGIC, and listens for the other's
@@ -11,9 +11,9 @@
 //
 // What travels: both phones derive the same room name and AES-GCM key from what only they saw
 // (the two tokens, or the QR secret), and pass sealed messages through a room on the FitSmarter
-// push server (push-worker/src/room.js) that deletes itself after LIVE_MS plus a minute. The
+// push server (push-worker/src/room.js) that deletes itself after a day. The
 // server only ever holds ciphertext. A phone sends its name first, and its numbers only after
-// its owner says yes; the other's numbers live in memory for LIVE_MS and are never saved.
+// its owner says yes; the other's are on this phone for that day only.
 //
 // Pure helpers: WebCrypto only (the phones' WebView and every browser have it), no state.
 import { activitiesOf } from './activities.js'
@@ -22,7 +22,8 @@ import { streakWeeks } from './streak.js'
 import { todayISO, weekKey, weekStartOf } from './format.js'
 import { sessionVolume } from './history.js'
 
-export const LIVE_MS = 5 * 60 * 1000
+export const LIVE_MS = 5 * 60 * 1000         // what an app before 2.19 agreed to
+export const DAY_MS = 24 * 60 * 60 * 1000
 export const MAGIC = 'f17c0de5'
 export const QR_PREFIX = 'FSLIVE1:'
 /** RSSI in dBm at or above which a phone counts as near, and how many readings. A case, a hand and
@@ -36,7 +37,7 @@ export const CLOSE_LEAD = 6
 const te = new TextEncoder()
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('')
 const unhex = s => new Uint8Array(String(s).match(/../g).map(h => parseInt(h, 16)))
-const b64 = b => btoa(String.fromCharCode(...b))
+const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s) }
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 const rnd = n => crypto.getRandomValues(new Uint8Array(n))
 
@@ -116,14 +117,14 @@ const isoMinus = (iso, days) => { const d = new Date(iso + 'T12:00:00'); d.setDa
 const minutesOf = w => (Number.isFinite(w?.start) && Number.isFinite(w?.end) && w.end > w.start ? Math.min(600, Math.round((w.end - w.start) / 60000)) : 0)
 
 /** What one phone shares: this week, the last 30 days, the streak and the best of the big lifts
- *  in the last 90 days. Weights in kg whatever the profile shows; gym sessions from another app
- *  (Technogym and the rest) count as workouts. */
+ *  in the last 90 days. Weights in kg whatever the profile shows. Sessions read from Health Connect
+ *  or Apple Health stay out: that data never leaves the phone (privacy policy). */
 export function summaryOf(S, name = '', today = todayISO()) {
   const kg = S?.unit === 'lb' ? LB : 1
   const ws = weekStartOf(S), wk = weekKey(today, ws)
   const from30 = isoMinus(today, 29), from90 = isoMinus(today, 89)
   const workouts = (Array.isArray(S?.workouts) ? S.workouts : []).filter(w => typeof w?.d === 'string' && w.d <= today)
-  const gym = activitiesOf(S).filter(a => a.d <= today)
+  const gym = activitiesOf(S).filter(a => a.d <= today && a.src !== 'hc' && a.src !== 'ah')
   let week = 0, month = 0, min = 0, vol = 0, kcal = 0
   const lifts = {}
   for (const w of workouts) {

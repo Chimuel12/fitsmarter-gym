@@ -16,11 +16,17 @@ const ON_BLUE = { sil: 'rgba(255,255,255,.3)', levels: ['rgba(255,255,255,.4)', 
 export function cardsOf(model, { kg = 0 } = {}) {
   return [model.lifts.length && 'lifts', 'stats', model.levels && 'body', kg > 0 && 'volume', model.lifts.some(l => l.pr) && 'records', model.streak > 1 && 'streak'].filter(Boolean)
 }
-/** The workout as text, for Copy text and the message that goes with the picture. */
+/** The workout as text, for Copy text. */
 export function shareText(model) {
   const stat = id => model.stats.find(s => s.id === id)?.value
   return [model.title, [stat('duration'), stat('volume'), t('{0} sets', stat('sets'))].filter(Boolean).join(' · '), '',
     ...model.lifts.map(l => `${l.sets}x ${l.name}${l.best ? ` (${l.best})` : ''}`), '', 'FitSmarter'].join('\n').replace(/\n{3,}/g, '\n\n')
+}
+/** The message that goes with the picture, `url` the workout's own page (workout-link.js). */
+export function shareMessage(target, model, url) {
+  if (target !== 'x') return `Check out my workout on FitSmarter! 💪\n${url}`
+  const vol = model.stats.find(s => s.id === 'volume')?.value
+  return `I just ${vol && !/^0\b/.test(vol) ? 'lifted ' + vol : 'finished ' + model.title} on FitSmarter 💪\n\n${url}`
 }
 
 /** Paints one card on a W × H canvas context. */

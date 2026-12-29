@@ -1,3 +1,4 @@
+import { HOME } from './lib/home-route.js'
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DEMO, STANDALONE } from './lib/demo.js'
 import { useDailyWebdav } from './lib/use-daily-webdav.js'
@@ -88,7 +89,10 @@ function lazyView(load) {
   const Lazy = lazy(fetchIt)
   views.push(fetchIt)
   return function LazyView(props) {
-    return View ? <View {...props} /> : <Suspense fallback={null}><Lazy {...props} /></Suspense>
+    // Decided once per visit: going from Lazy to View later on is another component to React, which
+    // threw the open screen away with everything on it (Live's QR code, a form half filled in).
+    const [Now] = useState(() => View)
+    return Now ? <Now {...props} /> : <Suspense fallback={null}><Lazy {...props} /></Suspense>
   }
 }
 const Admin = lazyView(() => import('./views/Admin.jsx'))
@@ -398,6 +402,12 @@ function Shell() {
   useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/calendar-sync.js').then(m => m.startCalendarSync()).catch(() => {}) }, [ready])
   // FitSmarter: the AI connector (fitsmarter/ai-connector.js): Claude or ChatGPT changing the app live.
   useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/ai-connector.js').then(m => m.startAiLink()).catch(() => {}) }, [ready])
+  useEffect(() => { // FitSmarter Live: the people connected see a new workout as soon as it is saved
+    if (!STANDALONE || !ready) return
+    let stop, gone = false
+    import('./lib/live-friends.js').then(m => { if (!gone) stop = m.startLive(useStore) }).catch(() => {})
+    return () => { gone = true; stop?.() }
+  }, [ready])
   // FitSmarter: after a workout, a note with the muscles that moved up or down (fitsmarter/progress.js).
   useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/CloudGate.jsx').then(m => m.watchFirstWorkout({ useStore, useUI, navigate: p => { location.hash = '#' + p } })).catch(() => {}) }, [ready])
   useEffect(() => { if (STANDALONE && ready) import('./fitsmarter/push-relay.js').then(m => m.watchReminders(useStore)).catch(() => {}) }, [ready])
@@ -412,7 +422,8 @@ function Shell() {
 
   const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
     <Routes location={l}>
-      <Route path="/home" element={<Home />} />
+      <Route path="/home" element={<Home part={STANDALONE ? 'streak' : ''} />} />
+      {STANDALONE && <Route path="/start" element={<Home part="start" />} />}
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}
@@ -457,7 +468,7 @@ function Shell() {
       {/* The dashboard decides for itself once the config is in, so a deep link survives the boot. */}
       {user && <Route path="/trainer" element={<Trainer />} />}
       {user && <Route path="/trainer/m/:id" element={<Trainer />} />}
-      <Route path="*" element={<Navigate to="/home" replace />} />
+      <Route path="*" element={<Navigate to={HOME} replace />} />
     </Routes>
   ))
   const showPreview = !!preview && preview !== loc.pathname && authed && !needsMobileOnboarding && !permSteps
@@ -589,7 +600,7 @@ export default function App() {
           markDiscarded(useStore.getState().S.active?.id)
           useStore.getState().update(s => { s.active = null })
           useUI.getState().stopRest(); useUI.getState().stopWork()
-          nav('/home')
+          nav(HOME)
         },
       }),
       openPrompt: openForgottenPrompt(useUI),

@@ -13,7 +13,6 @@ import { AiList } from './AiConnect.jsx'
 import { HealthCard } from './HealthLink.jsx'
 import { calState, onCal, connectCalendar, disconnectCalendar, syncCalendar, calAvailable } from './calendar-sync.js'
 import { preferredCalendar } from './calendar-events.js'
-import OldAccount from './OldAccount.jsx'
 import './fitsmarter.css'
 
 const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
@@ -91,20 +90,20 @@ function CloudCard({ s }) {
 
 /* Gemini, ChatGPT or Claude as a connector: "add sled hack squat to today's workout" and it is there.
  * One row each (AiConnect.jsx): a tap opens that AI with everything filled in, and the row says
- * Connected once it is. "Use a code instead" is the way by hand, for any other AI app or another
- * computer: the address to add there and the sign-in code to type. Start over forgets the old
- * connections and makes a new link. */
+ * Connected once it is. */
 function ConnectorCard() {
   const link = useSyncExternalStore(onLink, () => linkState().connected)
   const named = useSyncExternalStore(onLink, () => linkState().appKey)
-  const [hand, setHand] = useState(false)
   return <div className="card fs-drive fs-connector">
     <h3 style={{ margin: 0 }}>{t('Connect an AI')}</h3>
     {link && !named && <div className="fs-ai-ok"><Good>{t('Connected')}</Good></div>}
     <AiList />
-    {hand ? <ByHand /> : <button type="button" className="fs-textlink" onClick={() => setHand(true)}>{t('Use a code instead')}</button>}
   </div>
 }
+/** The way by hand, for any other AI app or another computer (Settings → About & updates): the
+ *  address to add there and the sign-in code to type. Start over forgets the old connections and
+ *  makes a new link. */
+export const byHandSheet = () => useUI.getState().openSheet(() => <div className="fs-sheet fs-drive"><h2>{t('Sign-in code for an AI')}</h2><ByHand /></div>)
 function ByHand() {
   const [busy, setBusy] = useState(false), [code, setCode] = useState(null), [now, setNow] = useState(Date.now())
   useEffect(() => { if (!code) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [code])
@@ -166,6 +165,5 @@ export default function Cloud() {
     <CalendarCard cloud={s} />
     {MOBILE && <HealthCard />}
     <ConnectorCard />
-    <OldAccount />
   </div>
 }

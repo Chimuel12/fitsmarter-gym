@@ -4,6 +4,7 @@
 //   POST /mcp/<secret>        the MCP endpoint an AI connects to (the link the app shows)
 //   POST /mcp                 the same with a sign-in token (AI app directories: oauth.js)
 //   /app/<secret>/...         the app's side: ws, brief, pending, results, pair, DELETE
+//   /w/<id>                   a workout shared from the app: the page behind its link (workout.js)
 //   /go, /apps                a tap on Gemini or Claude in the app, straight to its form (oauth.js)
 //   /authorize, /token, /register, /revoke, /.well-known/...   sign-in with a code from the app (oauth.js)
 //
@@ -12,6 +13,7 @@
 // Durable Object (box.js); this file only routes and answers CORS for the app's origins.
 export { Box } from './box.js'
 import { oauthRoute, bearer, unauthorized, makePair } from './oauth.js'
+import { workoutRoute } from './workout.js'
 
 const KEY = /^\/(mcp|app)\/([A-Za-z0-9_-]{40,64})(\/.*)?$/
 const origins = env => String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean)
@@ -29,6 +31,8 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c || {} })
     const o = await oauthRoute(req, env, url)
     if (o) return o
+    const w = await workoutRoute(req, env, url, !!c)
+    if (w) { const out = new Response(w.body, w); if (c && req.method !== 'GET') for (const [k, v] of Object.entries(c)) out.headers.set(k, v); return out }
     let fwd = req, via = 'link', m
     if (url.pathname === '/mcp' || url.pathname === '/mcp/') {
       const who = await bearer(req, env, url)

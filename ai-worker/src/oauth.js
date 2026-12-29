@@ -190,7 +190,7 @@ ${app ? '' : `<p class="err">This is not Gemini, ChatGPT or Claude: it sends you
 function codeForm(p, client, error = '') {
   const who = client.n ? esc(client.n) : 'Your AI app'
   return page('Connect FitSmarter', `<p><b>${who}</b> wants to read your training and make changes you ask for (add exercises, log workouts, routines and body weight).</p>
-<ol><li>Open FitSmarter, then <b>Settings → Cloud &amp; AI → Connect an AI</b>.</li><li>Tap <b>Use a code instead</b>, then <b>Copy sign-in code</b>, and type it here.</li></ol>
+<ol><li>Open FitSmarter, then <b>Settings → About &amp; updates → Sign-in code for an AI</b>.</li><li>Tap <b>Copy sign-in code</b> and type it here.</li></ol>
 ${error ? `<p class="err">${esc(error)}</p>` : ''}
 <form method="post" action="/authorize">${hidden(p)}
 <input name="pair" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" maxlength="9" required autofocus>

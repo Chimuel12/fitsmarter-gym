@@ -2,6 +2,7 @@
 // cloud connected) who starts a workout is asked to connect Google Drive or OneDrive first, so a cleared
 // browser, a lost phone or a second device never costs the progress. Connecting also brings back
 // what an earlier install already saved there. The only other way out is to cancel the workout.
+import { HOME } from '../lib/home-route.js'
 import { useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { readCfg, connectCloud, PROVIDERS } from './cloud.js'
@@ -41,7 +42,7 @@ export function watchFirstWorkout({ useStore, useUI, navigate }) {
     const done = () => { open = false }
     useUI.getState().openSheet(close => <CloudSheet
       close={() => { done(); close() }}
-      cancel={() => { done(); close(); useStore.getState().update(s => { s.active = null }); useUI.getState().stopRest?.(); navigate('/home') }} />,
+      cancel={() => { done(); close(); useStore.getState().update(s => { s.active = null }); useUI.getState().stopRest?.(); navigate(HOME) }} />,
     { kind: 'center', locked: true })
   }
   check()

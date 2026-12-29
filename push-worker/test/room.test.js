@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Room, ROOM_MS } from '../src/room.js'
+import { Room, ROOM_MS, DAY_MS } from '../src/room.js'
 import worker from '../src/index.js'
 
 function storage() {
@@ -24,8 +24,8 @@ test('two phones leave sealed messages, a third is refused', async () => {
   assert.equal((await call('PUT', `${ROOM}/${A}`, { stats: 'c3RhdHM=' })).status, 200)
   assert.equal((await call('PUT', `${ROOM}/${C}`, { hello: 'eA==' })).status, 409)
   const g = (await call('GET', ROOM)).body
-  assert.deepEqual(g.sides[A], { hello: 'aGVsbG8=', stats: 'c3RhdHM=' })
-  assert.deepEqual(g.sides[B], { hello: 'Ymk=', stats: null })
+  assert.deepEqual(g.sides[A], { hello: 'aGVsbG8=', stats: 'c3RhdHM=', feed: null, likes: null })
+  assert.deepEqual(g.sides[B], { hello: 'Ymk=', stats: null, feed: null, likes: null })
 })
 
 test('only sealed text, small, under valid names', async () => {
@@ -54,4 +54,22 @@ test('the worker sends /api/live to the room named in the path, with CORS for th
   assert.equal(r.status, 200)
   assert.equal(r.headers.get('Access-Control-Allow-Origin'), 'capacitor://localhost')
   assert.deepEqual(seen, [ROOM])
+})
+
+test('once both shared their feed it lasts a day, not longer, and either can end it', async () => {
+  const { st, clock, call } = setup()
+  await call('PUT', `${ROOM}/${A}`, { hello: 'AA==', feed: 'AA==' })
+  await call('PUT', `${ROOM}/${B}`, { hello: 'AA==' })
+  assert.equal(st.alarm, clock.t + ROOM_MS)
+  await call('PUT', `${ROOM}/${B}`, { feed: 'AA==' })
+  assert.equal(st.alarm, clock.t + DAY_MS)
+  clock.t += DAY_MS - 1000
+  await call('PUT', `${ROOM}/${A}`, { feed: 'BB==', likes: 'AA==' })
+  const g = await call('GET', ROOM)
+  assert.equal(g.body.left, 1000); assert.equal(g.body.sides[A].likes, 'AA==')
+  assert.equal((await call('DELETE', `${ROOM}/${C}`)).status, 404)
+  assert.equal((await call('DELETE', `${ROOM}/${B}`)).status, 200)
+  assert.equal((await call('GET', ROOM)).status, 410)
+  assert.equal((await call('PUT', `${ROOM}/${A}`, { feed: 'AA==' })).status, 410)
+  assert.ok(!JSON.stringify([...st.m]).includes('BB=='))
 })

@@ -7,8 +7,9 @@
 // back to the AI in the same call. Closed, the change waits until the app opens and fetches it.
 // Nothing else is stored; the app's Disconnect deletes all of it and leaves only an "off" mark,
 // so old links and sign-ins stop working (the mark goes after 400 days); a box unused for 120 days
-// deletes itself. A box named "pair:<code>" only holds a sign-in code for 10 minutes (oauth.js).
+// deletes itself. A box named "w:<id>" holds one shared workout (workout.js); one named "pair:<code>" only holds a sign-in code for 10 minutes (oauth.js).
 import { handle } from './mcp.js'
+import { workoutBox, LINK_MS } from './workout.js'
 import { demoData, demoBrief, applyDemo, applyTo, findIn } from './demo.js'
 
 const OFF_MS = 400 * 86400e3, WAIT_MS = 20000, MAX_BRIEF = 400000, MAX_DATA = 1900000, MAX_QUEUE = 50, IDLE_MS = 120 * 86400e3
@@ -29,6 +30,8 @@ export class Box {
   }
   async alarm() {
     const st = this.state.storage
+    const shared = await st.get('w')
+    if (shared) return Date.now() - shared.at >= LINK_MS - 60e3 ? st.deleteAll() : st.setAlarm(shared.at + LINK_MS)
     const pair = await st.get('pair'), off = await st.get('off')
     if (pair || (off && Date.now() - off >= OFF_MS - 60e3)) return st.deleteAll()
     if (off) return st.setAlarm(off + OFF_MS)
@@ -138,6 +141,7 @@ export class Box {
 
   /** Calls from the worker itself (oauth.js), never from outside. */
   async internal(path, req) {
+    if (path === 'w') return workoutBox(this.state.storage, req)   // a shared workout's link
     const st = this.state.storage, b = req.method === 'GET' ? {} : await req.json().catch(() => ({}))
     if (path === 'alive') return json({ off: !!(await st.get('off')) })
     // A client (an AI app, by its hash) the user unlinked: refused until it signs in again.

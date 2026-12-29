@@ -27,14 +27,14 @@ export const isRtl = () => typeof document !== 'undefined' && document.documentE
 /**
  * Out of the app: the OS share sheet in the phone apps (Capacitor Share, through a file in the
  * cache, as a backup goes), the browser's own share sheet where it can share files (most phones),
- * a download anywhere else. `toast` says where a download went.
+ * a download anywhere else. `toast` says where a download went. `text` goes along as the message.
  */
-export async function shareImage(blob, name, title, toast) {
+export async function shareImage(blob, name, title, toast, text = '') {
   if (!blob) return false
-  if (MOBILE) { try { await shareExportBlob(blob, name) } catch (e) { /* share sheet dismissed */ } return true }
+  if (MOBILE) { try { await shareExportBlob(blob, name, ...(text ? [text] : [])) } catch (e) { /* share sheet dismissed */ } return true }
   const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null
   if (file && typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title }) } catch (e) { /* dismissed */ }
+    try { await navigator.share({ files: [file], title, ...(text ? { text } : {}) }) } catch (e) { /* dismissed */ }
     return true
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)

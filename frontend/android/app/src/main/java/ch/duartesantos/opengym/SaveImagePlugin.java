@@ -35,8 +35,8 @@ public class SaveImagePlugin extends Plugin {
 
     /**
      * FitSmarter: hands a picture from the app's cache to one app: target "instagram" (its story
-     * screen, else the choices Instagram offers) or "whatsapp" (where the user picks the chat and
-     * sends it). { opened: false } when that app is not installed; nothing is sent from here.
+     * screen, else the choices Instagram offers), "whatsapp" (where the user picks the chat and
+     * sends it) or "x" (a post to edit and send), these two with `text`. { opened: false } when that app is not installed; nothing is sent from here.
      */
     @PluginMethod
     public void shareTo(PluginCall call) {
@@ -53,6 +53,8 @@ public class SaveImagePlugin extends Plugin {
                 ok = open(story) || open(send(uri, "").setPackage("com.instagram.android"));
             } else if ("whatsapp".equals(target)) {
                 for (String p : WHATSAPP) if (open(send(uri, text).setPackage(p))) { ok = true; break; }
+            } else if ("x".equals(target)) {
+                ok = open(send(uri, text).setPackage("com.twitter.android"));
             }
             ret.put("opened", ok);
             call.resolve(ret);

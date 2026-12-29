@@ -55,6 +55,9 @@ import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
 import { GymAppRow } from '../fitsmarter/GymApp.jsx'
 import { DEMO, REPO, STANDALONE } from '../lib/demo.js'
+import { HOME } from '../lib/home-route.js'
+import { IDEAS_TO, ideaSheet } from '../fitsmarter/Feedback.jsx'
+import { dropLinks } from '../fitsmarter/workout-link.js'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
 import { referencedFiles } from '../lib/media-refs.js'
@@ -432,7 +435,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const kept = t('The changes your server has not seen are kept on this device, and added back when it connects as this account again.')
   // A workout running here is kept aside by the sign-out (useStore stashActive): the confirm says so.
   const running = () => S.active ? ' ' + t('You have a workout running. It waits on this device until you’re back on this account.') : ''
-  const leave = (kind, after) => leaveServer(kind, { exportBackup: doExport, exportBackupZip: doExportZip, done: r => { nav('/home'); if (r.stashed) toast(kept); else if (after) toast(after) } })
+  const leave = (kind, after) => leaveServer(kind, { exportBackup: doExport, exportBackupZip: doExportZip, done: r => { nav(HOME); if (r.stashed) toast(kept); else if (after) toast(after) } })
   const disconnect = () => confirmSheet({
     title: t('Disconnect from your server?'),
     message: t('This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.') + running(),
@@ -466,8 +469,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     onConfirm: () => {
       if (user) api('/api/coach/forget', { method: 'POST', body: '{}' }).catch(() => {})
       if (coachLocal?.mode === 'byok') forgetCoach().catch(() => {})
+      if (STANDALONE) { dropLinks('all'); import('../lib/live-friends.js').then(m => m.endAll()).catch(() => {}) }
       resetAll()
-      nav('/home'); toast(t('All data reset'))
+      nav(HOME); toast(t('All data reset'))
       clearMediaAfterReset(!!user).catch(() => {})
     },
   })
@@ -1302,6 +1306,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       {fdroid && <Section footer={t('Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.')}>
         <Row icon="watch" iconTint="var(--grey)" title={t('Wear OS watch')} value={t('Not in this build')} />
       </Section>}
+      {/* FitSmarter: rarely needed, so not on Cloud & AI: an AI added by hand, the old account's data. */}
+      {STANDALONE && <Section>
+        <Row icon="lock" iconTint="var(--grey)" title={t('Sign-in code for an AI')} accessory="chevron" onClick={() => import('../fitsmarter/Cloud.jsx').then(m => m.byHandSheet())} />
+        <Row icon="person" iconTint="var(--grey)" title={t('Old Compete account')} accessory="chevron" onClick={() => import('../fitsmarter/OldAccount.jsx').then(m => m.oldAccountSheet())} />
+      </Section>}
       {/* What this copy of the app sent where since it started (lib/net-log.js), phone app only. */}
       {MOBILE && <Section>
         <NetworkLogRow />
@@ -1393,7 +1402,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </> : DEMO ? <>
           <Row icon="info" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser. Go wild and change anything you like.')} />
           <Row icon="reset" iconTint="var(--blue)" title={t('Reset demo data')} accessory="chevron"
-            onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />
+            onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav(HOME); toast(t('Demo data reset')) } })} />
           <Row icon="rocket" iconTint="var(--indigo)" title={t('Self-host openGym')} subtitle={t('Passkey sign-in, sync across your devices, your own data.')} accessory="chevron"
             onClick={() => window.open(REPO, '_blank', 'noopener')} />
         </> : user ? <>
@@ -1431,7 +1440,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       {/* Signed in or paired: the account can be deleted from here (App Store rule 5.1.1(v)). A
           phone in local-only mode has no account; "Reset everything" in Data & backup wipes it. */}
       {user && !DEMO && <Section>
-        <DeleteAccountRow exportBackup={doExport} exportBackupZip={doExportZip} hasMedia={hasMedia} done={() => nav('/home')} />
+        <DeleteAccountRow exportBackup={doExport} exportBackupZip={doExportZip} hasMedia={hasMedia} done={() => nav(HOME)} />
       </Section>}
       {/* The connection banner already says this to a guest; the line is for when it is switched
           off, or its × hid it (#454). */}
@@ -1457,7 +1466,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
   /* ---------------- the root ---------------- */
   return <SettingsRoot ctx={ctx} preview={preview} open={open} user={user} sync={sync} entryKey={entryKey}
-    home={() => nav('/home')} go={(hit) => {
+    home={() => nav(HOME)} go={(hit) => {
       if (hit.page === 'coach') { nav('/coach/setup'); return }
       if (hit.route) { nav(hit.route); return }
       nav('/settings/' + hit.page, hit.isPage ? undefined : { state: hit.via ? { find: hit.title, via: hit.via } : { find: hit.title } })
@@ -1488,7 +1497,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
   const adminCoach = !MOBILE && !DEMO && !!user?.admin && coachAvailable(config, user) && (!ctx.mod || ctx.mod('coach'))
   return <div className="narrow">
     <div className="sp-nav">
-      <button className="sp-back" data-back="/home" onClick={home} aria-label={t('Home')}><Icon name="chevronLeft" /><span>{t('Home')}</span></button>
+      <button className="sp-back" data-back={HOME} onClick={home} aria-label={t(STANDALONE ? 'Start' : 'Home')}><Icon name="chevronLeft" /><span>{t(STANDALONE ? 'Start' : 'Home')}</span></button>
     </div>
     <h1 className="sp-root-title">{t('Settings')}</h1>
     <div className="sp-search">
@@ -1513,6 +1522,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
       {STANDALONE && <Section>
         <Row icon="cloud" iconTint="var(--acc)" title={t('Cloud & AI')} value={driveLine()} accessory="chevron" onClick={() => nav('/cloud')} className="sp-root-row" tour="settings-cloud" />
         {MOBILE && <GymAppRow />}
+        {IDEAS_TO && <Row icon="lightbulb" iconTint="var(--yellow)" title={t('Send an idea')} accessory="chevron" onClick={ideaSheet} className="sp-root-row" tour="settings-idea" />}
       </Section>}
       {ROOT_GROUPS.map(g => ({ ...g, ids: g.ids.filter(id => onRoot(id, ctx) && !(STANDALONE && id === 'integrations' && !MOBILE)) })).filter(g => g.ids.length).map(g => (
         <Section key={g.ids[0]} title={g.title && t(g.title)}>

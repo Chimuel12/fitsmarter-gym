@@ -4,6 +4,8 @@ import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { todayISO, fmtDate } from '../lib/format.js'
 import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from '../lib/delete-workouts.js'
+import { STANDALONE } from '../lib/demo.js'
+import { dropLinks } from '../fitsmarter/workout-link.js'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
 import { Button, Row, Switch } from './ui.jsx'
@@ -27,11 +29,13 @@ function DeleteWorkouts({ close, onBackup, signedIn }) {
   const go = () => {
     let removed = []
     update(s => { removed = deleteWorkoutsOnly(s, onlyBefore ? { before } : {}) })
+    // FitSmarter: their shared links too, once Undo is gone
+    const undo = STANDALONE && setTimeout(() => dropLinks(removed.map(w => w.id).filter(Boolean)), 13000)
     close()
     toast(tn('{0} workout deleted. Fresh start!', '{0} workouts deleted. Fresh start!', removed.length), {
       action: t('Undo'),
       ms: 12000,
-      onAction: () => { update(s => { restoreWorkouts(s, removed) }); toast(t('Workouts are back')) },
+      onAction: () => { clearTimeout(undo); update(s => { restoreWorkouts(s, removed) }); toast(t('Workouts are back')) },
     })
   }
   return <>

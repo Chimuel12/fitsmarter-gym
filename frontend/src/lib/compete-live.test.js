@@ -49,9 +49,9 @@ describe('the numbers', () => {
       { d: '2026-11-20', start: 0, end: 30 * 60000, vol: 500 },
       { d: '2026-08-01', vol: 9999 },
     ],
-    activities: { hc_1: { d: '2026-12-12', sport: 'gym', min: 50, kcal: 400, src: 'hc' }, hc_2: { d: '2026-12-10', sport: 'run', min: 20, src: 'hc' } },
+    activities: { i1: { d: '2026-12-12', sport: 'gym', min: 50, kcal: 400, src: 'import' }, i2: { d: '2026-12-10', sport: 'run', min: 20, src: 'manual' }, hc_1: { d: '2026-12-13', sport: 'gym', min: 70, kcal: 900, src: 'hc' }, ah_1: { d: '2026-12-13', sport: 'gym', min: 70, kcal: 900, src: 'ah' } },
   }
-  it('counts this week, 30 days and the gym sessions of another app, in kg', () => {
+  it('counts this week, 30 days and imported gym sessions, in kg, nothing from Health Connect', () => {
     const m = summaryOf(S, '  Paolo  ', today)
     expect(m.name).toBe('Paolo')
     expect(m.week).toBe(1)          // Monday's workout; Saturday's session was last week

@@ -2,6 +2,7 @@
 // The rules (tokens, keys, numbers) are lib/compete-live.js; the screen is fitsmarter/CompeteLive.jsx.
 // Part of this AGPL fork.
 import { MOBILE } from './mobile.js'
+import { readFeed, readLikes } from './live-feed.js'
 import { seal, unseal, readSummary, cleanName, sessionOf, doorbellOf } from './compete-live.js'
 
 export const LIVE_URL = String(import.meta.env.VITE_LIVE_URL || import.meta.env.VITE_PUSH_URL || 'https://fitsmarter-push.fitsmarter-push.workers.dev').replace(/\/+$/, '')
@@ -49,9 +50,12 @@ async function call(method, path, body, fetchImpl = fetch) {
   return data
 }
 
-/** Leaves this phone's sealed name (hello) or numbers (stats) in the room. */
-export async function post(sess, side, kind, obj, fetchImpl) {
-  return call('PUT', `${sess.room}/${side}`, { [kind]: await seal(sess.key, obj) }, fetchImpl)
+/** Leaves this phone's sealed name (hello), numbers (stats), workouts (feed) or likes in the room. */
+export const post = (sess, side, kind, obj, fetchImpl) => postAll(sess, side, { [kind]: obj }, fetchImpl)
+export async function postAll(sess, side, boxes, fetchImpl) {
+  const body = {}
+  for (const [k, v] of Object.entries(boxes)) body[k] = await seal(sess.key, v)
+  return call('PUT', `${sess.room}/${side}`, body, fetchImpl)
 }
 
 /** Rings at the phone whose token was heard: leaves this phone's own token there, sealed. */
@@ -70,13 +74,18 @@ export async function rang(bell, fetchImpl) {
   return null
 }
 
-/** The other phone in the room, opened: { side, name, stats } with stats null until they said yes. */
+/** Ends a room for both phones. */
+export const leave = (room, side, fetchImpl) => call('DELETE', `${room}/${side}`, null, fetchImpl)
+
+/** The other phone in the room, opened: { side, name, stats, feed, likes, left }, stats and feed null
+ *  until they said yes (an app before 2.19 never sends a feed). */
 export async function other(sess, mySide, fetchImpl) {
-  const { sides = {} } = await call('GET', sess.room, null, fetchImpl)
+  const { sides = {}, left = 0 } = await call('GET', sess.room, null, fetchImpl)
   const side = Object.keys(sides).find(s => s !== mySide)
   if (!side || !sides[side].hello) return null
   const hello = await unseal(sess.key, sides[side].hello).catch(() => null)
   if (!hello) return null
   const stats = sides[side].stats ? readSummary(await unseal(sess.key, sides[side].stats).catch(() => null)) : null
-  return { side, name: cleanName(hello.name), stats }
+  const box = async k => (sides[side][k] ? unseal(sess.key, sides[side][k]).catch(() => null) : null)
+  return { side, name: cleanName(hello.name), stats, feed: readFeed(await box('feed')), likes: readLikes(await box('likes')), left }
 }

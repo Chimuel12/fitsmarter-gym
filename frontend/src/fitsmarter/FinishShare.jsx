@@ -1,5 +1,6 @@
 // FitSmarter: step two of finishing a workout. The saved session as pictures to slide through, a
-// background, and one tap to Instagram, WhatsApp, the gallery or anywhere. Part of this AGPL fork.
+// background, and one tap to Instagram, WhatsApp, X, the gallery or anywhere, with a message and a
+// link to the workout that opens FitSmarter (workout-link.js). Part of this AGPL fork.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -12,10 +13,11 @@ import { likenessOf } from '../lib/lifetime.js'
 import { shareCardModel } from '../lib/share-card.js'
 import { decodePhoto } from '../components/ShareWorkout.jsx'
 import { toPng, shareImage, saveImage } from '../lib/share-image.js'
-import { shareTo } from '../lib/mobile.js'
+import { MOBILE, shareTo } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.js'
-import { W, H, BACKGROUNDS, cardsOf, drawCard, shareText } from './share-cards.js'
-import { InstagramMark, WhatsAppMark } from './logos.jsx'
+import { W, H, BACKGROUNDS, cardsOf, drawCard, shareText, shareMessage } from './share-cards.js'
+import { workoutLink } from './workout-link.js'
+import { InstagramMark, WhatsAppMark, XMark } from './logos.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 
@@ -28,7 +30,7 @@ export default function FinishShare({ w, onDone, children }) {
   const S = useStore(s => s.S)
   const [bg, setBg] = useState(readBg), [photo, setPhoto] = useState(null), [body, setBody] = useState(null)
   const [at, setAt] = useState(0), [busy, setBusy] = useState(false)
-  const row = useRef(null), pick = useRef(null)
+  const row = useRef(null), pick = useRef(null), made = useRef(null)
   const model = useMemo(() => shareCardModel(w, { unit: S.unit, warmups: countsWarmups(S), streak: streakInfo(S, workoutDay(w)).current, state: S, speedUnit: speedUnitOf(S),
     nameOf: e => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : (e.n || e.id)) }), [w, S.unit, S.workouts])   // eslint-disable-line react-hooks/exhaustive-deps
   const kg = (Number(w.vol) || 0) * (S.unit === 'lb' ? LB : 1)
@@ -63,13 +65,28 @@ export default function FinishShare({ w, onDone, children }) {
     try { const blob = await png(solid); if (blob) await how(blob, `fitsmarter-${workoutDay(w)}.png`); else toast(t('Could not create the image')) }
     catch { toast(t('Could not create the image')) } finally { setBusy(false) }
   }
-  const to = target => async (blob, name) => { if (!await shareTo(blob, name, target, target === 'whatsapp' ? shareText(model) : '')) await shareImage(blob, name, 'FitSmarter', toast) }
+  // the link is made on the first tap that shares, once for this screen; one that failed is tried again
+  const link = async () => { const u = made.current || await workoutLink(S, w, model); if (/\/w\//.test(u)) made.current = u; return u }
+  const to = target => async (blob, name) => {
+    const url = await link(), text = shareMessage(target, model, url)
+    if (target === 'instagram') {   // a story takes no message: the link waits in the clipboard for the Link sticker
+      if (await copyText(url)) { toast('Link copied. Add it to your story with the Link sticker.'); if (MOBILE) await new Promise(r => setTimeout(r, 1200)) }
+      if (!await shareTo(blob, name, target)) await shareImage(blob, name, 'FitSmarter', toast)
+      return
+    }
+    if (await shareTo(blob, name, target, text)) return
+    // no such app here: its website with the message, the picture saved to add; a phone's share sheet takes both
+    const site = target === 'x' ? 'https://x.com/intent/post?text=' : target === 'whatsapp' && !MOBILE ? 'https://wa.me/?text=' : ''
+    if (site && (MOBILE || !navigator.canShare?.({ files: [new File([blob], name, { type: 'image/png' })] }))) { window.open(site + encodeURIComponent(text), '_blank'); await saveImage(blob, name, 'FitSmarter', toast) }
+    else await shareImage(blob, name, 'FitSmarter', toast, text)
+  }
   const acts = [
     { id: 'bg', label: t('Background'), cls: 'bg-' + bg, icon: <Icon name="image" />, run: nextBg },
     { id: 'ig', label: 'Instagram', cls: 'ig', icon: <InstagramMark />, run: send(to('instagram')) },
     { id: 'wa', label: 'WhatsApp', cls: 'wa', icon: <WhatsAppMark />, run: send(to('whatsapp'), true) },
-    { id: 'more', label: t('More'), icon: <Icon name="share" />, run: send((b, n) => shareImage(b, n, 'FitSmarter', toast)) },
-    { id: 'copy', label: t('Copy text'), icon: <Icon name="copy" />, run: async () => toast(await copyText(shareText(model)) ? t('Copied') : t('Could not copy.')) },
+    { id: 'x', label: 'X', cls: 'x', icon: <XMark />, run: send(to('x'), true) },
+    { id: 'more', label: t('More'), icon: <Icon name="share" />, run: send(async (b, n) => shareImage(b, n, 'FitSmarter', toast, shareMessage('more', model, await link())), true) },
+    { id: 'copy', label: t('Copy text'), icon: <Icon name="copy" />, run: async () => toast(await copyText(`${shareText(model)}\n${await link()}`) ? t('Copied') : t('Could not copy.')) },
     { id: 'save', label: t('Download'), icon: <Icon name="download" />, run: send((b, n) => saveImage(b, n, 'FitSmarter', toast)) },
   ]
   const slid = () => { const el = row.current; if (el?.children.length) setAt(Math.max(0, Math.min(cards.length - 1, Math.round(Math.abs(el.scrollLeft) / (el.children[0].offsetWidth + 14))))) }

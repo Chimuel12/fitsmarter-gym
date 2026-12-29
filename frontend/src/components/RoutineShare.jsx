@@ -17,6 +17,8 @@ import { buildPlanBundle } from '../lib/plan-share.js'
 import { routineLink, routinePayloadFromUrl, decodePayload, readRoutineBundle, importRoutineLink, FROM_MAX } from '../lib/routine-link.js'
 import { libraryLinkFromUrl } from '../lib/library-link.js'
 import { openLibraryLink } from './LibraryLink.jsx'
+import { STANDALONE } from '../lib/demo.js'
+import { workoutIdFromUrl, fetchWorkout } from '../fitsmarter/workout-link.js'
 import { Button, Switch } from './ui.jsx'
 import Icon from './Icon.jsx'
 
@@ -183,12 +185,21 @@ const libraryIndex = () => import('../lib/routine-library.js').then(m => m.index
 
 /** What an incoming link asks for: a friend's routine ({ payload }), a library one ({ link }), or null. */
 export function incomingLink(url, indexAddress = null) {
+  const workout = STANDALONE && workoutIdFromUrl(url)
+  if (workout) return { workout }
   const payload = routinePayloadFromUrl(url)
   if (payload) return { payload }
   const link = libraryLinkFromUrl(url, indexAddress)
   return link ? { link } : null
 }
-const openIncoming = item => (item.payload ? openRoutinePayload(item.payload) : openLibraryLink(item.link))
+// FitSmarter: a workout someone shared (fitsmarter/workout-link.js), opened as the routine to do it.
+async function openWorkout(id) {
+  try {
+    const p = await fetchWorkout(id)
+    if (p) await openRoutinePayload(p); else toast('This workout has no exercises to add.')
+  } catch (e) { toast(e?.code === 'gone' ? 'This workout is not shared anymore.' : t('You’re offline. Try again once you’re back online.')) }
+}
+const openIncoming = item => (item.workout ? openWorkout(item.workout) : item.payload ? openRoutinePayload(item.payload) : openLibraryLink(item.link))
 
 /**
  * Listens for routine links for the whole app: the one the web app opened with, a later

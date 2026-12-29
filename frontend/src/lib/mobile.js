@@ -317,7 +317,7 @@ export async function shareExport(json, filename) {
 // The same for a binary export — the backup with photos and videos (lib/backup-media.js). The
 // file crosses the native bridge as base64 in 3 MB pieces, never as one string the size of the
 // whole zip, which could be a few hundred MB.
-export async function shareExportBlob(blob, filename) {
+export async function shareExportBlob(blob, filename, text = '') {
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
   const { Share } = await import('@capacitor/share')
   const { toBase64 } = await import('./media-store-fs.js')
@@ -329,10 +329,10 @@ export async function shareExportBlob(blob, filename) {
     if (!blob.size) break
   }
   const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache })
-  await Share.share({ title: filename, url: uri })
+  await Share.share({ title: filename, url: uri, ...(text ? { text } : {}) })
 }
 
-// FitSmarter: the picture straight to one app ('instagram' | 'whatsapp', SaveImagePlugin.shareTo on
+// FitSmarter: the picture straight to one app ('instagram' | 'whatsapp' | 'x', SaveImagePlugin.shareTo on
 // Android). false when that app is not there or this is no Android phone: the caller opens the
 // share sheet instead.
 export async function shareTo(blob, filename, target, text = '') {

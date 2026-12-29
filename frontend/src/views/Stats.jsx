@@ -885,7 +885,7 @@ export default function Stats() {
   }
 
   const effortCard = effortOn && (hasEffort(S) || hasEstimableEffort(S))
-  const timeCard = workouts.some(w => entryTimes(w).length)
+  const timeCard = !STANDALONE && workouts.some(w => entryTimes(w).length)
   // With Effort off the time per exercise moves to the end of Lifts, so no part is a lone card.
   const simplePts = useSimplePts(exPts, curEx, p => (curMode === 'reps' && !repsOnly ? completedRepsOf(topSetOf(p.sets) || {}) || null : null))
   const hasEffortSect = effortCard || (effortOn && timeCard)

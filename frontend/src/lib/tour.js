@@ -69,11 +69,12 @@ export const STEPS = [
   { id: 'done', route: null, anchor: null },
 ]
 
-/** FitSmarter's own tour (fitsmarter/TourSteps.jsx has the words): seven stops, only Next to tap.
+/** FitSmarter's own tour (fitsmarter/TourSteps.jsx has the words): eight stops, only Next to tap.
  *  `screen`: the stop is a full screen of its own, with something to connect on it.
  *  `finger`: a finger taps the spotlight, to show where. */
 export const FS_STEPS = [
-  { id: 'fs-week', route: '/home', anchor: 'fs-week', finger: true },
+  { id: 'fs-week', route: '/start', anchor: 'fs-week', finger: true },
+  { id: 'fs-streak', route: '/home', anchor: 'fs-streak', finger: true },
   { id: 'fs-routines', route: '/plan', anchor: 'fs-routines', finger: true },
   { id: 'fs-body', route: '/body', anchor: 'fs-body', finger: true },
   { id: 'fs-compete', route: '/compete', anchor: 'fs-compete', finger: true },

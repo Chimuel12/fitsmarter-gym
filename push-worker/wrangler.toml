@@ -19,7 +19,7 @@ class_name = "Hub"
 tag = "v1"
 new_sqlite_classes = ["Hub"]
 
-# Compete live: one room per pair of phones, deleted after six minutes (src/room.js)
+# Live: one room per pair of phones, deleted after a day, or six minutes without a yes (src/room.js)
 [[durable_objects.bindings]]
 name = "ROOM"
 class_name = "Room"

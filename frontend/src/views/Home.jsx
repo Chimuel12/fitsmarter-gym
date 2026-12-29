@@ -10,10 +10,12 @@ import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { StreakRuleWelcome } from '../components/StreakRule.jsx'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
-import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, WorkoutRow, workoutDetailSheet } from '../sheets.jsx'
+import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, WorkoutRow, workoutDetailSheet, startFlow } from '../sheets.jsx'
 import { activitiesOf } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
 import SlideRow from '../fitsmarter/SlideRow.jsx'
+import NextUp from '../fitsmarter/NextUp.jsx'
+import StreakHero from '../fitsmarter/StreakHero.jsx'
 import { useUI } from '../store/useUI.js'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
@@ -63,7 +65,10 @@ function HistoryCard({ S, nav }) {
 }
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
-export default function Home() {
+/* FitSmarter splits it in two (App.jsx): `part` 'start' is the main screen, what to do now, and
+ * 'streak' the Streak tab, what you did. Without it, openGym's Home, both. */
+export default function Home({ part = '' } = {}) {
+  const now = part !== 'streak', past = part !== 'start'
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
@@ -161,12 +166,13 @@ export default function Home() {
   return <div className="narrow">
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
-      <div><h1>{user ? t('Hi {0}', user.name) : 'FitSmarter'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+      <div><h1>{part === 'streak' ? t('Streak') : user ? t('Hi {0}', user.name) : 'FitSmarter'}</h1><div className="sub">{part === 'streak' ? t('Weeks in a row you trained') : part ? t('Your next workouts') : today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>
     </div>
-    <TrainerNotice />
+    {now && <TrainerNotice />}
+    {part === 'streak' && <StreakHero S={S} info={streak} tally={tally} />}
 
-    <div className="card" data-tour="fs-week">
+    {now && <div className="card" data-tour="fs-week">
       {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
       {progChip && <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}><Icon name="calendar" /><span>{progChip}</span></button>}
       {/* A coach week runs by order, not by weekday, so its progress row stands in for the
@@ -175,7 +181,7 @@ export default function Home() {
       {rotating ? (queue ? <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} /> : <div className="empty">
         {t('No rotation yet. Add routines to it in the weekly schedule.')}
         <div style={{ marginTop: 10 }}><Button size="sm" variant="tinted" onClick={() => nav('/plan/schedule')}>{t('Set up the schedule')}</Button></div>
-      </div>) : <>
+      </div>) : part ? <NextUp S={S} doneToday={doneToday} /> : <>
         <div className="row between" style={{ marginBottom: 8 }}>
           <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
           <div className="small muted" style={{ fontWeight: 500 }}>{wkLabel}</div>
@@ -192,7 +198,7 @@ export default function Home() {
           routine name behind a green Start tag and read as still outstanding (issue #4).
           An in-progress session still wins — that one is happening right now. Tapping the
           row keeps working, so a second session in one day is a tap away, just not urged. */}
-      {splitDay ? apartSessions.map((x, i) => {
+      {part && !rotating ? null : splitDay ? apartSessions.map((x, i) => {
         const name = deriveSessionName(x.routines.map(r => r.name))
         return <div key={x.ids.join('+')} className="today-row today-split" data-tour={i ? undefined : 'today'} {...tappable(() => startOrPreview(x.ids))}>
           <div className="row" style={{ gap: 9, minWidth: 0 }}>
@@ -242,39 +248,42 @@ export default function Home() {
         </Button>
       </div>}
       <SeasonDeco spot="home-hero" />
-    </div>
+    </div>}
+    {part === 'start' && !S.active && <button type="button" className="fs-wbtn fs-wbtn-wide" onClick={() => startFlow([])}>
+      <span className="fs-wbtn-i"><Icon name="plus" /></span><span>{t('Start empty workout')}</span>
+    </button>}
 
-    {STANDALONE && <HistoryCard S={S} nav={nav} />}
+    {STANDALONE && past && <HistoryCard S={S} nav={nav} />}
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
-    <ReminderCard />
-    <RecapHomeCard S={S} />
+    {now && <ReminderCard />}
+    {past && <RecapHomeCard S={S} />}
 
     {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
-    <SeasonDeco spot="home-advent" />
+    {past && <SeasonDeco spot="home-advent" />}
 
     {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
-    {on('motivation') && <WrappedHomeCard S={S} />}
+    {past && on('motivation') && <WrappedHomeCard S={S} />}
 
     {/* What has rested and what is still recovering, kindly (lib/recovery-hint.js). */}
-    {on('health') && <RecoveryHint S={S} />}
+    {now && on('health') && <RecoveryHint S={S} />}
 
     {/* A deload week now or next, or a lighter week suggested (lib/deload-cycle.js). */}
-    <DeloadCard S={S} />
+    {now && <DeloadCard S={S} />}
 
     {/* This month's three challenges and how far you are (lib/challenges.js). */}
-    <ChallengesCard S={S} />
+    {past && <ChallengesCard S={S} />}
 
     {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
         arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}
-    {on('checkin') && (
+    {now && on('checkin') && (
       <div className="card tap-host checkin-card">
         <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
           action={<Icon name="chevronRight" className="chev" />} />
       </div>
     )}
 
-    {!S.routines.length && !S.active && (
+    {now && !S.routines.length && !S.active && (
       <div className="card">
         <CardHead icon="calendar" title={t('Welcome!')} sub={t('Set up your weekly routine to get going, or grab a ready-made starter plan.')} />
         <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
@@ -284,9 +293,9 @@ export default function Home() {
 
     {/* A new profile picks how forgiving its streak is, once, right under the plan it starts with
         (components/StreakRule.jsx). */}
-    {on('motivation') && S.streakRuleAsk === true && !S.streakRule && <StreakRuleWelcome />}
+    {past && on('motivation') && S.streakRuleAsk === true && !S.streakRule && <StreakRuleWelcome />}
 
-    {on('body') && S.showWeightCard !== false && <div className="card">
+    {past && on('body') && S.showWeightCard !== false && <div className="card">
       {/* one trailing action, Log; the goal lives with the goal line and the weigh-ins below (P2) */}
       <CardHead icon="scale" tint="var(--teal)" title={t('Body weight')} className="bw-head"
         action={<Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>} />
@@ -326,7 +335,8 @@ export default function Home() {
 
     {/* The streak opens its calendar from its text (CardHead open); the weekly-sets line and the
         party banner are buttons of their own beside it, not inside a card that is a button. */}
-    {on('motivation') ? <div className="card tap-host streak-card">
+    {part ? past && S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div>
+      : on('motivation') ? <div className="card tap-host streak-card">
       <SeasonDeco spot="home-streak" />
       {/* in season, a Santa hat on the flame (components/Seasonal.jsx) */}
       <CardHead className="streak-head" glyph={<span className="streak-flame-wrap"><StreakFlame lit={streak.current > 0} /><SeasonDeco spot="streak-flame" /></span>}

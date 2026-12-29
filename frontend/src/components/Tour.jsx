@@ -11,6 +11,7 @@
 // plan tutorial builds its routine in a copy until Save, and the data tutorial edits a copy with a
 // pretend workout in it (useStore enterTourSandbox): none of those copies is saved or synced, and
 // each is gone the moment the tour leaves the stops that use it, finished, skipped or closed.
+import { HOME } from '../lib/home-route.js'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -369,7 +370,7 @@ function Run({ at, flow = 'tour', health = false }) {
     // A screen that was only there in a copy (the practice workout, the routine not saved) is not
     // left on screen without its data.
     const gone = /^\/plan\/r\//.test(path) && !useStore.getState().S.routines.some(r => '/plan/r/' + r.id === path)
-    if (path === '/workout' || (!tutorial && completed)) nav('/home', { replace: true })
+    if (path === '/workout' || (!tutorial && completed)) nav(HOME, { replace: true })
     else if (gone) nav('/plan', { replace: true })
   }
   const go = dir => {

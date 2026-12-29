@@ -1,4 +1,4 @@
-// FitSmarter: a small link at the end of Settings → Cloud & AI (it was on Compete live).
+// FitSmarter: a row in Settings → About & updates.
 import { useEffect, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -8,10 +8,7 @@ import './fitsmarter.css'
 const toast = m => { try { useUI.getState().toast?.(m, { ms: 5000 }) } catch { /* no toast here */ } }
 
 /** The old Compete (groups, feed) kept an account; who had one can still download or delete it. */
-export default function OldAccount() {
-  const open = () => useUI.getState().openSheet(close => <OldAccountSheet close={close} />)
-  return <button type="button" className="fs-live-old" onClick={open}>{t('Old Compete account')}</button>
-}
+export const oldAccountSheet = () => useUI.getState().openSheet(close => <OldAccountSheet close={close} />)
 function OldAccountSheet({ close }) {
   const [st, setSt] = useState({ loading: true })
   useEffect(() => {

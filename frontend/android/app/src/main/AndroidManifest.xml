@@ -53,6 +53,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="opengym.ch" android:pathPattern="/routines/.*/" />
             </intent-filter>
+            <!-- FitSmarter: a workout someone shared (src/fitsmarter/workout-link.js), straight into the
+                 app. Verified by that server's /.well-known/assetlinks.json (ai-worker/src/workout.js). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="fitsmarter-ai.fitsmarter-push.workers.dev" android:pathPrefix="/w/" />
+            </intent-filter>
             <!-- opengym://nfc?... from opengym.ch/nfc, the page a sticker opens in a browser, and
                  opengym://r#<routine> from opengym.ch/r. -->
             <intent-filter>

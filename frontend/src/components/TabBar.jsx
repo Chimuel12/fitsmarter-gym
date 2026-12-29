@@ -9,6 +9,8 @@ import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import { retapTab } from '../lib/scroll-top.js'
+import { STANDALONE } from '../lib/demo.js'
+import { HOME } from '../lib/home-route.js'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -36,9 +38,9 @@ export default function TabBar({ onStart, onPick }) {
   // Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
   if (!user && !isGuest) return null
-  const cur = loc.pathname.split('/')[1] || 'home'
+  const cur = loc.pathname.split('/')[1] || HOME.slice(1)
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
-  const PARENT = { history: 'stats', 'structural-balance': 'stats', tools: 'stats', 'progress-photos': 'stats', measurements: 'stats', settings: 'home', checkin: 'home', muscles: 'library', trainer: 'home' }
+  const PARENT = { history: 'stats', 'structural-balance': 'stats', tools: 'stats', 'progress-photos': 'stats', measurements: 'stats', settings: HOME.slice(1), checkin: HOME.slice(1), cloud: HOME.slice(1), muscles: 'library', trainer: 'home' }
   const parent = cur === 'muscles' && loc.state?.from === '/stats' ? 'stats' : PARENT[cur]
   const on = k => cur === k || parent === k
 
@@ -53,6 +55,8 @@ export default function TabBar({ onStart, onPick }) {
   const startWorkout = () => {
     // The press was held: the picker is open already, and this click is its release.
     if (hold.current === 'fired') { hold.current = null; return }
+    // FitSmarter: Start is the main screen; the button goes there first, and starts from there.
+    if (STANDALONE && !S.active && cur !== 'start') { switchTab('/start'); return }
     if (!S.active) {
       // Settings → Workout → Start button (#930): every tap asks which workout.
       if (S.startPick === 'ask' && onPick) { onPick(); return }
@@ -81,7 +85,7 @@ export default function TabBar({ onStart, onPick }) {
 
   return (
     <nav id="tabbar">
-      <Tab active={on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
+      <Tab active={on('home')} icon={STANDALONE ? 'flame' : 'house'} label={t(STANDALONE ? 'Streak' : 'Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
       <Tab active={on('plan')} icon="clipboard" label={t('Workout')} onClick={() => switchTab('/plan')} tour="tab-plan" />
       {/* On the workout screen itself there is nothing to resume, so the button reads as the
           tab it is and stays lit (#29); anywhere else it brings you back to the exercise you
@@ -90,7 +94,7 @@ export default function TabBar({ onStart, onPick }) {
           A live session you stepped away from shows its running time instead of a word, the
           button still named Resume; a past workout being edited or logged after the fact has no
           clock to run. */}
-      <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
+      <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + ((S.active ? cur === 'workout' : on('start')) ? ' on' : '')} onClick={startWorkout}
         onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
         onContextMenu={e => { if (!S.active && onPick) e.preventDefault() }}
         aria-label={running ? t('Resume') : undefined}>
@@ -100,7 +104,7 @@ export default function TabBar({ onStart, onPick }) {
       </button>
       {/* FitSmarter: the body hub takes the Exercises tab; the library is one tap away from it */}
       <Tab active={on('body') || on('library') || on('stats')} icon="dumbbell" label={t('Body')} onClick={() => switchTab('/body')} tour="tab-library" />
-      <Tab active={on('compete')} icon="trophy" label={t('Compete live')} onClick={() => switchTab('/compete')} />
+      <Tab active={on('compete')} icon="heart" label={t('Live')} onClick={() => switchTab('/compete')} />
     </nav>
   )
 }

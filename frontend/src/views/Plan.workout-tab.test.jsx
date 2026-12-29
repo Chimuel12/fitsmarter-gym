@@ -69,9 +69,10 @@ describe('the Workout tab', () => {
     expect(card('Push A')).toBeUndefined()
   })
 
-  it('a card’s menu edits, duplicates, moves and deletes the routine', () => {
+  it('holding a card edits, duplicates, moves and deletes the routine', () => {
     mount()
-    click(card('Back').querySelector('.fs-rmore'))
+    expect(card('Back').querySelector('.fs-rmore')).toBeNull()
+    act(() => { card('Back').querySelector('.fs-rtop').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })) })
     expect(menuSheet.mock.calls.at(-1)[0].items.map(i => i.label)).toEqual(['Edit routine', 'Duplicate', 'Move to folder', 'Delete routine'])
   })
 })

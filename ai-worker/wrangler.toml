@@ -12,6 +12,16 @@ OPENAI_VERIFICATION = "yxN9ZP4N062_-04i9JRd5OgpoGXSDqRz7FutmbmHxV0"
 # ChatGPT's page for FitSmarter, once OpenAI approves the plugin (https://chatgpt.com/...). Empty: the app says "Soon".
 CHATGPT_URL = ""
 
+# FitSmarter on Google Play, once anyone can install it (production, not closed testing). Empty: a
+# shared workout opens the browser version for people without the app.
+STORE_URL = ""
+
+# Shared workout links: at most 20 made per minute from one address
+[[ratelimits]]
+name = "SHARE_LIMIT"
+namespace_id = "1718"
+simple = { limit = 20, period = 60 }
+
 [[durable_objects.bindings]]
 name = "BOX"
 class_name = "Box"
