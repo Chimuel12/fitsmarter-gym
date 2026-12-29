@@ -10,7 +10,7 @@ import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { StreakRuleWelcome } from '../components/StreakRule.jsx'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
-import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, WorkoutRow, workoutDetailSheet, startFlow } from '../sheets.jsx'
+import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, WorkoutRow, workoutDetailSheet } from '../sheets.jsx'
 import { activitiesOf } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
 import SlideRow from '../fitsmarter/SlideRow.jsx'
@@ -172,7 +172,7 @@ export default function Home({ part = '' } = {}) {
     {now && <TrainerNotice />}
     {part === 'streak' && <StreakHero S={S} info={streak} tally={tally} />}
 
-    {now && <div className="card" data-tour="fs-week">
+    {now && <div className={part && !rotating ? 'fs-startbox' : 'card'} data-tour="fs-week">
       {/* A running programme (lib/programmes.js) wrote this week's plan: where it stands, one tap from its screen. */}
       {progChip && <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}><Icon name="calendar" /><span>{progChip}</span></button>}
       {/* A coach week runs by order, not by weekday, so its progress row stands in for the
@@ -249,9 +249,6 @@ export default function Home({ part = '' } = {}) {
       </div>}
       <SeasonDeco spot="home-hero" />
     </div>}
-    {part === 'start' && !S.active && <button type="button" className="fs-wbtn fs-wbtn-wide" onClick={() => startFlow([])}>
-      <span className="fs-wbtn-i"><Icon name="plus" /></span><span>{t('Start empty workout')}</span>
-    </button>}
 
     {STANDALONE && past && <HistoryCard S={S} nav={nav} />}
 

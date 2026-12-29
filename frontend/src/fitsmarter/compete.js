@@ -271,7 +271,7 @@ export function board(posts, members, period, metric) {
   members.forEach(p => { tot[p.uid] = { p, v: 0, n: 0 } })
   const inP = posts.filter(p => p.start >= since)
   inP.forEach(p => { const t = tot[p.uid] || (tot[p.uid] = { p: { uid: p.uid, name: p.name, photo: p.photo }, v: 0, n: 0 }); t.v += METRICS[metric].f(p); t.n++ })
-  if (metric === 'tiers') { // tier points (Bronze 1 … Symmetric 8) of each member's best lift per exercise
+  if (metric === 'tiers') { // tier points (Bronze 1 … Legend 9) of each member's best lift per exercise
     const best = {}
     inP.forEach(p => (p.lifts || []).forEach(l => { const k = p.uid + '|' + l.ex; best[k] = Math.max(best[k] || 0, l.pct || 0) }))
     Object.values(tot).forEach(t => { t.v = 0 })

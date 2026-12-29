@@ -15,13 +15,14 @@ import { MUSCLES, INERT, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
 import { CATALOGUE, exerciseOf, isClassicEx } from '../lib/exercises.js'
 import { exerciseNameFor } from '../lib/i18n-core.js'
 import { t } from '../lib/i18n.js'
-import { TIERS, TIER_TEXT, tierFor, tierIndex, topTxt, profileOf, muscleTiers, overall, nextTier, weightAtTop, rateOf, isRepsRated, GAP } from './tiers.js'
+import { TIERS, tierFor, tierIndex, topTxt, profileOf, muscleTiers, overall, nextTier, weightAtTop, rateOf, isRepsRated, GAP } from './tiers.js'
 import { changesSince, markSeen } from './progress.js'
 import { SKINS, skinOf, skinLevel, skinClasses, muscleScale, nextSkin } from './skins.js'
 import { LookDefs } from './looks.jsx'
 import { syncOnOpen, syncNow } from './cloud.js'
 import { useCloud } from './Cloud.jsx'
 import { STANDALONE } from '../lib/demo.js'
+import { BADGE, BadgeDefs, TierBadge } from './TierBadge.jsx'
 import './fitsmarter.css'
 
 const HEIGHT_KEY = 'fs_height'
@@ -41,26 +42,12 @@ function useGeometry() {
   return g
 }
 
-/* ---------- gems: one shape per tier, gradients from the hub's shared <defs> ---------- */
-const SHAPES = {
-  iron: 'M12 2 L21 6 L21 14 Q21 20 12 23 Q3 20 3 14 L3 6 Z', bronze: 'M12 2 L21 6 L21 14 Q21 20 12 23 Q3 20 3 14 L3 6 Z',
-  silver: 'M12 1.5 L22.5 12 L12 22.5 L1.5 12 Z', gold: 'M12 1.5 L22.5 9 L18.5 22 L5.5 22 L1.5 9 Z', ruby: 'M12 1.5 L20 5 L22.5 13 L17 21.5 L7 21.5 L1.5 13 L4 5 Z',
-  emerald: 'M7 1.5 L17 1.5 L22.5 7 L22.5 17 L17 22.5 L7 22.5 L1.5 17 L1.5 7 Z', diamond: 'M5 4 L19 4 L23 9 L12 22.5 L1 9 Z', champion: 'M2 6 L7 10 L12 2 L17 10 L22 6 L20 21 L4 21 Z',
-  olympian: 'M12 1.5 L22.5 7 L1.5 7 Z M2.5 8.2 H21.5 V10 H2.5 Z M4 11 H7 V19 H4 Z M10.5 11 H13.5 V19 H10.5 Z M17 11 H20 V19 H17 Z M2 20 H22 V22.5 H2 Z',
-}
-export function Gem({ tier, size = 24 }) {
-  const spark = <path d="M12 8 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1z" fill="#fff" opacity=".85" />
-  return <svg className="fs-gem" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-    {tier.id === 'symmetric' ? <circle cx="12" cy="12" r="10.5" fill="url(#fsg-orb)" />
-      : <path d={SHAPES[tier.id]} fill={`url(#fsg-${tier.id})`} stroke="rgba(255,255,255,.35)" strokeWidth=".8" />}
-    {spark}
-  </svg>
-}
+/* ---------- the level badges (TierBadge.jsx), colours from the hub's shared <defs> ---------- */
+export const Gem = ({ tier, size }) => <TierBadge id={tier.id} size={size} />
 export function GemDefs() {
   return <svg className="fs-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
-    {TIERS.map(tr => <linearGradient key={tr.id} id={`fsg-${tr.id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={tr.c} /><stop offset="1" stopColor={tr.c2} /></linearGradient>)}
     {Object.entries(SKINS).map(([id, s]) => <linearGradient key={id} id={`fsskin-${id}`} x1="0" y1="0" x2=".6" y2="1">{s.stops.map((c, i) => <stop key={i} offset={i / (s.stops.length - 1)} stopColor={c} />)}</linearGradient>)}
-    <radialGradient id="fsg-orb" cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#fff" /><stop offset=".25" stopColor="#9CC2FF" /><stop offset="1" stopColor="#2F5BFF" /></radialGradient>
+    <BadgeDefs />
   </defs></svg>
 }
 
@@ -284,16 +271,16 @@ const whyText = n => {
 const dayText = ts => (ts ? new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '')
 const BENCH = () => CATALOGUE.find(e => (e.n || '').toLowerCase() === 'barbell bench press')
 
-export function levelsSheet(prof) {
+export function levelsSheet(prof, now = '') {
   const ex = BENCH()
   useUI.getState().openSheet(close => <div className="fs-sheet">
     <GemDefs />
     <h2>{t('Strength levels')}</h2>
     <p className="fs-muted">{t('Every set you log becomes a 10-rep equivalent and is compared with gym-goers of your sex, body weight, age and height. Each muscle takes the level of its best exercise.')}</p>
-    <div className="fs-lvls">{TIERS.slice(1).map(tr => <div key={tr.id} className="fs-lvl">
-      <Gem tier={tr} size={34} />
-      <div><b>{tr.n} <span>{t('top {0}%', tr.top)}</span></b><small>{t(TIER_TEXT[tr.id])}</small></div>
-      {ex && <em>{fmtW(weightAtTop(ex, tr.top, prof), prof.unit)}</em>}
+    <div className="fs-lvls">{TIERS.slice(1).map(tr => <div key={tr.id} className={'fs-lvl' + (tr.id === now ? ' on' : '')} style={{ '--tc': BADGE[tr.id][1], '--tl': BADGE[tr.id][0] }}>
+      <Gem tier={tr} size={62} />
+      <div><b>{tr.n}</b><small>{t('Top {0}%', tr.top)}<i><u style={{ width: Math.max(4, tr.top) + '%' }} /></i></small></div>
+      <em>{tr.id === now && <strong>{t('You')}</strong>}{ex && fmtW(weightAtTop(ex, tr.top, prof), prof.unit)}</em>
     </div>)}</div>
     <p className="fs-muted fs-small">{prof.weight
       ? t('Right column: barbell bench press, total weight × 10 reps for each level, for you ({0}).', fmtW(prof.weight, prof.unit))
@@ -438,10 +425,10 @@ export default function Hub() {
       <GemDefs /><LookDefs />
       <div className="fs-tiers">{TIERS.slice(1).map(tr => <button key={tr.id} className={(forced ? forced === tr.id : ov?.tier.id === tr.id) ? 'on' : ''}
         onClick={() => setPeek(p => (p === tr.id ? null : tr.id))} aria-label={t('See the body at {0}', tr.n)} aria-pressed={forced === tr.id}>
-        <Gem tier={tr} size={24} /><small>{t('{0}%', tr.top)}</small></button>)}</div>
+        <Gem tier={tr} size={30} /><small>{t('{0}%', tr.top)}</small></button>)}</div>
       <div className={'fs-peekbar' + (forced || missing ? '' : ' alone')}>{forced
         ? <><span>{t('Preview: {0}', TIERS[tierIndex(forced)].n)}</span><button onClick={() => { setPeek(null); if (location.hash.includes('skin=')) location.hash = '#/body' }}>{t('Back to my body')}</button></>
-        : <>{missing && <button onClick={profile}>{t('For accurate levels')}</button>}<button onClick={() => levelsSheet(prof)}>{t('What the levels mean')}</button></>}</div>
+        : <>{missing && <button onClick={profile}>{t('For accurate levels')}</button>}<button onClick={() => levelsSheet(prof, ov?.tier.id)}>{t('What the levels mean')}</button></>}</div>
       <div data-tour="fs-body" className={'fs-stage skin-' + skin + ' ' + skinClasses(level) + (fx ? ' fx-now-' + fx.dir : '')} style={{ '--skin-a': SKINS[skin].stops[0], '--skin-b': SKINS[skin].stops.at(-1) }}>
         {moves.length > 0 && <div className="fs-delta" role="status" onClick={() => setMoves([])}>{[...moves.filter(x => x.dir === 'up').slice(0, 3), ...moves.filter(x => x.dir === 'down').slice(0, 2)].map(x => <div key={x.slug} className={x.dir}>
           <i>{x.dir === 'up' ? '▲' : '▼'}</i><b>{t(MUSCLE_NAME[x.slug])}</b><span>{x.from ? x.from.n : t('Untrained')} → {x.to ? x.to.n : t('Untrained')}</span></div>)}
@@ -450,7 +437,7 @@ export default function Hub() {
         {fx && <div key={fx.id} className={'fs-fx ' + fx.dir} aria-hidden="true"><span className="fs-fx-wave" />
           {Array.from({ length: 22 }, (_, i) => <i key={i} style={{ '--i': i, '--x': ((i * 37) % 100) + '%' }} />)}<b>{fx.dir === 'up' ? '▲' : '▼'}</b></div>}
         {level >= 7 && <div className="fs-particles" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>}
-        <div className="fs-call tl">{ov ? <Gem tier={ov.tier} size={34} /> : null}<b>{t('Overall')}</b><small>{ov ? `${ov.tier.n} · ${t('top {0}%', topTxt(ov.pct))}` : t('No lifts yet')}</small></div>
+        <div className="fs-call tl">{ov ? <Gem tier={ov.tier} size={46} /> : null}<b>{t('Overall')}</b><small>{ov ? `${ov.tier.n} · ${t('top {0}%', topTxt(ov.pct))}` : t('No lifts yet')}</small></div>
         {g ? <Turntable ratio={ratioOf(g.front.vb)} front={<Fade k={skin + level}><Body view={g.front} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} /></Fade>}
           back={<Fade k={skin + level}><Body view={g.back} map={shown} onMuscle={onMuscle} skin={skin} level={level} moved={moved} /></Fade>} /> : <div className="fs-bodies ph" />}
         {g && <button className="fs-sharebtn" onClick={() => shareBody(level >= 0 ? TIERS[level] : null)} aria-label={t('Share')}>{t('Share')}</button>}

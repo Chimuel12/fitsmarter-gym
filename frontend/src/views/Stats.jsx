@@ -973,7 +973,7 @@ export default function Stats() {
       />
     </div>
 
-    {workouts.length > 0 && <>
+    {!STANDALONE && workouts.length > 0 && <>
       <div className="row between stats-list-h">
         <h4 className="sec" style={{ margin: 0 }}>{t('Recent workouts')}</h4>
         <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All')} {workouts.length}</Button>

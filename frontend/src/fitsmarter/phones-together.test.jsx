@@ -51,7 +51,7 @@ describe('Hold phones together', () => {
     const f = liveState().friends[0]
     expect(f.end - Date.now()).toBeGreaterThan(23.9 * 36e5)
     expect(f.feed.posts[0]).toMatchObject({ t: 'Leg Day', kg: 480 })
-    expect(a.querySelectorAll('.fs-post').length).toBeGreaterThan(0); expect(a.textContent).toContain('Fran')
+    expect(a.querySelectorAll('.fs-lp').length).toBeGreaterThan(0); expect(a.textContent).toContain('Fran')
   }, 15000)
   it('only the first hears the second', async () => { air.deaf.add(2); expect(await meet()).toEqual([true, true]) }, 15000)
   it('only the second hears the first', async () => { air.deaf.add(1); expect(await meet()).toEqual([true, true]) }, 15000)

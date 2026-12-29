@@ -20,7 +20,7 @@ const POLL_MS = 20000
 export const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?'
 const HUES = [214, 330, 262, 24, 168, 290, 45, 190]
 const hue = n => HUES[[...String(n)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length]
-export const Face = ({ name, ring = false, gone = false }) => <span className={'fs-face' + (ring ? ' ring' : '') + (gone ? ' gone' : '')} aria-hidden="true"><i style={{ '--h': hue(name) }}>{initials(name)}</i></span>
+export const Face = ({ name, ring = false, gone = false }) => <span className={'fs-av' + (ring ? ' ring' : '') + (gone ? ' gone' : '')} aria-hidden="true"><i style={{ '--h': hue(name) }}>{initials(name)}</i></span>
 
 function useBody(S) {
   const [b, set] = useState(null)
@@ -59,21 +59,21 @@ function Post({ p, who, S, body, openProfile }) {
   const slid = e => { const el = e.currentTarget; setAt(Math.max(0, Math.min(cards.length - 1, Math.round(Math.abs(el.scrollLeft) / (el.clientWidth || 1))))) }
   const twice = () => { const n = Date.now(); if (n - tap.current < 320) { heart(true); tap.current = 0 } else tap.current = n }
   const likes = [...(on ? [t('you')] : []), ...liked]
-  return <article className="fs-post">
+  return <article className="fs-lp">
     <header>
-      <button type="button" className="fs-post-who" onClick={openProfile}><Face name={who.name} ring={!mine} /><span><b>{who.name}</b><small>{p.t}</small></span></button>
+      <button type="button" className="fs-lp-who" onClick={openProfile}><Face name={who.name} ring={!mine} /><span><b>{who.name}</b><small>{p.t}</small></span></button>
       {!mine && <button type="button" className="iconbtn" aria-label={t('Options for {0}', who.name)} onClick={() => friendMenu(who, openProfile)}><Icon name="more" /></button>}
     </header>
-    <div className="fs-post-pics" onScroll={slid} onClick={twice}>{cards.map(c => <Card key={c} id={c} model={model} body={body} name={who.name} kg={p.kg} bg={mine ? 'blue' : 'dark'} />)}</div>
-    {pop > 0 && <span key={pop} className="fs-post-pop" aria-hidden="true"><Heart on /></span>}
-    <div className="fs-post-acts">
-      {mine ? <span className="fs-post-btn"><Heart on={liked.length > 0} /></span>
-        : <button type="button" className="fs-post-btn" aria-pressed={on} aria-label={t('Like')} onClick={() => heart(!on)}><Heart on={on} /></button>}
-      {!mine && <button type="button" className="fs-post-btn" aria-label={t('Compare')} onClick={openProfile}><Icon name="chart" /></button>}
-      {cards.length > 1 && <span className="fs-post-dots" aria-hidden="true">{cards.map((c, i) => <i key={c} className={i === at ? 'on' : ''} />)}</span>}
+    <div className="fs-lp-pics" onScroll={slid} onClick={twice}>{cards.map(c => <Card key={c} id={c} model={model} body={body} name={who.name} kg={p.kg} bg={mine ? 'blue' : 'dark'} />)}</div>
+    {pop > 0 && <span key={pop} className="fs-lp-pop" aria-hidden="true"><Heart on /></span>}
+    <div className="fs-lp-acts">
+      {mine ? <span className="fs-lp-btn"><Heart on={liked.length > 0} /></span>
+        : <button type="button" className="fs-lp-btn" aria-pressed={on} aria-label={t('Like')} onClick={() => heart(!on)}><Heart on={on} /></button>}
+      {!mine && <button type="button" className="fs-lp-btn" aria-label={t('Compare')} onClick={openProfile}><Icon name="chart" /></button>}
+      {cards.length > 1 && <span className="fs-lp-dots" aria-hidden="true">{cards.map((c, i) => <i key={c} className={i === at ? 'on' : ''} />)}</span>}
     </div>
-    {likes.length > 0 && <p className="fs-post-likes">{t('Liked by {0}', likes.join(', '))}</p>}
-    <p className="fs-post-cap"><b>{who.name}</b> {[p.t, p.dur, tn('{0} exercise', '{0} exercises', p.l.length)].filter(Boolean).join(' · ')}</p>
+    {likes.length > 0 && <p className="fs-lp-likes">{t('Liked by {0}', likes.join(', '))}</p>}
+    <p className="fs-lp-cap"><b>{who.name}</b> {[p.t, p.dur, tn('{0} exercise', '{0} exercises', p.l.length)].filter(Boolean).join(' · ')}</p>
     <time>{t('{0} ago', span(Date.now() - p.at))}</time>
   </article>
 }

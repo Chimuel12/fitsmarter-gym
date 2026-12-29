@@ -14,6 +14,7 @@ import { musclesOf } from '../lib/muscles.js'
 import { FAMILIES, familyOf } from './families.js'
 
 /* ---------- tiers: boundaries from the reference table ---------- */
+// The ids are older than the names (Champion, Symmetric, Olympian): saved data and styles use them.
 export const TIERS = [
   { id: 'iron', n: 'Iron', top: 100, c: '#7B828C', c2: '#4A5058' },
   { id: 'bronze', n: 'Bronze', top: 90, c: '#C98B5B', c2: '#7A4A2A' },
@@ -22,10 +23,10 @@ export const TIERS = [
   { id: 'ruby', n: 'Ruby', top: 50, c: '#F25C6B', c2: '#A3162B' },
   { id: 'emerald', n: 'Emerald', top: 35, c: '#43D689', c2: '#127A45' },
   { id: 'diamond', n: 'Diamond', top: 20, c: '#BFEFFF', c2: '#4FB3E8' },
-  { id: 'champion', n: 'Champion', top: 10, c: '#C9A6FF', c2: '#7B4DFF' },
-  { id: 'symmetric', n: 'Symmetric', top: 5, c: '#7FB2FF', c2: '#2F5BFF' },
+  { id: 'champion', n: 'Amethyst', top: 10, c: '#C9A6FF', c2: '#7B4DFF' },
+  { id: 'symmetric', n: 'Master', top: 5, c: '#7FB2FF', c2: '#2F5BFF' },
   // the best there is: a Greek statue in white marble
-  { id: 'olympian', n: 'Olympian', top: 1, c: '#FFFFFF', c2: '#C9BFAE' },
+  { id: 'olympian', n: 'Legend', top: 1, c: '#FFFFFF', c2: '#C9BFAE' },
 ]
 export const TIER_TEXT = {
   iron: 'Just starting. Every lifter begins here.',

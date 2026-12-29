@@ -42,6 +42,15 @@ describe('Start', () => {
     expect(l.slice(0, 2).map(x => x.day)).toEqual(['Today', 'Tomorrow']); expect(l.map(x => x.day).join()).not.toMatch(/\d/)
   })
 })
+describe('the styles', () => {
+  // Live's round faces and the flame once took the names of the body's parts: it shrank and wobbled
+  it('no animation is defined twice, and the body keeps its own class names', async () => {
+    const { readFileSync } = await import('node:fs')
+    const css = readFileSync('src/fitsmarter/fitsmarter.css', 'utf8'), names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1])
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([])
+    expect(css).not.toMatch(/\.fs-face\{[^}]*(width|height|display)/); expect(css.match(/^\.fs-next\{/gm)).toHaveLength(1)
+  })
+})
 describe('press and hold', () => {
   it('opens the options and the release is not a tap; a tap and a scroll are not a hold', async () => {
     vi.useFakeTimers()
