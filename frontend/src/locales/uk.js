@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "Спорт зараховується в серію",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Спорт поза залом. Його видно в історії й календарі та втомлює задіяні м’язи, але не додає підходів.",
   "Add the exercises": "Додати вправи",
+  "Privacy policy": "Політика конфіденційності",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Воно надійшло без вправ. Додай їх, і воно зарахується до твоїх м’язів, рекордів і прогресу.",
   "Check off at least one set first.": "Спершу познач хоча б один підхід.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, твій годинник, Runna й компанія: їхні тренування видно в календарі, і вони втомлюють правильні м’язи. Без підходів, без об’єму.",

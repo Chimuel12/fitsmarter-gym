@@ -70,6 +70,9 @@ describe('Live posts', () => {
   const S = { unit: 'kg', liveName: 'A', workouts: [w('old', 9), w('a', 2), w('b', 0)], activities: { x: { d: isoOf(today), sport: 'gym', min: 50, kcal: 400, src: 'hc' }, y: { d: isoOf(today), sport: 'run', min: 30, src: 'manual' } } }
   it('the last seven days, newest first, without the note', () => {
     const p = postsOf(S, +today)
+    // A session filled in from Apple Health keeps its time and length on the phone.
+    const first = S.workouts.at(-1), [h] = postsOf({ ...S, workouts: [{ ...first, activity: { id: 'x', src: 'ah' } }] }, +today)
+    expect(h.dur).toBe(''); expect(h.at).not.toBe(first.end); expect(h.l.length).toBeGreaterThan(0)
     expect(p.map(x => x.id)).toEqual(['b', 'a']); expect(JSON.stringify(p)).not.toContain('secret')
     expect(p[0]).toMatchObject({ kg: 80, l: [{ s: 1 }] }); expect(postModel(p[0], 'lb').stats[1].value).toBe('176 lb')
   })

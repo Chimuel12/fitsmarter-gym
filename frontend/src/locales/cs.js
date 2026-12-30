@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "Sport se počítá do série",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Sport mimo posilovnu. Ukáže se v historii a kalendáři a unaví svaly, které použil, ale nepřidá série.",
   "Add the exercises": "Přidat cviky",
+  "Privacy policy": "Zásady ochrany soukromí",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Přišlo to bez cviků. Přidej je a započítá se to do svalů, rekordů i pokroku.",
   "Check off at least one set first.": "Nejdřív odškrtni aspoň jednu sérii.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, tvoje hodinky, Runna a spol.: jejich tréninky se ukážou v kalendáři a unaví ty správné svaly. Žádné série, žádný objem.",

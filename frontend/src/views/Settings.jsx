@@ -57,6 +57,8 @@ import { GymAppRow } from '../fitsmarter/GymApp.jsx'
 import { DEMO, REPO, STANDALONE } from '../lib/demo.js'
 import { HOME } from '../lib/home-route.js'
 import { IDEAS_TO, ideaSheet } from '../fitsmarter/Feedback.jsx'
+import { PRIVACY_URL } from '../fitsmarter/compete.js'
+import { IOS_APP } from '../fitsmarter/Compete.jsx'
 import { dropLinks } from '../fitsmarter/workout-link.js'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
@@ -1309,7 +1311,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       {/* FitSmarter: rarely needed, so not on Cloud & AI: an AI added by hand, the old account's data. */}
       {STANDALONE && <Section>
         <Row icon="lock" iconTint="var(--grey)" title={t('Sign-in code for an AI')} accessory="chevron" onClick={() => import('../fitsmarter/Cloud.jsx').then(m => m.byHandSheet())} />
-        <Row icon="person" iconTint="var(--grey)" title={t('Old Compete account')} accessory="chevron" onClick={() => import('../fitsmarter/OldAccount.jsx').then(m => m.oldAccountSheet())} />
+        {/* Not on the iPhone: its app never had Compete, so it never loads Firebase either. */}
+        {!IOS_APP && <Row icon="person" iconTint="var(--grey)" title={t('Old Compete account')} accessory="chevron" onClick={() => import('../fitsmarter/OldAccount.jsx').then(m => m.oldAccountSheet())} />}
       </Section>}
       {/* What this copy of the app sent where since it started (lib/net-log.js), phone app only. */}
       {MOBILE && <Section>
@@ -1343,7 +1346,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           which build you are running, or whether an update actually installed. */}
       {STANDALONE ? <div className="dim small sp-version">
         FitSmarter v{__APP_VERSION__}<br />
-        <a href="#" onClick={e => { e.preventDefault(); legalSheet() }}><span>{t('Legal notices')}</span></a>
+        <a href="#" onClick={e => { e.preventDefault(); legalSheet() }}><span>{t('Legal notices')}</span></a><br />
+        <a href={PRIVACY_URL} target="_blank" rel="noopener"><span>{t('Privacy policy')}</span></a>
       </div> : <div className="dim small sp-version">
         FitSmarter v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
         <a href="https://github.com/Chimuel12/fitsmarter-gym" target="_blank" rel="noopener"><span>{t('Source code')}</span></a><br />

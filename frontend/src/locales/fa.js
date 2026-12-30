@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "ورزش در رکورد پیاپی حساب می‌شود",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "ورزش بیرون از باشگاه. در تاریخچه و تقویمت دیده می‌شود و عضلاتی را که به کار برده خسته می‌کند، اما ستی اضافه نمی‌کند.",
   "Add the exercises": "تمرین‌ها را اضافه کن",
+  "Privacy policy": "سیاست حریم خصوصی",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "بدون تمرین رسیده است. آن‌ها را اضافه کن تا برای عضلات، رکوردها و پیشرفتت حساب شود.",
   "Check off at least one set first.": "اول دست‌کم یک ست را علامت بزن.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava، ساعتت، Runna و دوستان: جلسه‌هایشان در تقویمت دیده می‌شود و عضلات درست را خسته می‌کند. بدون ست، بدون حجم.",

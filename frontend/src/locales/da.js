@@ -191,6 +191,7 @@ export default {
   "Sport counts for the streak": "Sport tæller med i streaken",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Sport uden for centret. Det vises i din historik og kalender og trætter de muskler, det brugte, men tilføjer ingen sæt.",
   "Add the exercises": "Tilføj øvelserne",
+  "Privacy policy": "Privatlivspolitik",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Den kom uden øvelser. Tilføj dem, så tæller den med for dine muskler, dine rekorder og din fremgang.",
   "Check off at least one set first.": "Sæt først flueben ved mindst ét sæt.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, dit ur, Runna og co.: deres pas vises i din kalender og trætter de rigtige muskler. Ingen sæt, ingen volumen.",

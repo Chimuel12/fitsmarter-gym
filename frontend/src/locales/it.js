@@ -196,6 +196,7 @@ export default {
   "Sport counts for the streak": "Lo sport conta per la serie",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Sport fuori dalla palestra. Compare nella cronologia e nel calendario e stanca i muscoli che ha usato, ma non aggiunge serie.",
   "Add the exercises": "Aggiungi gli esercizi",
+  "Privacy policy": "Informativa sulla privacy",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "È arrivata senza esercizi. Aggiungili e conterà per i tuoi muscoli, i tuoi record e i tuoi progressi.",
   "Check off at least one set first.": "Spunta prima almeno una serie.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, il tuo orologio, Runna e compagnia: le loro sessioni compaiono nel calendario e stancano i muscoli giusti. Niente serie, niente volume.",

@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "Olahraga dihitung untuk runtutan",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Olahraga di luar gym. Muncul di riwayat dan kalendermu dan membuat lelah otot yang dipakai, tapi tidak menambah set.",
   "Add the exercises": "Tambahkan latihannya",
+  "Privacy policy": "Kebijakan privasi",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Sesi ini masuk tanpa latihan. Tambahkan, dan sesi ini dihitung untuk otot, rekor, dan kemajuanmu.",
   "Check off at least one set first.": "Centang minimal satu set dulu.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, jam tanganmu, Runna, dan kawan-kawan: sesi mereka muncul di kalendermu dan membuat lelah otot yang tepat. Tanpa set, tanpa volume.",

@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "الرياضة تُحتسب في السلسلة",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "رياضة خارج النادي. تظهر في سجلك وتقويمك وتُتعب العضلات التي استخدمتها، لكنها لا تضيف مجموعات.",
   "Add the exercises": "أضف التمارين",
+  "Privacy policy": "سياسة الخصوصية",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "وصلت بدون تمارين. أضفها لتُحتسب لعضلاتك وأرقامك القياسية وتقدمك.",
   "Check off at least one set first.": "ضع علامة على مجموعة واحدة على الأقل أولاً.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava وساعتك وRunna وغيرها: تظهر جلساتها في تقويمك وتُتعب العضلات الصحيحة. بلا مجموعات وبلا حجم.",

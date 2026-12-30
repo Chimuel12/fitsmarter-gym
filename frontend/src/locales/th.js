@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "กีฬานับเข้าสถิติต่อเนื่อง",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "กีฬานอกยิม แสดงในประวัติและปฏิทิน และทำให้กล้ามเนื้อที่ใช้ล้า แต่ไม่เพิ่มเซ็ต",
   "Add the exercises": "เพิ่มท่าออกกำลังกาย",
+  "Privacy policy": "นโยบายความเป็นส่วนตัว",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "รายการนี้เข้ามาโดยไม่มีท่าออกกำลังกาย เพิ่มท่าแล้วจะนับรวมในกล้ามเนื้อ สถิติ และความก้าวหน้าของคุณ",
   "Check off at least one set first.": "ติ๊กอย่างน้อยหนึ่งเซ็ตก่อน",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava นาฬิกาของคุณ Runna และผองเพื่อน: เซสชันของพวกเขาแสดงในปฏิทินและทำให้กล้ามเนื้อที่ถูกต้องล้า ไม่มีเซ็ต ไม่มีวอลุ่ม",

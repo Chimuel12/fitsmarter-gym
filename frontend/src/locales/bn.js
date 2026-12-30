@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "খেলা স্ট্রিকে গোনা হবে",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "জিমের বাইরের খেলা। এটা আপনার ইতিহাস আর ক্যালেন্ডারে দেখায় এবং ব্যবহৃত পেশিগুলোকে ক্লান্ত করে, কিন্তু সেট যোগ করে না।",
   "Add the exercises": "ব্যায়ামগুলো যোগ করুন",
+  "Privacy policy": "গোপনীয়তা নীতি",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "এটি ব্যায়াম ছাড়াই এসেছে। যোগ করলে এটি আপনার পেশি, রেকর্ড ও অগ্রগতিতে গণনা হবে।",
   "Check off at least one set first.": "আগে অন্তত একটি সেটে টিক দিন।",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, আপনার ঘড়ি, Runna ইত্যাদি: তাদের সেশন আপনার ক্যালেন্ডারে দেখায় আর ঠিক পেশিগুলো ক্লান্ত করে। সেট নেই, ভলিউম নেই।",

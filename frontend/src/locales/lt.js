@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "Sportas skaičiuojamas į seriją",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Sportas už salės ribų. Jis matomas istorijoje ir kalendoriuje ir vargina naudotus raumenis, bet neprideda serijų.",
   "Add the exercises": "Pridėti pratimus",
+  "Privacy policy": "Privatumo politika",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Ji atkeliavo be pratimų. Pridėk juos ir ji bus įskaičiuota į tavo raumenis, rekordus ir pažangą.",
   "Check off at least one set first.": "Pirmiausia pažymėk bent vieną seriją.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, tavo laikrodis, Runna ir kiti: jų treniruotės matomos kalendoriuje ir vargina tinkamus raumenis. Jokių serijų, jokios apimties.",

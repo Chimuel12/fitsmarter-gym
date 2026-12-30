@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "Spor seriye sayılır",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Salon dışındaki spor. Geçmişinde ve takviminde görünür, kullandığı kasları yorar ama set eklemez.",
   "Add the exercises": "Egzersizleri ekle",
+  "Privacy policy": "Gizlilik politikası",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Egzersizler olmadan geldi. Eklersen kasların, rekorların ve ilerlemen için sayılır.",
   "Check off at least one set first.": "Önce en az bir seti işaretle.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, saatin, Runna ve diğerleri: antrenmanları takviminde görünür ve doğru kasları yorar. Set yok, hacim yok.",

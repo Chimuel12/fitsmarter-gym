@@ -211,6 +211,7 @@ export const PT_BR_OVERRIDES = {
   "Sport counts for the streak": "Esporte conta para a sequência",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Esporte fora da academia. Aparece no seu histórico e calendário e cansa os músculos que usou, mas não soma séries.",
   "Add the exercises": "Adicionar os exercícios",
+  "Privacy policy": "Política de privacidade",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Chegou sem exercícios. Adicione-os e ele conta para seus músculos, seus recordes e seu progresso.",
   "Check off at least one set first.": "Marque primeiro pelo menos uma série.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, seu relógio, Runna e companhia: as sessões deles aparecem no seu calendário e cansam os músculos certos. Sem séries, sem volume.",

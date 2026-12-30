@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "运动计入连续记录",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "健身房外的运动。会显示在历史和日历里，并让用到的肌肉疲劳，但不增加组数。",
   "Add the exercises": "添加动作",
+  "Privacy policy": "隐私政策",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "这次训练导入时没有动作。添加后，会计入你的肌肉、纪录和进步。",
   "Check off at least one set first.": "请先勾选至少一组。",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava、你的手表、Runna 等：它们的训练会显示在你的日历里，并让对的肌肉疲劳。没有组数，没有训练量。",

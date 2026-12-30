@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "A sport beleszámít a sorozatba",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Sport az edzőtermen kívül. Megjelenik az előzményekben és a naptárban, és fárasztja a használt izmokat, de nem ad sorozatot.",
   "Add the exercises": "Gyakorlatok hozzáadása",
+  "Privacy policy": "Adatvédelmi irányelvek",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Gyakorlatok nélkül érkezett. Add hozzá őket, és beleszámít az izmaidba, a rekordjaidba és a fejlődésedbe.",
   "Check off at least one set first.": "Előbb pipálj ki legalább egy sorozatot.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, az órád, a Runna és társaik: az edzéseik megjelennek a naptáradban, és a megfelelő izmokat fárasztják. Nincs sorozat, nincs volumen.",

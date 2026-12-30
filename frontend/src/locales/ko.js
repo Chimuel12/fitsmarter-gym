@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "스포츠도 연속 기록에 포함",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "헬스장 밖의 스포츠. 기록과 캘린더에 보이고 쓴 근육을 피로하게 하지만 세트는 늘지 않아요.",
   "Add the exercises": "운동 추가하기",
+  "Privacy policy": "개인정보 처리방침",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "운동 없이 들어온 기록이에요. 운동을 추가하면 근육, 기록, 진행 상황에 반영돼요.",
   "Check off at least one set first.": "먼저 세트를 하나 이상 체크하세요.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, 내 시계, Runna 등: 그 세션이 캘린더에 보이고 맞는 근육을 피로하게 해요. 세트도 볼륨도 없어요.",

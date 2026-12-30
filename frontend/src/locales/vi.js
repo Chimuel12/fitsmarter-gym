@@ -194,6 +194,7 @@ export default {
   "Sport counts for the streak": "Thể thao được tính vào chuỗi",
   "Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.": "Thể thao ngoài phòng tập. Nó hiện trong lịch sử và lịch của bạn và làm mỏi các cơ đã dùng, nhưng không thêm hiệp.",
   "Add the exercises": "Thêm các bài tập",
+  "Privacy policy": "Chính sách quyền riêng tư",
   "It came without exercises. Add them and it counts for your muscles, your records and your progress.": "Buổi này được nhập vào mà không có bài tập. Thêm vào để tính cho cơ bắp, kỷ lục và tiến bộ của bạn.",
   "Check off at least one set first.": "Hãy đánh dấu ít nhất một hiệp trước.",
   "Strava, your watch, Runna and friends: their sessions show in your calendar and tire the right muscles. No sets, no volume.": "Strava, đồng hồ của bạn, Runna và các bạn: buổi tập của họ hiện trong lịch và làm mỏi đúng cơ. Không hiệp, không khối lượng.",

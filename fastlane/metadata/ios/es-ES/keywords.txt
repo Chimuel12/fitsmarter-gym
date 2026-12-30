@@ -1,0 +1,1 @@
+entrenamiento,gimnasio,fuerza,pesas,rutina,ejercicio,series,repeticiones,musculo,fitness,1rm

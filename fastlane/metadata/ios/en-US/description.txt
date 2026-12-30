@@ -1,0 +1,38 @@
+FitSmarter is a gym log that stays out of your way. Plan your week, log every set and see what you really did. No account, no ads, no subscription.
+
+PLAN
+• More than 5,600 exercises with animated demos
+• Starter plans, or build your own routines
+• A routine per weekday, or a rotation if your week has no fixed schedule
+• Supersets, warm-ups, drop sets and timed holds
+
+TRAIN
+• Your weights are filled in from last time
+• Rest timer with a notification when it is time for the next set
+• Plate math for the plates you own
+• Progression rules that tell you when to add weight
+
+SEE YOUR PROGRESS
+• A weekly streak that keeps your fire burning
+• A body map with the muscles you trained and how recovered they are
+• Estimated 1RM, volume and personal records
+• Body weight, measurements and progress photos
+
+ALREADY USE ANOTHER GYM APP?
+• If it saves its workouts to Apple Health, they can count for your streak
+• Add the exercises to a session afterwards and it becomes a full workout
+• Bring your history from a CSV export
+
+TOGETHER
+• Live: hold two iPhones together, say yes on both, and see each other's training for one day
+• Turn a workout into a picture to share
+
+APPLE HEALTH
+With your permission, FitSmarter saves workouts and weigh-ins to Apple Health. It can also read heart rate, weight, body composition, sleep, steps and workouts from other apps. Each part has its own switch.
+
+YOUR DATA
+Your log is stored on your iPhone. You decide whether it is copied to your own OneDrive, or whether an AI you connect can read it.
+
+FitSmarter gives general training information, not medical advice. Ask a doctor before you start a new training plan.
+
+FitSmarter is free software (AGPL-3.0). Exercise media © Gym visual, gymvisual.com.
