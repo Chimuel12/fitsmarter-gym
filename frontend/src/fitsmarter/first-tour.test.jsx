@@ -66,6 +66,14 @@ describe('the first tour', () => {
     await act(async () => button('Skip tour').click())
     expect(offerDue()).toBeNull()
   })
+  it('does not ask for the health store again once the first start did', async () => {
+    h.health = 'available'
+    const next = async () => { openTour({ kind: 'run', at: 'fs-compete' }); await show(<Tour />); await act(async () => button('Next').click()); await tick(); return step() }
+    expect(await next()).toBe('fs-health')
+    localStorage.setItem('gym_onboard_perms_seen', '["appleHealth"]')
+    await act(async () => closeTour()); await tick()
+    expect(await next()).toBe('fs-ai')
+  })
   it('has the health stop on a phone with Health Connect', async () => {
     h.health = 'available'
     openTour({ kind: 'run', at: 'fs-health' }); await show(<Tour />)

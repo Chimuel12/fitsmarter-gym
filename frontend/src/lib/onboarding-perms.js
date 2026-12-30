@@ -15,7 +15,7 @@
 import { MOBILE } from './mobile.js'
 import { STANDALONE } from './demo.js'
 import { askNotifPermissionOnce } from './rest-alert.js'
-import { healthStatus, loadHealth, enableHealth } from './health-sync.js'
+import { healthStatus, loadHealth, enableHealth, healthOn } from './health-sync.js'
 
 export const SEEN_KEY = 'gym_onboard_perms_seen'
 
@@ -24,6 +24,11 @@ export function markStepSeen(id) {
   const seen = readSeen()
   if (seen.includes(id)) return
   try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, id])) } catch { /* shown again next first start, which is rare */ }
+}
+
+/** Whether this phone was already asked for its health store: by the step here, or by linking it. */
+export async function healthAsked() {
+  return readSeen().includes('appleHealth') || healthOn(await loadHealth().catch(() => null))
 }
 
 async function notificationState() {

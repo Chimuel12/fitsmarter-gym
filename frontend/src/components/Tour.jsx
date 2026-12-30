@@ -31,6 +31,7 @@ import { PRESETS, presetOf, applyPreset } from '../lib/modules.js'
 import { presetCopy } from '../lib/modules-copy.js'
 import { STANDALONE } from '../lib/demo.js'
 import { healthStatus } from '../lib/health-sync.js'
+import { healthAsked } from '../lib/onboarding-perms.js'
 import { getChannel } from '../lib/channel.js'
 import { gymAppOf } from '../lib/gym-apps.js'
 import { aboutKnown } from '../lib/about-you.js'
@@ -638,18 +639,20 @@ function Run({ at, flow = 'tour', health = false, tips = false }) {
   </div>
 }
 
-// FitSmarter's tour has a stop only for a phone with a health store, and one only where a tip can be
+// FitSmarter's tour has a stop only for a phone with a health store that was not asked for it yet
+// (kept for someone who comes back to that very stop), and one only where a tip can be
 // given: known before it starts, so its number of stops never changes under way. A store that takes
 // its time does not hold the tour up: it runs without that stop.
 const TIPS_WAIT = 1500
 const askTips = () => (TIPS_ON
   ? Promise.race([getChannel().then(tipsReady).catch(() => false), new Promise(res => setTimeout(() => res(false), TIPS_WAIT))])
   : Promise.resolve(false))
+const askHealth = async at => (await healthStatus()).status !== 'unsupported' && (at === 'fs-health' || !(await healthAsked()))
 function FsRun({ at }) {
   const [has, setHas] = useState(null)
   useEffect(() => {
     let live = true
-    Promise.all([healthStatus().then(s => s.status !== 'unsupported').catch(() => false), askTips()])
+    Promise.all([askHealth(at).catch(() => false), askTips()])
       .then(([health, tips]) => { if (live) setHas({ health, tips }) })
     return () => { live = false }
   }, [])
