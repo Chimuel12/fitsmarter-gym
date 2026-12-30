@@ -43,6 +43,8 @@ turns on. Nothing is used for tracking.
 > add a workout in the Health app and open FitSmarter again.
 > Live needs two iPhones: open the Live tab on both and hold them together, or use the QR code. Bluetooth
 > is only used to find the other phone. A person can be reported and disconnected from the menu on Live.
+> Before anything is sent to an AI the app lists the data and the company and asks for permission; "Stop sharing" in
+> Settings, Cloud & AI withdraws it.
 > Location is only used for the optional gym reminder and stays on the phone.
 > Tips are voluntary and unlock nothing.
 
@@ -50,8 +52,6 @@ Leave out the tips line if the build has no tips.
 
 ## Before submitting
 
-- [ ] **AI consent.** Before the AI connector sends anything, the app must say what goes where and ask
-      (guidelines 5.1.2(i) and 5.1.3). Today a tap on Gemini, ChatGPT or Claude turns it on at once.
 - [ ] **Licences.** Written permission from Gym visual that covers FitSmarter and tips, and from openGym's
       copyright holder. The app and `NOTICE.md` still say the media is licensed for openGym only.
 - [ ] **Report on Live.** Build with `VITE_IDEAS_TO` set, or Live has no "Report".

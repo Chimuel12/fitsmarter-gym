@@ -19,6 +19,7 @@ import { isoOf } from '../lib/format.js'
 import StreakHero from './StreakHero.jsx'
 import Modals from '../components/Modals.jsx'
 import { AiList } from './AiConnect.jsx'
+import { linkState, mayShare, turnOff } from './ai-connector.js'
 
 let root, host, where
 function Where() { where = useLocation().pathname; return ['fs-week', 'fs-streak', 'fs-routines', 'fs-body', 'fs-compete', 'settings-cloud'].map(a => <div key={a} data-tour={a}>{a}</div>) }
@@ -166,12 +167,39 @@ describe('the first tour', () => {
 
 describe('Connect an AI', () => {
   const row = n => [...document.querySelectorAll('.fs-airow')].find(b => b.textContent.startsWith(n))
+  const tap = async n => { await act(async () => row(n).click()); await tick() }
+  const allow = async () => { await act(async () => button('Allow').click()); await tick() }
+  it('asks first: nothing leaves, and no link is made, before Allow; then never again for that AI', async () => {
+    window.open = vi.fn(() => ({ location: { replace: vi.fn() }, close: vi.fn() }))
+    await show(<><AiList /><Modals /></>); h.net = []
+    await tap('Gemini')
+    expect(document.body.textContent).toContain('Send your training to Gemini (Google)?')
+    await act(async () => button('Not now').click()); await tick()
+    expect(h.net).toEqual([]); expect(window.open).not.toHaveBeenCalled(); expect(linkState().on).toBe(false)
+    await tap('Gemini'); await allow()
+    expect(h.net.some(([m, u]) => m === 'PUT' && /brief$/.test(u))).toBe(true)
+    await tap('Gemini')
+    expect(button('Allow')).toBeUndefined(); expect(window.open).toHaveBeenCalledTimes(2)
+    await tap('Claude')                                    // another company: asked again
+    expect(document.body.textContent).toContain('Send your training to Claude (Anthropic)?')
+    await act(async () => button('Not now').click()); await tick()
+  })
+  it('stopping deletes the copy and forgets the yes; when the connector cannot be told, nothing changes', async () => {
+    localStorage.setItem('fs_ai_link', JSON.stringify({ key: 'k'.repeat(43), old: ['o'.repeat(43)], ok: { gemini: 1 } }))
+    const net = globalThis.fetch
+    globalThis.fetch = vi.fn(async () => { throw new Error('offline') })
+    await expect(turnOff()).rejects.toThrow(); expect(linkState().on).toBe(true); expect(mayShare('gemini')).toBe(true)
+    globalThis.fetch = net; h.net = []
+    await turnOff()
+    expect(h.net.filter(([m]) => m === 'DELETE')).toHaveLength(2)
+    expect(linkState().on).toBe(false); expect(mayShare('gemini')).toBe(false)
+  })
   it('a tap opens the browser on that AI with a one-use code; ChatGPT waits', async () => {
     const tab = { location: { replace: vi.fn() }, close: vi.fn(), opener: 1 }
     window.open = vi.fn(() => tab)
-    await show(<AiList />)
+    await show(<><AiList /><Modals /></>)
     expect(row('ChatGPT').disabled).toBe(true); expect(row('ChatGPT').textContent).toContain('Soon')
-    await act(async () => row('Gemini').click()); await tick()
+    await tap('Gemini'); await allow()
     expect(tab.location.replace).toHaveBeenCalledWith(expect.stringMatching(/\/go\?to=gemini&pair=ABCD-2345$/))
     expect(tab.opener).toBeNull()
   })
@@ -186,8 +214,8 @@ describe('Connect an AI', () => {
   it('closes the empty tab when the connector cannot be reached', async () => {
     const tab = { location: { replace: vi.fn() }, close: vi.fn() }
     window.open = vi.fn(() => tab); globalThis.fetch = vi.fn(async () => { throw new Error('offline') })
-    await show(<AiList />)
-    await act(async () => row('Gemini').click()); await tick()
+    await show(<><AiList /><Modals /></>)
+    await tap('Gemini'); await allow()
     expect(tab.close).toHaveBeenCalled(); expect(row('Gemini').textContent).toContain('Connect')
   })
 })

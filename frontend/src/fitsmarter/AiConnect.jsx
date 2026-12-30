@@ -5,12 +5,51 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { AI_APPS, aiApps, connectApp, checkConnected, linkState, onLink } from './ai-connector.js'
+import { AI_APPS, aiApps, allowShare, connectApp, checkConnected, linkState, mayShare, onLink } from './ai-connector.js'
 import { AiMark } from './logos.jsx'
+import Icon from '../components/Icon.jsx'
+import { Button } from '../components/ui.jsx'
 import './fitsmarter.css'
 
 const toast = (m, o) => { try { useUI.getState().toast?.(m, o) } catch { /* */ } }
 const WAIT_MS = 15 * 60e3   // as long as the browser keeps its permission
+
+const MAKER = { gemini: 'Gemini (Google)', chatgpt: 'ChatGPT (OpenAI)', claude: 'Claude (Anthropic)' }
+/** Everything ai-link.js aiBrief and ai-data.js aiData send: something new there needs its line here. */
+const shared = () => [
+  t('Your plan: routines, exercises, sets, reps and schedule'),
+  t('Your workouts: weights, reps, times, effort and session notes'),
+  t('Your body weight and goal weight'),
+  t('Your body measurements and day notes'),
+  t('Your year of birth, sex and goal, if you set them'),
+  t('Health data: workouts and weigh-ins other apps saved and, if you use the Health module, your check-ins, sleep, resting heart rate, heart rate variability and steps'),
+]
+/** Asks before anything goes to an AI, once for each ('other': one added by hand). → boolean; a
+ *  sheet closed any other way is a no. */
+export function askShare(id) {
+  if (mayShare(id)) return Promise.resolve(true)
+  return new Promise(resolve => {
+    let done = false, unsub = null
+    const finish = v => { if (done) return; done = true; unsub?.(); if (v) allowShare(id); resolve(v) }
+    const sheet = useUI.getState().openSheet(() => <ShareSheet name={MAKER[id]} answer={v => { finish(v); sheet.close() }} />)
+    unsub = useUI.subscribe(s => { if (!s.sheets.some(x => x.id === sheet.id)) finish(false) })
+  })
+}
+function ShareSheet({ name, answer }) {
+  return <div className="ai-consent fs-share-ask">
+    <div className="ob-eyebrow">{t('Your data, your call')}</div>
+    <h3>{name ? t('Send your training to {0}?', name) : t('Connect an AI')}</h3>
+    <p className="muted" style={{ lineHeight: 1.5, margin: '6px 0 12px' }}>{t('FitSmarter keeps a copy of this on its connector, a small server at Cloudflare, for the AI to read when you use it. The AI can also add, change and delete workouts, plans and weigh-ins.')}</p>
+    <div className="ob-consent">
+      {shared().map(line => <div key={line} className="ob-consent-row"><Icon name="check" /><div><span>{line}</span></div></div>)}
+    </div>
+    <div className="ob-fine"><div>{t('What the AI reads is handled under its own privacy terms. Stop any time in Settings, Cloud & AI: the copy is deleted then.')}</div></div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <Button variant="primary" onClick={() => answer(true)}>{t('Allow')}</Button>
+      <Button onClick={() => answer(false)}>{t('Not now')}</Button>
+    </div>
+  </div>
+}
 
 export function AiList() {
   const on = useSyncExternalStore(onLink, () => linkState().appKey)   // which of the three are signed in
@@ -32,6 +71,7 @@ export function AiList() {
     return () => { clearInterval(i); document.removeEventListener('visibilitychange', seen) }
   }, [wait])
   const tap = async id => {
+    if (!await askShare(id)) return
     setBusy(id)
     try { const at = Date.now(); await connectApp(id); setWait({ id, at }) }
     catch (e) { toast(e?.message || t('The AI connector could not be reached. Check the internet connection and tap again.'), { ms: 10000 }) }

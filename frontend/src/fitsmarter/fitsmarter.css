@@ -676,3 +676,7 @@
 .fs-prof-grid button{border:0;padding:0;background:none;cursor:pointer}
 .fs-prof-grid canvas{display:block;width:100%;aspect-ratio:4/5}
 .fs-live-vs .fs-av{--f:78px}
+/* The AI permission: one card, short rows, so Allow and Not now are both in view without scrolling. */
+.fs-share-ask .ob-consent{gap:0;background:var(--surface);border-radius:var(--r-lg);padding:6px 0;margin-bottom:12px}
+.fs-share-ask .ob-consent-row{background:none;padding:5px 14px}
+.fs-share-ask .ob-fine{margin-bottom:12px}

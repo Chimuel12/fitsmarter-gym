@@ -171,10 +171,15 @@ function open() {
 }
 function close() { clearTimeout(retryTm); try { ws?.close() } catch { /* */ } ws = null; live = false; emit() }
 
+/** What the user allowed to be sent, per AI ('other': one added by hand). Asked before anything is
+ *  sent (AiConnect.jsx askShare) and forgotten when it is turned off, so the next time asks again. */
+export const mayShare = id => !!linkCfg().ok?.[id]
+export const allowShare = id => { const c = linkCfg(); saveCfg({ ...c, ok: { ...c.ok, [id]: Date.now() } }) }
+
 /** From a tap: makes the private link and goes live. → the link to add in the AI. */
 export async function turnOn() {
-  const key = b64u(crypto.getRandomValues(new Uint8Array(32)))
-  saveCfg({ key })
+  const key = b64u(crypto.getRandomValues(new Uint8Array(32))), { ok } = linkCfg()
+  saveCfg({ key, ...(ok ? { ok } : {}) })
   useStore.getState().update(s => { s.aiLink = { key } })
   lastBrief = ''; lastData = ''
   const text = aiBrief(useStore.getState().S, { vitals: vitalsStore })
@@ -234,14 +239,15 @@ export async function checkConnected({ since = 0, app: want = null } = {}) {
   const at = want ? apps[want] : r.at
   return !!at && at >= since - 5000
 }
-/** Turns it off: the connector forgets everything, and the old link stops working. */
+/** Turns it off: the connector forgets everything, and the old links stop working. Throws, with
+ *  nothing changed here, when the connector could not be told: its copy would still be there. */
 export async function turnOff() {
+  const keys = [linkCfg().key, ...oldKeys()].filter(Boolean)
+  const gone = await Promise.all(keys.map(k => appAt(k, '', { method: 'DELETE' }).then(r => r.ok, () => false)))
+  if (gone.includes(false)) throw new Error(t('The AI connector could not be reached. Check the internet connection and tap again.'))
   lastData = ''
-  const had = linkCfg().key, old = oldKeys()
-  close()
-  if (had) await app('', { method: 'DELETE' }).catch(() => {})
-  for (const k of old) await appAt(k, '', { method: 'DELETE' }).catch(() => {})
   saveCfg(null)
+  close()
   useStore.getState().update(s => { s.aiLink = null })   // off on every device
 }
 

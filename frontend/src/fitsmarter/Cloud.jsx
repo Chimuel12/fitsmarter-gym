@@ -4,12 +4,13 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
+import { confirmSheet } from '../sheets.jsx'
 import { MOBILE } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.js'
 import { IOS_APP } from './Compete.jsx'
 import { cloudState, onCloud, connectCloud, cancelConnect, disconnectCloud, chooseFolder, syncNow, PROVIDERS } from './cloud.js'
-import { AI_URL, turnOn, turnOff, pairCode, linkState, onLink, checkConnected } from './ai-connector.js'
-import { AiList } from './AiConnect.jsx'
+import { AI_URL, allowShare, turnOn, turnOff, pairCode, linkState, onLink, checkConnected } from './ai-connector.js'
+import { AiList, askShare } from './AiConnect.jsx'
 import { HealthCard } from './HealthLink.jsx'
 import { calState, onCal, connectCalendar, disconnectCalendar, syncCalendar, calAvailable } from './calendar-sync.js'
 import { preferredCalendar } from './calendar-events.js'
@@ -92,12 +93,15 @@ function CloudCard({ s }) {
  * One row each (AiConnect.jsx): a tap opens that AI with everything filled in, and the row says
  * Connected once it is. */
 function ConnectorCard() {
+  const on = useSyncExternalStore(onLink, () => linkState().on)
   const link = useSyncExternalStore(onLink, () => linkState().connected)
   const named = useSyncExternalStore(onLink, () => linkState().appKey)
   return <div className="card fs-drive fs-connector">
     <h3 style={{ margin: 0 }}>{t('Connect an AI')}</h3>
     {link && !named && <div className="fs-ai-ok"><Good>{t('Connected')}</Good></div>}
     <AiList />
+    {on && <button className="btn fs-full" onClick={() => confirmSheet({ title: t('Stop sharing?'), message: t('The copy on the connector is deleted and every connected AI loses access, on all your devices.'), confirmText: t('Stop sharing'), danger: true,
+      onConfirm: () => turnOff().then(() => toast(t('Stopped. The copy is deleted and nothing more is sent to an AI.')), fail) })}>{t('Stop sharing')}</button>}
   </div>
 }
 /** The way by hand, for any other AI app or another computer (Settings → About & updates): the
@@ -119,11 +123,12 @@ function ByHand() {
   }, [code])
   const copied = async text => toast(await copyText(text) ? t('Copied') : t('Could not copy.'))
   const fresh = async make => {
+    if (!await askShare('other')) return
     setBusy(true)
     try { const at = Date.now(), c = await make(); setCode({ ...c, at }); setNow(Date.now()); await copied(c.code) } catch (e) { fail(e) } finally { setBusy(false) }
   }
   const copyCode = () => (code && left > 0 ? copied(code.code) : fresh(pairCode))
-  const again = () => { setCode(null); fresh(async () => { await turnOff(); await turnOn(); return pairCode() }) }
+  const again = () => { setCode(null); fresh(async () => { await turnOff(); allowShare('other'); await turnOn(); return pairCode() }) }
   return <>
     {code && left > 0 && <div style={{ textAlign: 'center' }}>
       <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 34, fontWeight: 700, letterSpacing: 4, margin: '6px 0' }}>{code.code}</div>
