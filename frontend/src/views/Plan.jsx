@@ -181,7 +181,7 @@ export default function Plan({ view: forced } = {}) {
 
   if (view !== 'workout') return <div className="narrow plan">
     <div className="hdr fs-subhdr">
-      <button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Back')} title={t('Back')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Back')} title={t('Back')}><Icon name="chevronLeft" /></button>
       {view === 'schedule'
         ? <div className="grow"><h1>{t('Weekly schedule')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
         : <div className="grow"><h1>{t('Manage routines')}</h1><div className="sub">{routineCount(S.routines.length)}</div></div>}
