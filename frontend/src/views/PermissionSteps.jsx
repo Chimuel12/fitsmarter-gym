@@ -44,6 +44,8 @@ export default function PermissionSteps() {
     markStepSeen(step.id)
     await Promise.resolve(step.request()).catch(() => false)
     setBusy(false)
+    // No rests to time for someone who trains in another gym app; Reminders asks by itself.
+    if (step.id === 'gymApp' && useStore.getState().S.gymApp) setSteps(steps.filter(x => x.id !== 'notifications'))
     setI(i + 1)
   }
   if (step.id === 'gymApp') return <GymAppStep next={next} />

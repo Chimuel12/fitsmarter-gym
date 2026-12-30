@@ -53,7 +53,7 @@ function useGymApp(after) {
       const r = await enableRead('gym', () => useStore.getState().S)
       ok = r.ok
       if (ok) {
-        update(s => { s.gymApp = a.id })
+        update(s => { s.gymApp = a.id; s.activityStreak = true })   // its sessions are the training: they keep the streak
         toast(isIos() ? t('Linked. In {0}, turn on Apple Health too.', a.name)
           : a.hc === false ? t('Linked, but {0} does not say it works with Health Connect, so its workouts may not show up here.', a.name)
           : t('Linked. In {0}, turn on Health Connect too.', a.name))

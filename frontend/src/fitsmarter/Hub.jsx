@@ -6,6 +6,7 @@ import Media, { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 import { loadKindFor, baseWeightFor } from '../lib/plates.js'
 import { aboutYouSheet } from '../components/StrengthLevel.jsx'
+import { HEIGHT_KEY } from '../lib/about-you.js'
 import { bwSheet } from '../sheets.jsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -25,7 +26,6 @@ import { STANDALONE } from '../lib/demo.js'
 import { BADGE, BadgeDefs, TierBadge } from './TierBadge.jsx'
 import './fitsmarter.css'
 
-const HEIGHT_KEY = 'fs_height'
 const readHeight = () => { try { return Number(localStorage.getItem(HEIGHT_KEY)) || 0 } catch { return 0 } }
 const LB = 0.45359237
 

@@ -7,17 +7,21 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const h = vi.hoisted(() => { vi.stubEnv('VITE_STANDALONE', '1'); return { health: 'unsupported', net: [], apps: { gemini: true, chatgpt: false, claude: true }, ai: { at: null, apps: {} } } })
+const h = vi.hoisted(() => { vi.stubEnv('VITE_STANDALONE', '1'); return { health: 'unsupported', tips: false, net: [], apps: { gemini: true, chatgpt: false, claude: true }, ai: { at: null, apps: {} } } })
 vi.mock('../lib/health-sync.js', async orig => ({ ...(await orig()), healthStatus: async () => ({ status: h.health, platform: 'android' }) }))
+vi.mock('../lib/tips.js', async orig => ({ ...(await orig()), TIPS_ON: true, tipWay: () => 'store', tipsReady: async () => h.tips, loadTips: async () => [{ id: 'fitsmarter_tip_small', price: '1,99 €' }] }))
 
 import { useStore, DEF } from '../store/useStore.js'
 import { FLOWS, FS_STEPS, openTour, closeTour, readTour, tourState } from '../lib/tour.js'
 import { offerDue } from '../lib/tour-offer.js'
 import Tour, { _setAnchorWait } from '../components/Tour.jsx'
+import { isoOf } from '../lib/format.js'
+import StreakHero from './StreakHero.jsx'
+import Modals from '../components/Modals.jsx'
 import { AiList } from './AiConnect.jsx'
 
 let root, host, where
-function Where() { where = useLocation().pathname; return ['fs-week', 'fs-routines', 'fs-body', 'fs-compete', 'settings-cloud'].map(a => <div key={a} data-tour={a}>{a}</div>) }
+function Where() { where = useLocation().pathname; return ['fs-week', 'fs-streak', 'fs-routines', 'fs-body', 'fs-compete', 'settings-cloud'].map(a => <div key={a} data-tour={a}>{a}</div>) }
 const show = async el => { await act(async () => { root.render(<MemoryRouter initialEntries={['/home']}><Where />{el}</MemoryRouter>) }); await tick() }
 const tick = (ms = 80) => act(async () => { await new Promise(r => setTimeout(r, ms)) })
 const button = l => [...document.querySelectorAll('button')].find(b => b.textContent === l)
@@ -25,7 +29,7 @@ const step = () => document.querySelector('.tour')?.dataset.step
 
 beforeEach(() => {
   localStorage.clear(); closeTour(); _setAnchorWait(60)
-  h.health = 'unsupported'; h.net = []; h.ai = { at: null, apps: {} }; h.apps = { gemini: true, chatgpt: false, claude: true }
+  h.health = 'unsupported'; h.tips = false; h.net = []; h.ai = { at: null, apps: {} }; h.apps = { gemini: true, chatgpt: false, claude: true }
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)), user: null })
   globalThis.fetch = vi.fn(async (u, o = {}) => {
     h.net.push([o.method || 'GET', String(u)])
@@ -47,8 +51,8 @@ describe('the first tour', () => {
   it('walks the screens with Next alone, ends on Start and never comes back', async () => {
     openTour({ kind: 'run', at: null }); await show(<Tour />)
     const seen = []
-    for (let i = 0; i < 7; i++) { seen.push(step() + ' ' + where); await act(async () => (button('Next') || button('Done')).click()); await tick() }
-    expect(seen).toEqual(['fs-week /start', 'fs-streak /home', 'fs-routines /plan', 'fs-body /body', 'fs-compete /compete', 'fs-ai /compete', 'fs-settings /settings'])
+    for (let i = 0; i < 9; i++) { seen.push(step() + ' ' + where); await act(async () => (button('Next') || button('Done')).click()); await tick() }
+    expect(seen).toEqual(['fs-about /home', 'fs-first /home', 'fs-week /start', 'fs-streak /home', 'fs-share /home', 'fs-body /body', 'fs-compete /compete', 'fs-ai /compete', 'fs-settings /settings'])
     expect(tourState()).toBeNull(); expect(where).toBe('/start')
     expect(readTour().done).toBeTruthy(); expect(offerDue()).toBeNull()
   })
@@ -56,17 +60,99 @@ describe('the first tour', () => {
     openTour({ kind: 'run', at: null }); await show(<Tour />)
     await act(async () => button('Next').click()); await tick()
     act(() => closeTour())
-    expect(offerDue()).toEqual({ kind: 'run', at: 'fs-streak' })
+    expect(offerDue()).toEqual({ kind: 'run', at: 'fs-first' })
     act(() => openTour(offerDue())); await tick()
+    expect(step()).toBe('fs-first')
     await act(async () => button('Skip tour').click())
     expect(offerDue()).toBeNull()
   })
   it('has the health stop on a phone with Health Connect', async () => {
     h.health = 'available'
     openTour({ kind: 'run', at: 'fs-health' }); await show(<Tour />)
-    expect(document.querySelectorAll('.tour-dots i')).toHaveLength(8)
+    expect(document.querySelectorAll('.tour-dots i')).toHaveLength(10)
     expect(document.querySelector('.tour h2').textContent).toBe('Connect Google Health')
     expect(button('Connect')).toBeTruthy()
+  })
+  const S = () => useStore.getState().S
+  const input = l => document.querySelector(`input[aria-label="${l}"]`)
+  const type = (l, v) => act(async () => { const el = input(l); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) })
+  it('ends on supporting FitSmarter only where a tip can be given, and asks for nothing', async () => {
+    h.tips = true
+    openTour({ kind: 'run', at: 'fs-settings' }); await show(<Tour />)
+    await act(async () => button('Next').click()); await tick()
+    expect(step()).toBe('fs-support')
+    expect(document.querySelector('.tour h2').textContent).toBe('Support FitSmarter')
+    expect(document.querySelector('.tour').textContent).toContain('1,99 €')
+    expect(button('Skip tour')).toBeUndefined()
+    await act(async () => button('Done').click()); await tick()
+    expect(tourState()).toBeNull(); expect(where).toBe('/start')
+  })
+  it('asks age, weight, sex and height once; a wrong number stays on the screen', async () => {
+    openTour({ kind: 'run', at: null }); await show(<Tour />)
+    expect(button('Save').disabled).toBe(true)
+    await act(async () => button('Female').click())
+    await type('Age', '31'); await type('Body weight (kg)', '64,5'); await type('Height (cm)', '16')
+    await act(async () => button('Save').click()); await tick()
+    expect(step()).toBe('fs-about'); expect(input('Height (cm)').getAttribute('aria-invalid')).toBe('true')
+    expect(S().sex).toBeUndefined()
+    await type('Height (cm)', '165')
+    await act(async () => button('Save').click()); await tick()
+    expect(step()).toBe('fs-first')
+    expect(S()).toMatchObject({ sex: 'female', body: 'female', birthYear: new Date().getFullYear() - 31, heightCm: 165 })
+    expect(S().bodyweight[0].w).toBe(64.5)
+    act(() => closeTour()); openTour({ kind: 'run', at: null }); await tick()
+    expect(step()).toBe('fs-first')
+  })
+  it('makes the first workout, less what was unticked, and puts it on today', async () => {
+    openTour({ kind: 'run', at: 'fs-first' }); await show(<Tour />)
+    await act(async () => button('Push').click())
+    const rows = () => [...document.querySelectorAll('.tour-pick')]
+    const n = rows().length
+    await act(async () => rows()[0].click())
+    expect(S().routines).toHaveLength(0)
+    await act(async () => button('Create workout').click()); await tick()
+    expect(S().routines).toHaveLength(1)
+    expect(S().routines[0]).toMatchObject({ name: 'Push' }); expect(S().routines[0].ex).toHaveLength(n - 1)
+    expect(S().week[new Date().getDay()]).toEqual([S().routines[0].id])
+    expect(step()).toBe('fs-week')
+  })
+  it('someone from another app brings the history in from here, over the tour, and stays to make a routine', async () => {
+    openTour({ kind: 'run', at: 'fs-first' }); await show(<><Tour /><Modals /></>)
+    const input = document.querySelector('.tour input[type=file]')
+    expect(button('Import from another app')).toBeTruthy()
+    const csv = 'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n'
+      + '2026-12-01 18:00:00,"Push",45m,"Bench Press (Barbell)",1,60,8,0,0,"","",\n2026-12-08 18:00:00,"Push",45m,"Bench Press (Barbell)",1,62.5,8,0,0,"","",\n'
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File([csv], 'strong.csv')] })
+    await act(async () => input.dispatchEvent(new Event('change', { bubbles: true }))); await tick(200)
+    expect(document.querySelector('.tour').className).toContain('tour-under')
+    const go = [...document.querySelectorAll('#modal-root button, .sheet button')].find(b => /^Import/.test(b.textContent))
+    await act(async () => go.click()); await tick(400)
+    expect(S().workouts).toHaveLength(2)
+    expect(step()).toBe('fs-first'); expect(document.querySelector('.tour').className).not.toContain('tour-under')
+  })
+  it('someone who logs in another gym app is not asked to make a workout here', async () => {
+    useStore.setState({ S: { ...S(), gymApp: 'hevy' } })
+    openTour({ kind: 'run', at: null }); await show(<Tour />)
+    expect(step()).toBe('fs-about')
+    const seen = []
+    for (let i = 0; i < 5; i++) { seen.push(step()); await act(async () => (button('Next') || button('Done')).click()); await tick() }
+    expect(seen).toEqual(['fs-about', 'fs-streak', 'fs-compete', 'fs-ai', 'fs-settings'])
+  })
+  it('the streak card counts the sessions of another app like its own', async () => {
+    const d = isoOf(new Date())
+    const card = async activityStreak => {
+      const s = { ...S(), activityStreak, activities: { 'ah-1': { d, sport: 'gym', min: 58, src: 'ah', _ts: 1 } } }
+      await show(<StreakHero S={s} info={{ current: 1, best: 1, freezes: 0, badges: [] }} tally={{ done: 0, planned: 0 }} />)
+      return [document.querySelector('.fs-hero-s').textContent, document.querySelectorAll('.fs-hero-week .done').length]
+    }
+    expect(await card(true)).toEqual(['1 this week · 1 workout total', 1])
+    expect(await card(undefined)).toEqual(['0 this week · 0 workouts total', 0])
+  })
+  it('someone with routines is shown where they are instead', async () => {
+    useStore.setState({ S: { ...S(), routines: [{ id: 'r', name: 'Mine', ex: [] }] } })
+    openTour({ kind: 'run', at: 'fs-share' }); await show(<Tour />)
+    await act(async () => button('Next').click()); await tick()
+    expect(step()).toBe('fs-routines')
   })
 })
 

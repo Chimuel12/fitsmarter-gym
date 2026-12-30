@@ -43,6 +43,12 @@ export async function loadTips() {
   } catch { return [] }
 }
 
+/** Whether there is a tip to offer right now: the first tour's last stop is there only then. */
+export async function tipsReady(channel) {
+  const way = tipWay(channel)
+  return way === 'link' || (way === 'store' && (await loadTips()).length > 0)
+}
+
 /** Opens the store's own payment sheet: 'done', 'pending', 'cancelled' or 'failed'. */
 export async function giveTip(id) {
   try {

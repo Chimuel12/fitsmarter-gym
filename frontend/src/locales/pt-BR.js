@@ -4372,6 +4372,16 @@ export const PT_BR_OVERRIDES = {
   "Your tip is waiting for approval.": "Sua gorjeta aguarda aprovação.",
   "The tip didn’t go through. Try again later.": "A gorjeta não foi concluída. Tente mais tarde.",
   "Log your first set to unlock it.": "Registre sua primeira série para desbloquear.",
+  "Age": "Idade",
+  "Height": "Altura",
+  "So your levels and your body fit you. Leave blank whatever you prefer not to say.": "Para que seus níveis e seu corpo combinem com você. Deixe em branco o que preferir não dizer.",
+  "Check the numbers in red.": "Confira os números em vermelho.",
+  "Create your first workout": "Crie seu primeiro treino",
+  "Pick one and untick what you don’t want. It goes on today, and you can change it anytime.": "Escolha um e desmarque o que não quiser. Ele entra no dia de hoje, e você pode mudar quando quiser.",
+  "Create workout": "Criar treino",
+  "Share your workouts": "Compartilhe seus treinos",
+  "After a workout, FitSmarter makes a picture for Instagram, WhatsApp or X. Nothing is shared until you tap.": "Depois de um treino, o FitSmarter cria uma imagem para Instagram, WhatsApp ou X. Nada é compartilhado até você tocar.",
+  "Example": "Exemplo",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
