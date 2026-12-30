@@ -9,6 +9,7 @@ import { DAYN, isoOf } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { dayOverrideSheet, workoutDetailSheet } from '../sheets.jsx'
+import { activitySheet } from '../components/ActivitySheet.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import MiniBodyMap from '../components/MiniBodyMap.jsx'
 import Icon from '../components/Icon.jsx'
@@ -80,13 +81,14 @@ export default function NextUp({ S, doneToday }) {
       const start = e => { e?.stopPropagation?.(); if (a) nav('/workout'); else startOrPreview(x.ids) }
       const tint = x.done || !plan ? { background: 'var(--surface-3)', color: x.done ? 'var(--green)' : 'var(--label-2)' } : { background: 'var(--acc)' }
       return <div key={x.iso + i} className={'fs-nx' + (x.today ? ' today' : '')} data-tour={i ? undefined : 'today'}
-        {...tappable(() => (x.today && plan && !x.done ? start() : dayOverrideSheet(x.iso)))}>
+        {...tappable(() => (x.done && doneToday?.activityId ? activitySheet({ id: doneToday.activityId }) : x.today && plan && !x.done ? start() : dayOverrideSheet(x.iso)))}>
         <div className="fs-nx-h">
           <span className="lrow-i" style={tint}><Icon name={x.done ? 'checkCircle' : plan ? glyphOf(x.routines[0].emoji) : 'moon'} /></span>
           <div><small>{x.day}</small><b>{name}</b></div>
         </div>
         <div className="fs-nx-m">{plan && <MiniBodyMap routines={x.routines} body={S.body} />}</div>
-        {x.done ? <b className="fs-nx-ok">{t('Done')}</b>
+        {x.done && doneToday?.activityId ? <Button icon="plus" onClick={e => { e.stopPropagation(); activitySheet({ id: doneToday.activityId }) }}>{t('Add the exercises')}</Button>
+          : x.done ? <b className="fs-nx-ok">{t('Done')}</b>
           : x.routines.some(r => r.ex.length) ? <Button variant={x.today ? 'primary' : 'tinted'} icon="play" onClick={start}>{t('Start')}</Button>
           : <Button icon="plus" onClick={e => { e.stopPropagation(); dayOverrideSheet(x.iso) }}>{t('Pick a workout')}</Button>}
       </div>

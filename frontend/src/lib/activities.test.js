@@ -206,3 +206,41 @@ describe('what the app that saved a session counted', () => {
     expect(a).not.toHaveProperty('hrMax')
   })
 })
+
+describe('a gym session from another app, filled in with its exercises', async () => {
+  const { completeActivity, gymActivityOn, isFromHealth } = await import('./activities.js')
+  const { isImportedWorkout } = await import('./health-connect.js')
+  const { summaryOf } = await import('./compete-live.js')
+  const now = Date.parse('2026-12-14T20:00:00Z'), at = Date.parse('2026-12-14T08:00:00Z')
+  const rec = { id: 'tg1', sport: 'strength', start: at, end: at + 60 * 60e3, origin: 'com.technogym.mywellness', kcal: 420 }
+  const fill = () => {
+    const S = { workouts: [] }
+    const [id] = mergeHealthActivities(S, [rec], { src: 'ah', now, gym: true })
+    const w = { id: 'w1', d: '2026-12-14', start: at, end: at + 60 * 60e3, entries: [] }
+    const ok = completeActivity(S, id, w, now)
+    S.workouts.push(w)
+    return { S, id, w, ok }
+  }
+  it('is one session, keeps what the app counted, and does not come back from the health store', () => {
+    const { S, id, w, ok } = fill()
+    expect(ok).toBe(true)
+    expect(activitiesOf(S)).toEqual([])
+    expect(w.activity).toEqual({ id, src: 'ah', kcal: 420 })
+    // Even when the workout was moved to another time, so nothing overlaps it any more.
+    S.workouts = []
+    expect(mergeHealthActivities(S, [rec], { src: 'ah', now, gym: true })).toEqual([])
+    expect(completeActivity(S, id, {}, now)).toBe(false)
+  })
+  it('is not written to the health store a second time, and its length stays off Live', () => {
+    const { S, w } = fill()
+    expect(isFromHealth(w)).toBe(true)
+    expect(isImportedWorkout(w)).toBe(true)
+    expect(isImportedWorkout({ id: 'w2', activity: { src: 'import' } })).toBe(false)
+    expect(summaryOf(S, 'P', '2026-12-14')).toMatchObject({ month: 1, min: 0 })
+  })
+  it('finds the gym session of a day, not a run', () => {
+    const S = { activities: { a: { d: '2026-12-14', sport: 'run', min: 30 }, b: { d: '2026-12-14', sport: 'gym', min: 60 } } }
+    expect(gymActivityOn(S, '2026-12-14').id).toBe('b')
+    expect(gymActivityOn(S, '2026-12-13')).toBeNull()
+  })
+})

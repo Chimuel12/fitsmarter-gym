@@ -8,6 +8,7 @@
 import { workoutText } from './workout-text.js'
 import { modeForEntry, hasCompletedWork } from './workout-model.js'
 import { isoOf } from './format.js'
+import { isFromHealth } from './activities.js'
 import { readingsOf, readingAt, cleanTime } from './weigh-ins.js'
 import { EXIDX } from './exercises.js'
 import { activeKcal, bodyKgFor } from './active-energy.js'
@@ -195,7 +196,8 @@ function localMorning(iso) {
 // with 'iw' since 2016). That app was there when it was done, and most of them wrote it to Apple
 // Health or Health Connect already: written again, every past workout was there twice (#881).
 // Treated like an imported weigh-in, then: never written, and a copy written before is taken out.
-export const isImportedWorkout = w => w?.src === 'import' || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
+// A gym session read from the hub and filled in with its exercises is there already as well.
+export const isImportedWorkout = w => w?.src === 'import' || isFromHealth(w) || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
 
 /** Everything the state has to give Health Connect: { sessions, weights }. */
 export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = false, now = Date.now() }) {

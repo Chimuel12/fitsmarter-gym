@@ -132,6 +132,25 @@ export function withActivity(map, id, activity, now = Date.now()) {
   return { ...(isMap(map) ? map : {}), [id]: clean ? { ...clean, _ts: now } : { _ts: now } }
 }
 
+/**
+ * A gym session another app saved, now logged with its exercises as the workout `w` (mutates both):
+ * the activity goes, with the stamp that keeps the health store from bringing it back, and `w` keeps
+ * where it came from and what that app counted. False when the activity is no longer there.
+ */
+export function completeActivity(S, id, w, now = Date.now()) {
+  const a = readActivity(isMap(S?.activities) ? S.activities[id] : null)
+  if (!a) return false
+  w.activity = { id, src: a.src, ...readTotals(a), ...(a.km ? { km: a.km } : {}) }
+  S.activities = withActivity(S.activities, id, null, now)
+  return true
+}
+
+/** Whether a workout was filled in from a session Apple Health or Health Connect already holds. */
+export const isFromHealth = w => w?.activity?.src === 'ah' || w?.activity?.src === 'hc'
+
+/** The gym session another app saved on `iso`, the latest one, or null. */
+export const gymActivityOn = (S, iso) => activitiesOn(S, iso).find(a => a.sport === 'gym') || null
+
 /** What a row calls it: its own title when it came with one, else the sport. */
 export const activityName = (a, tr = s => s) => (a?.title ? a.title : tr(SPORT_LABEL[a?.sport] || SPORT_LABEL.other))
 

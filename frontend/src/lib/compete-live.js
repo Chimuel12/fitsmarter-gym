@@ -16,7 +16,7 @@
 // its owner says yes; the other's are on this phone for that day only.
 //
 // Pure helpers: WebCrypto only (the phones' WebView and every browser have it), no state.
-import { activitiesOf } from './activities.js'
+import { activitiesOf, isFromHealth } from './activities.js'
 import { bestSetOf } from './onerm.js'
 import { streakWeeks } from './streak.js'
 import { todayISO, weekKey, weekStartOf } from './format.js'
@@ -129,7 +129,7 @@ export function summaryOf(S, name = '', today = todayISO()) {
   const lifts = {}
   for (const w of workouts) {
     if (weekKey(w.d, ws) === wk) week++
-    if (w.d >= from30) { month++; min += minutesOf(w); vol += sessionVolume(w, S) * kg }
+    if (w.d >= from30) { month++; if (!isFromHealth(w)) min += minutesOf(w); vol += sessionVolume(w, S) * kg }
     if (w.d >= from90) for (const e of w.entries || []) {
       const lift = Object.keys(LIFTS).find(k => LIFTS[k] === String(e?.id))
       const best = lift && bestSetOf(e)

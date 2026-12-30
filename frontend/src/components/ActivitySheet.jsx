@@ -9,6 +9,7 @@ import { SPORTS, SPORT_LABEL, SPORT_ICON, SPORT_PRESETS, ACTIVITY_MIN_MAX, activ
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
 import { Button, Stepper } from './ui.jsx'
+import { logActivityExercises } from '../sheets.jsx'
 
 // Activities (lib/activities.js): a run, a ride, a padel match. Most arrive by themselves from
 // Apple Health or Health Connect, or from an import; this sheet logs one by hand (web, no watch)
@@ -26,7 +27,7 @@ const MI = 1.609344
 export const distText = (S, km) => (S?.unit === 'lb' ? t('{0} mi', fmtNum(Math.round(km / MI * 10) / 10)) : t('{0} km', fmtNum(Math.round(km * 10) / 10)))
 
 /** What the app that saved it counted (2.16.4): calories, distance, steps, power, heart rate. */
-function Totals({ a }) {
+export function Totals({ a }) {
   const S = useStore(s => s.S)
   const rows = [
     a.kcal ? [t('Calories'), t('{0} kcal', fmtNum(a.kcal))] : null,
@@ -68,9 +69,10 @@ function ActivityLog({ id = null, day = null, close }) {
     <h3>{had ? t('Edit activity') : t('Log an activity')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>
       {had && SOURCE_LINE[had.src] ? t(SOURCE_LINE[had.src]) + '. ' : ''}
-      {t('Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.')}
+      {had?.sport === 'gym' ? t('It came without exercises. Add them and it counts for your muscles, your records and your progress.') : t('Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.')}
     </div>
     {had && <Totals a={had} />}
+    {had?.sport === 'gym' && <Button variant="primary" icon="plus" style={{ marginBottom: 16 }} onClick={() => { if (logActivityExercises(id)) close() }}>{t('Add the exercises')}</Button>}
     <div className="chips rec-kinds" role="radiogroup" aria-label={t('Sport')} style={{ margin: '0 0 12px', flexWrap: 'wrap' }}>
       {SPORTS.map(k => <button key={k} type="button" role="radio" aria-checked={sport === k}
         className={'chip nocap ichip' + (sport === k ? ' on' : '')} onClick={() => setSport(k)}>
@@ -89,7 +91,7 @@ function ActivityLog({ id = null, day = null, close }) {
     <textarea ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note}
       placeholder={t('How was it? (optional)')} onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} />
     <div style={{ height: 16 }} />
-    <Button variant="primary" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>
+    <Button variant={had?.sport === 'gym' ? 'tinted' : 'primary'} icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>
     {had && <><div style={{ height: 8 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove')}</Button></>}
   </>
 }
