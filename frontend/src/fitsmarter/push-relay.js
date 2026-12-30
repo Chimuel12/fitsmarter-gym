@@ -1,6 +1,6 @@
 // FitSmarter: the browser-only app (GitHub Pages) has no server, so its push notifications go
 // through the FitSmarter push server (push-worker/, a Cloudflare Worker) at VITE_PUSH_URL. It
-// speaks the same /api/push/* routes as openGym's api, without accounts: a browser is its push
+// speaks the same /api/push/* routes as FitSmarter's api, without accounts: a browser is its push
 // subscription, and every call but subscribe carries the subscription's endpoint and auth secret.
 // The workout-day reminder is booked from here, because only the page knows the plan and its clock.
 import { MOBILE } from '../lib/mobile.js'

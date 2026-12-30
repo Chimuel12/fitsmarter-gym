@@ -77,7 +77,7 @@ in
   ];
 
   options.services.opengym = {
-    enable = lib.mkEnableOption "openGym self-hosted gym tracker";
+    enable = lib.mkEnableOption "FitSmarter self-hosted gym tracker";
 
     package = lib.mkOption {
       type = lib.types.attrsOf lib.types.package;
@@ -86,7 +86,7 @@ in
         the flake's packages (built from its locked nixpkgs) when the module comes from the
         flake; otherwise built from this system's nixpkgs
       '';
-      description = "openGym package set (typically the flake output).";
+      description = "FitSmarter package set (typically the flake output).";
     };
 
     dataDir = lib.mkOption {
@@ -115,7 +115,7 @@ in
 
     rpName = lib.mkOption {
       type = lib.types.str;
-      default = "openGym";
+      default = "FitSmarter";
       description = "Display name for passkey registration prompts.";
     };
 
@@ -193,7 +193,7 @@ in
     };
 
     nginx = {
-      enable = lib.mkEnableOption "an nginx virtualHost for openGym, managed via services.nginx";
+      enable = lib.mkEnableOption "an nginx virtualHost for FitSmarter, managed via services.nginx";
 
       hostName = lib.mkOption {
         type = lib.types.str;
@@ -205,7 +205,7 @@ in
         type = lib.types.bool;
         default = false;
         description = ''
-          Serve openGym over TLS with a Let's Encrypt certificate (services.nginx enableACME +
+          Serve FitSmarter over TLS with a Let's Encrypt certificate (services.nginx enableACME +
           forceSSL). Also requires security.acme.acceptTerms = true in your configuration.
         '';
       };
@@ -232,13 +232,13 @@ in
     };
 
     mcp = {
-      enable = lib.mkEnableOption "openGym MCP server (stdio bridge for LLM clients)";
+      enable = lib.mkEnableOption "FitSmarter MCP server (stdio bridge for LLM clients)";
 
       uid = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
         description = ''
-          The openGym user ID (from db.json "users"[].id) the MCP server serves.
+          The FitSmarter user ID (from db.json "users"[].id) the MCP server serves.
           When null, the server auto-picks when exactly one user exists; with multiple
           users this option must be set. Use the `environment` escape hatch for the
           same effect.
@@ -275,7 +275,7 @@ in
           users.users.opengym = {
             isSystemUser = true;
             group = "opengym";
-            description = "openGym service user";
+            description = "FitSmarter service user";
           };
 
           users.groups.opengym = { };
@@ -285,7 +285,7 @@ in
           ];
 
           systemd.services.opengym-api = {
-            description = "openGym API server";
+            description = "FitSmarter API server";
             after = [ "network.target" ];
             wantedBy = [ "multi-user.target" ];
             environment = cfg.environment // apiEnv;
@@ -313,7 +313,7 @@ in
           services.opengym.media.root = "${cfg.web.root}/exercise-media";
 
           systemd.services.opengym-mcp = lib.mkIf cfg.mcp.enable {
-            description = "openGym MCP server";
+            description = "FitSmarter MCP server";
             after = [ "network.target" ];
             wantedBy = [ "multi-user.target" ];
             environment = {
@@ -335,7 +335,7 @@ in
             ];
           };
         }
-        # Optional: let the module configure an nginx virtualHost for openGym itself.
+        # Optional: let the module configure an nginx virtualHost for FitSmarter itself.
         (lib.mkIf cfg.nginx.enable {
           services.nginx = {
             enable = true;

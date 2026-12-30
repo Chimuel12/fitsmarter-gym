@@ -53,7 +53,7 @@ describe('logged sets', () => {
     const tier = tierFor(percentileOf(ext, 20, MAN)).id
     expect(['ruby', 'emerald', 'diamond']).toContain(tier)
   })
-  it('reads the lifter from the openGym profile', () => {
+  it('reads the lifter from the FitSmarter profile', () => {
     const p = profileOf({ unit: 'lb', sex: 'female', birthYear: 2000, bodyweight: [{ d: '2026-01-01', w: 150 }, { d: '2026-02-01', w: 140 }] }, { height: 170 })
     expect(p).toMatchObject({ sex: 'f', birthYear: 2000, height: 170 })
     expect(p.weight).toBeCloseTo(63.5, 1)

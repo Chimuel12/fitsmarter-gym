@@ -56,7 +56,7 @@ test('a good routine passes and comes back normalised', () => {
 
 test('an exercise the catalogue does not hold is refused', () => {
   const r = good(); r.sessions[0].exercises[0].id = '99999'
-  assert.match(check(r).problems.join('\n'), /not in the openGym catalogue/)
+  assert.match(check(r).problems.join('\n'), /not in the FitSmarter catalogue/)
 })
 
 test('silly numbers are refused', () => {
@@ -169,7 +169,7 @@ test('reading a plan file or link people submit', () => {
   assert.deepEqual(got.schedule, [[1, 0], [3, 1], [5, 0]])
   assert.deepEqual(got.sessions[0].exercises[0], { id: '0652', sets: 3, reps: 6, rest: 120 })
   assert.throws(() => sessionsFromPlan({ ...plan, customEx: [{ id: 'c1', n: 'My thing' }], routines: [{ id: 'r0', name: 'X', ex: [{ id: 'c1', sets: 3, reps: 5 }] }] }, cat), /custom exercise/)
-  assert.throws(() => sessionsFromPlan({ hello: 1 }, cat), /not an openGym plan/)
+  assert.throws(() => sessionsFromPlan({ hello: 1 }, cat), /not a FitSmarter plan/)
   assert.equal(payloadFromLink('https://evil.example/r#1.d.abc'), null)
   assert.equal(payloadFromLink('opengym://r#1.j.e30'), '1.j.e30')
   assert.throws(() => decodePayload('1.d.' + Buffer.from(zlib.deflateRawSync(Buffer.alloc(400000, 32))).toString('base64url')), /cut off|garbled/)

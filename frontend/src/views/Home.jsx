@@ -66,7 +66,7 @@ function HistoryCard({ S, nav }) {
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 /* FitSmarter splits it in two (App.jsx): `part` 'start' is the main screen, what to do now, and
- * 'streak' the Streak tab, what you did. Without it, openGym's Home, both. */
+ * 'streak' the Streak tab, what you did. Without it, FitSmarter's Home, both. */
 export default function Home({ part = '' } = {}) {
   const now = part !== 'streak', past = part !== 'start'
   const nav = useNavigate()
@@ -259,7 +259,7 @@ export default function Home({ part = '' } = {}) {
     {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
     {past && <SeasonDeco spot="home-advent" />}
 
-    {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
+    {/* December and January: the year in FitSmarter is ready (lib/wrapped.js homeCardYear). */}
     {past && on('motivation') && <WrappedHomeCard S={S} />}
 
     {/* What has rested and what is still recovering, kindly (lib/recovery-hint.js). */}

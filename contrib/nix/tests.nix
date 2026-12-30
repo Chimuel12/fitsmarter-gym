@@ -1,4 +1,4 @@
-# Integration test: boots a NixOS VM with the openGym module (full stack: API + optional
+# Integration test: boots a NixOS VM with the FitSmarter module (full stack: API + optional
 # module-managed nginx vhost + the exercise media shipped in the frontend package) and
 # exercises the HTTP contract end to end.
 #

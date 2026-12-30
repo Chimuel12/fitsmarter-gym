@@ -1,9 +1,9 @@
 // FitSmarter: compete with friends. Part of this AGPL fork.
 //
-// openGym itself stays in guest mode (everything on this device). Competing is opt-in: sign in with
+// FitSmarter itself stays in guest mode (everything on this device). Competing is opt-in: sign in with
 // Google or email, create or join a group by its 6-letter code, and a summary of each workout
 // (date, duration, sets, volume, best lifts and their tiers) is posted to your groups. The
-// Firebase SDK is loaded from Google's CDN on demand, so openGym gains no npm dependency.
+// Firebase SDK is loaded from Google's CDN on demand, so FitSmarter gains no npm dependency.
 // Security rules: firestore.rules in the FitSmarter repository (deployed to fitsmarter-z2bit).
 import { entryDbLoad } from '../lib/dumbbells.js'
 import CONFIG from './firebase-config.js'

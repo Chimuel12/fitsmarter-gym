@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks openGym Offline (flavour "offline", app/build.gradle) really cannot reach the network:
+# Checks FitSmarter Offline (flavour "offline", app/build.gradle) really cannot reach the network:
 #   1. its runtime classpath has no network SDK (OkHttp, Retrofit, Cronet, Volley, Ktor) and
 #      nothing from Google Play services, Firebase, ML Kit, Play Core or Garmin's Connect IQ SDK;
 #   2. the APK, if built, asks for neither INTERNET nor ACCESS_NETWORK_STATE nor the installer

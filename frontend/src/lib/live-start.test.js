@@ -29,7 +29,7 @@ describe('asking when a workout starts', () => {
     expect(ask).toHaveBeenCalledTimes(1)
     stop()
   })
-  it('leaves openGym’s own build alone', async () => {
+  it('leaves FitSmarter’s own build alone', async () => {
     const r = rig(), stop = await r.start()
     r.set({ active }); await new Promise(f => setTimeout(f, 20))
     expect(ask).not.toHaveBeenCalled(); stop()
