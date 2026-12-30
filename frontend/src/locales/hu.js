@@ -5980,4 +5980,5 @@ export default {
   "Your tip is waiting for approval.": "A borravalód jóváhagyásra vár.",
   "The tip didn’t go through. Try again later.": "A borravaló nem ment át. Próbáld újra később.",
   "Leave a tip": "Borravaló adása",
+  "Log your first set to unlock it.": "Rögzítsd az első sorozatodat a feloldásához.",
 }

@@ -5970,4 +5970,5 @@ export default {
   "Your tip is waiting for approval.": "你的小費正在等待核准。",
   "The tip didn’t go through. Try again later.": "小費未能完成，請稍後再試。",
   "Leave a tip": "給小費",
+  "Log your first set to unlock it.": "記錄第一組即可解鎖。",
 }

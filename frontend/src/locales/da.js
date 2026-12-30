@@ -5917,4 +5917,5 @@ export default {
   "Your tip is waiting for approval.": "Dine drikkepenge venter på godkendelse.",
   "The tip didn’t go through. Try again later.": "Drikkepengene gik ikke igennem. Prøv igen senere.",
   "Leave a tip": "Giv drikkepenge",
+  "Log your first set to unlock it.": "Log dit første sæt for at låse det op.",
 }

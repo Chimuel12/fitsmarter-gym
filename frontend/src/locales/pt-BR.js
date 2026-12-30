@@ -4371,6 +4371,7 @@ export const PT_BR_OVERRIDES = {
   "Thank you for your tip!": "Obrigado pela sua gorjeta!",
   "Your tip is waiting for approval.": "Sua gorjeta aguarda aprovação.",
   "The tip didn’t go through. Try again later.": "A gorjeta não foi concluída. Tente mais tarde.",
+  "Log your first set to unlock it.": "Registre sua primeira série para desbloquear.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

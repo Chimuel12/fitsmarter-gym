@@ -5942,4 +5942,5 @@ export default {
   "Your tip is waiting for approval.": "Tipmu menunggu persetujuan.",
   "The tip didn’t go through. Try again later.": "Tip tidak berhasil. Coba lagi nanti.",
   "Leave a tip": "Beri tip",
+  "Log your first set to unlock it.": "Catat set pertamamu untuk membukanya.",
 };

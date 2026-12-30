@@ -5977,4 +5977,5 @@ export default {
   "Your tip is waiting for approval.": "팁이 승인을 기다리고 있습니다.",
   "The tip didn’t go through. Try again later.": "팁을 보내지 못했습니다. 나중에 다시 시도하세요.",
   "Leave a tip": "팁 주기",
+  "Log your first set to unlock it.": "첫 세트를 기록하면 잠금이 해제돼요.",
 }

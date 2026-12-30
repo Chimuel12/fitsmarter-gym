@@ -5977,4 +5977,5 @@ export default {
   "Your tip is waiting for approval.": "आपकी टिप मंज़ूरी का इंतज़ार कर रही है।",
   "The tip didn’t go through. Try again later.": "टिप नहीं दी जा सकी। बाद में फिर कोशिश करें।",
   "Leave a tip": "टिप दें",
+  "Log your first set to unlock it.": "इसे अनलॉक करने के लिए अपना पहला सेट लॉग करें।",
 }

@@ -5977,4 +5977,5 @@ export default {
   "Your tip is waiting for approval.": "Ton pourboire attend une approbation.",
   "The tip didn’t go through. Try again later.": "Le pourboire n’est pas passé. Réessaie plus tard.",
   "Leave a tip": "Laisser un pourboire",
+  "Log your first set to unlock it.": "Note ta première série pour le débloquer.",
 }

@@ -444,7 +444,9 @@ export default function Hub() {
       </div>
       <button className="fs-nextskin" onClick={() => skinsSheet(level)}>
         <span className="fs-swatch" style={{ background: `linear-gradient(135deg, ${SKINS[upcoming ? upcoming.id : skin].stops.join(', ')})` }} />
-        <span>{upcoming ? <><b>{t('Next skin: {0}', upcoming.n)}</b><small>{t('{0} Reach overall top {1}%.', t(SKINS[upcoming.id].unlock), upcoming.top)}</small></>
+        <span>{upcoming ? <><b>{t('Next skin: {0}', upcoming.n)}</b><small>{upcoming.top >= 100
+          ? t('Log your first set to unlock it.') // "top 100%" is everyone: any first lift reaches it
+          : t('{0} Reach overall top {1}%.', t(SKINS[upcoming.id].unlock), upcoming.top)}</small></>
           : <><b>{t('Every skin unlocked')}</b><small>{t('You are a Greek statue. Keep it.')}</small></>}</span>
         <i>›</i>
       </button>

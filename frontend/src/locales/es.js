@@ -5977,4 +5977,5 @@ export default {
   "Your tip is waiting for approval.": "Tu propina está pendiente de aprobación.",
   "The tip didn’t go through. Try again later.": "No se pudo completar la propina. Inténtalo más tarde.",
   "Leave a tip": "Dejar una propina",
+  "Log your first set to unlock it.": "Registra tu primera serie para desbloquearlo.",
 }

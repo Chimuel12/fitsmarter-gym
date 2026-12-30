@@ -6032,4 +6032,5 @@ export default {
   "Your tip is waiting for approval.": "البقشيش في انتظار الموافقة.",
   "The tip didn’t go through. Try again later.": "لم تكتمل العملية. حاول مرة أخرى لاحقًا.",
   "Leave a tip": "قدّم بقشيشًا",
+  "Log your first set to unlock it.": "سجّل أول مجموعة لك لفتحه.",
 }

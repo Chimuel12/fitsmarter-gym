@@ -5977,4 +5977,5 @@ export default {
   "Your tip is waiting for approval.": "A tua gorjeta aguarda aprovação.",
   "The tip didn’t go through. Try again later.": "A gorjeta não foi concluída. Tenta mais tarde.",
   "Leave a tip": "Deixar uma gorjeta",
+  "Log your first set to unlock it.": "Regista a tua primeira série para desbloquear.",
 }

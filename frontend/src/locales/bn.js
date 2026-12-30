@@ -6056,4 +6056,5 @@ export default {
   "Your tip is waiting for approval.": "আপনার টিপ অনুমোদনের অপেক্ষায় আছে।",
   "The tip didn’t go through. Try again later.": "টিপ দেওয়া যায়নি। পরে আবার চেষ্টা করুন।",
   "Leave a tip": "টিপ দিন",
+  "Log your first set to unlock it.": "এটি আনলক করতে আপনার প্রথম সেট লগ করুন।",
 }

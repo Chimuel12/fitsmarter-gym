@@ -5943,4 +5943,5 @@ export default {
   "Your tip is waiting for approval.": "Khoản tip của bạn đang chờ phê duyệt.",
   "The tip didn’t go through. Try again later.": "Không gửi được tip. Hãy thử lại sau.",
   "Leave a tip": "Tặng tip",
+  "Log your first set to unlock it.": "Ghi hiệp đầu tiên để mở khóa.",
 };

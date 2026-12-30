@@ -5997,4 +5997,5 @@ export default {
   "Your tip is waiting for approval.": "Dein Trinkgeld wartet auf Freigabe.",
   "The tip didn’t go through. Try again later.": "Das Trinkgeld ging nicht durch. Versuch es später nochmal.",
   "Leave a tip": "Trinkgeld geben",
+  "Log your first set to unlock it.": "Trag deinen ersten Satz ein, um ihn freizuschalten.",
 }

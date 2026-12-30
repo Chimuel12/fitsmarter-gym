@@ -5981,4 +5981,5 @@ export default {
   "Your tip is waiting for approval.": "Чаевые ожидают подтверждения.",
   "The tip didn’t go through. Try again later.": "Не удалось отправить чаевые. Попробуйте позже.",
   "Leave a tip": "Оставить чаевые",
+  "Log your first set to unlock it.": "Запишите первый подход, чтобы открыть.",
 }

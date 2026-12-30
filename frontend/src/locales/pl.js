@@ -5977,4 +5977,5 @@ export default {
   "Your tip is waiting for approval.": "Twój napiwek czeka na zatwierdzenie.",
   "The tip didn’t go through. Try again later.": "Napiwek nie przeszedł. Spróbuj później.",
   "Leave a tip": "Zostaw napiwek",
+  "Log your first set to unlock it.": "Zapisz pierwszą serię, aby to odblokować.",
 }

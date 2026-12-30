@@ -5987,4 +5987,5 @@ export default {
   "Your tip is waiting for approval.": "La tua mancia è in attesa di approvazione.",
   "The tip didn’t go through. Try again later.": "La mancia non è andata a buon fine. Riprova più tardi.",
   "Leave a tip": "Lascia una mancia",
+  "Log your first set to unlock it.": "Registra la tua prima serie per sbloccarlo.",
 }

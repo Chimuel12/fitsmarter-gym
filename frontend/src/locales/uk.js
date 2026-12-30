@@ -5974,4 +5974,5 @@ export default {
   "Your tip is waiting for approval.": "Твої чайові очікують на підтвердження.",
   "The tip didn’t go through. Try again later.": "Не вдалося надіслати чайові. Спробуй пізніше.",
   "Leave a tip": "Залишити чайові",
+  "Log your first set to unlock it.": "Запиши перший підхід, щоб відкрити.",
 }

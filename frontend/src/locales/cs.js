@@ -5943,4 +5943,5 @@ export default {
   "Your tip is waiting for approval.": "Tvoje spropitné čeká na schválení.",
   "The tip didn’t go through. Try again later.": "Spropitné neprošlo. Zkus to později.",
   "Leave a tip": "Dát spropitné",
+  "Log your first set to unlock it.": "Zapiš první sérii a odemkneš ho.",
 }

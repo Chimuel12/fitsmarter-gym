@@ -5988,4 +5988,5 @@ export default {
   "Your tip is waiting for approval.": "ทิปของคุณกำลังรอการอนุมัติ",
   "The tip didn’t go through. Try again later.": "ให้ทิปไม่สำเร็จ ลองอีกครั้งภายหลัง",
   "Leave a tip": "ให้ทิป",
+  "Log your first set to unlock it.": "บันทึกเซ็ตแรกเพื่อปลดล็อก",
 }

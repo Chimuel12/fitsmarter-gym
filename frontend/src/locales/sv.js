@@ -6024,4 +6024,5 @@ export default {
   "Your tip is waiting for approval.": "Din dricks väntar på godkännande.",
   "The tip didn’t go through. Try again later.": "Dricksen gick inte igenom. Försök igen senare.",
   "Leave a tip": "Ge dricks",
+  "Log your first set to unlock it.": "Logga ditt första set för att låsa upp det.",
 }

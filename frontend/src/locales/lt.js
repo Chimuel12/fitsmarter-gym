@@ -5973,4 +5973,5 @@ export default {
   "Your tip is waiting for approval.": "Tavo arbatpinigiai laukia patvirtinimo.",
   "The tip didn’t go through. Try again later.": "Arbatpinigių skirti nepavyko. Bandyk vėliau.",
   "Leave a tip": "Palikti arbatpinigių",
+  "Log your first set to unlock it.": "Įrašykite pirmąją seriją, kad atrakintumėte.",
 }

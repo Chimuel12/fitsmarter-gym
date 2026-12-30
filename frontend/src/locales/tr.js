@@ -5977,4 +5977,5 @@ export default {
   "Your tip is waiting for approval.": "Bahşişin onay bekliyor.",
   "The tip didn’t go through. Try again later.": "Bahşiş tamamlanamadı. Daha sonra tekrar dene.",
   "Leave a tip": "Bahşiş bırak",
+  "Log your first set to unlock it.": "Kilidini açmak için ilk setini kaydet.",
 }

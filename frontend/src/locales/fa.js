@@ -5943,4 +5943,5 @@ export default {
   "Your tip is waiting for approval.": "انعامت در انتظار تأیید است.",
   "The tip didn’t go through. Try again later.": "انعام انجام نشد. بعداً دوباره امتحان کن.",
   "Leave a tip": "انعام بده",
+  "Log your first set to unlock it.": "برای باز کردن آن، اولین ست خود را ثبت کنید.",
 }
