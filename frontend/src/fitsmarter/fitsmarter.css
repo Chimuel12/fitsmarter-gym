@@ -554,7 +554,7 @@
 /* Start: a carousel of the next workouts, smaller to either side (NextUp.jsx sets --k, 0 in the middle to 1) */
 .fs-startbox{margin:6px 0 16px}
 .fs-startbox .wkleft{margin-top:10px;text-align:center}
-.fs-car{--w:min(250px,62vw);display:flex;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:18px calc(50% - var(--w)/2);overscroll-behavior-x:contain}
+.fs-car{--w:min(250px,62vw);display:flex;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -16px;padding:18px calc(50% + 16px - var(--w)/2);overscroll-behavior-x:contain}
 .fs-car::-webkit-scrollbar{display:none}
 .fs-nx{--k:0;position:relative;flex:0 0 var(--w);scroll-snap-align:center;display:flex;flex-direction:column;gap:14px;height:clamp(300px,48vh,430px);padding:18px;border-radius:26px;border:1px solid var(--fs-edge,var(--sep));background:linear-gradient(180deg,rgba(var(--fs-tint,127,127,127),.17),rgba(var(--fs-tint,127,127,127),.06)),var(--bg-el);color:var(--label);font:inherit;text-align:start;cursor:pointer;transform:translateX(calc(var(--k)*var(--s,0)*-24px)) scale(calc(1 - var(--k)*.18));opacity:calc(1 - var(--k)*.5);will-change:transform}
 .fs-nx.today{border-color:var(--fs-edge-hi,var(--acc))}
