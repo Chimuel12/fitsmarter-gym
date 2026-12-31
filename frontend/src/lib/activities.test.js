@@ -75,7 +75,7 @@ describe('activities: from the health store', () => {
   it('takes a run from Strava, with its day and minutes', () => {
     expect(activityFromHealth(rec, {}, 'hc', now)).toMatchObject({ d: '2026-11-02', sport: 'run', min: 42, src: 'hc' })
   })
-  it('skips openGym\'s own, strength, gym cardio, walks, short ones and the future', () => {
+  it('skips FitSmarter\'s own, strength, gym cardio, walks, short ones and the future', () => {
     expect(isOwnRecord({ origin: 'ch.duartesantos.opengym' })).toBe(true)
     expect(isOwnRecord({ origin: 'ch.opengym.app.watchkitapp' })).toBe(true)
     expect(isOwnRecord({ clientId: 'opengym-w-1' })).toBe(true)
@@ -111,13 +111,13 @@ describe('activities: imports', () => {
     expect(hkSportName('HKWorkoutActivityTypeSoccer')).toBe('football')
     expect(hkSportName('HKWorkoutActivityTypeSomethingNew')).toBe('other')
   })
-  it('reads the runs and matches of an Apple Health export, and skips openGym, strength and walks', () => {
+  it('reads the runs and matches of an Apple Health export, and skips FitSmarter, strength and walks', () => {
     const xml = `<?xml version="1.0"?><HealthData>
       <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="42.5" durationUnit="min" totalDistance="8.2" totalDistanceUnit="km" sourceName="Strava" startDate="2026-10-05 07:00:00 +0200" endDate="2026-10-05 07:42:30 +0200"><MetadataEntry key="x" value="y"/></Workout>
       <Workout workoutActivityType="HKWorkoutActivityTypeTennis" duration="1.5" durationUnit="hr" sourceName="Watch" startDate="2026-10-06 18:00:00 +0200" endDate="2026-10-06 19:30:00 +0200"/>
-      <Workout workoutActivityType="HKWorkoutActivityTypeTraditionalStrengthTraining" duration="60" durationUnit="min" sourceName="openGym" startDate="2026-10-07 18:00:00 +0200"/>
+      <Workout workoutActivityType="HKWorkoutActivityTypeTraditionalStrengthTraining" duration="60" durationUnit="min" sourceName="FitSmarter" startDate="2026-10-07 18:00:00 +0200"/>
       <Workout workoutActivityType="HKWorkoutActivityTypeWalking" duration="30" durationUnit="min" sourceName="Watch" startDate="2026-10-08 12:00:00 +0200"/>
-      <Workout workoutActivityType="HKWorkoutActivityTypeSoccer" duration="90" durationUnit="min" sourceName="openGym" startDate="2026-10-09 12:00:00 +0200"/>
+      <Workout workoutActivityType="HKWorkoutActivityTypeSoccer" duration="90" durationUnit="min" sourceName="FitSmarter" startDate="2026-10-09 12:00:00 +0200"/>
     </HealthData>`
     const list = activitiesFromHealthExport(xml)
     expect(list.map(a => [a.d, a.sport, a.min, a.km ?? null])).toEqual([['2026-10-05', 'run', 43, 8.2], ['2026-10-06', 'racket', 90, null]])
@@ -204,5 +204,43 @@ describe('what the app that saved a session counted', () => {
     expect(a).not.toHaveProperty('watts')
     expect(a).not.toHaveProperty('hr')
     expect(a).not.toHaveProperty('hrMax')
+  })
+})
+
+describe('a gym session from another app, filled in with its exercises', async () => {
+  const { completeActivity, gymActivityOn, isFromHealth } = await import('./activities.js')
+  const { isImportedWorkout } = await import('./health-connect.js')
+  const { summaryOf } = await import('./compete-live.js')
+  const now = Date.parse('2026-12-14T20:00:00Z'), at = Date.parse('2026-12-14T08:00:00Z')
+  const rec = { id: 'tg1', sport: 'strength', start: at, end: at + 60 * 60e3, origin: 'com.technogym.mywellness', kcal: 420 }
+  const fill = () => {
+    const S = { workouts: [] }
+    const [id] = mergeHealthActivities(S, [rec], { src: 'ah', now, gym: true })
+    const w = { id: 'w1', d: '2026-12-14', start: at, end: at + 60 * 60e3, entries: [] }
+    const ok = completeActivity(S, id, w, now)
+    S.workouts.push(w)
+    return { S, id, w, ok }
+  }
+  it('is one session, keeps what the app counted, and does not come back from the health store', () => {
+    const { S, id, w, ok } = fill()
+    expect(ok).toBe(true)
+    expect(activitiesOf(S)).toEqual([])
+    expect(w.activity).toEqual({ id, src: 'ah', kcal: 420 })
+    // Even when the workout was moved to another time, so nothing overlaps it any more.
+    S.workouts = []
+    expect(mergeHealthActivities(S, [rec], { src: 'ah', now, gym: true })).toEqual([])
+    expect(completeActivity(S, id, {}, now)).toBe(false)
+  })
+  it('is not written to the health store a second time, and its length stays off Live', () => {
+    const { S, w } = fill()
+    expect(isFromHealth(w)).toBe(true)
+    expect(isImportedWorkout(w)).toBe(true)
+    expect(isImportedWorkout({ id: 'w2', activity: { src: 'import' } })).toBe(false)
+    expect(summaryOf(S, 'P', '2026-12-14')).toMatchObject({ month: 1, min: 0 })
+  })
+  it('finds the gym session of a day, not a run', () => {
+    const S = { activities: { a: { d: '2026-12-14', sport: 'run', min: 30 }, b: { d: '2026-12-14', sport: 'gym', min: 60 } } }
+    expect(gymActivityOn(S, '2026-12-14').id).toBe('b')
+    expect(gymActivityOn(S, '2026-12-13')).toBeNull()
   })
 })

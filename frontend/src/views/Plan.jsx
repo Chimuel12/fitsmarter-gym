@@ -161,7 +161,7 @@ export default function Plan({ view: forced } = {}) {
       items: [
         { icon: 'calendar', label: t('Weekly schedule'), sub: t('Which routine you train on which day.'), onClick: () => nav('/plan/schedule') },
         { icon: 'list', label: t('Manage routines'), sub: t('Reorder, duplicate and delete them in a list.'), disabled: !S.routines.length, onClick: () => nav('/plan/routines') },
-        { icon: 'share', label: t('Export plan file'), sub: t('A small file a friend can import into their own openGym. Routines only, none of your workouts or weigh-ins.'), disabled: !has, onClick: exportPlanFile },
+        { icon: 'share', label: t('Export plan file'), sub: t('A small file a friend can import into their own FitSmarter. Routines only, none of your workouts or weigh-ins.'), disabled: !has, onClick: exportPlanFile },
         { icon: 'note', label: t('Print / Save as PDF'), disabled: !has, onClick: printWholePlan },
         { icon: 'download', label: t('Import a plan file'), onClick: () => fileRef.current?.click() },
         { icon: 'qr', label: t('Scan a QR code'), sub: t('A routine from a friend’s phone, the website or the poster by the squat rack.'), onClick: () => import('../components/ScanCode.jsx').then(m => m.scanQrCode()) },
@@ -181,7 +181,7 @@ export default function Plan({ view: forced } = {}) {
 
   if (view !== 'workout') return <div className="narrow plan">
     <div className="hdr fs-subhdr">
-      <button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Back')} title={t('Back')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Back')} title={t('Back')}><Icon name="chevronLeft" /></button>
       {view === 'schedule'
         ? <div className="grow"><h1>{t('Weekly schedule')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
         : <div className="grow"><h1>{t('Manage routines')}</h1><div className="sub">{routineCount(S.routines.length)}</div></div>}
@@ -430,7 +430,7 @@ function Schedule({ S, update, nav, mode }) {
   const replacesOwn = ownSeq.length > 0 && (ownSeq.length !== seq.length || ownSeq.some((id, i) => id !== seq[i]))
   const adopt = () => confirmSheet({
     title: t('Use this rotation?'),
-    message: t('Your coach gives up control of this week: openGym owns the queue from here on and repeats these sessions by itself once they are all done. A new week from the coach’s app would replace this rotation.')
+    message: t('Your coach gives up control of this week: FitSmarter owns the queue from here on and repeats these sessions by itself once they are all done. A new week from the coach’s app would replace this rotation.')
       + (replacesOwn ? ' ' + t('Your own loop gets replaced.') : ''),
     confirmText: t('Use this rotation'),
     onConfirm: () => update(s => saveRotation(s, seq, '')),

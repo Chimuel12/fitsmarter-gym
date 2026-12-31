@@ -1,4 +1,4 @@
-// What every shared picture of openGym has in common: the two formats, the light and dark looks
+// What every shared picture of FitSmarter has in common: the two formats, the light and dark looks
 // and the logo in the corner. Pure drawing, no DOM: the workout card (lib/workout-card.js, after a
 // workout and in History) and Your year (lib/wrapped-cards.js) both paint with it, and
 // lib/share-image.js gets the picture out of the app. No exercise picture or clip is ever drawn

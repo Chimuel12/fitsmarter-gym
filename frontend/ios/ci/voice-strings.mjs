@@ -30,7 +30,7 @@ export const PHRASES = {
   'Start my workout in {app}': {
     de: 'Starte mein Training in {app}', fr: 'Lance ma séance dans {app}', es: 'Empieza mi entreno en {app}',
     it: 'Avvia il mio allenamento in {app}', 'pt-PT': 'Começa o meu treino no {app}', 'pt-BR': 'Começar meu treino no {app}',
-    pl: 'Rozpocznij mój trening w {app}', hu: 'Indítsd az edzésem az {app} appban', tr: '{app} ile antrenmanımı başlat',
+    pl: 'Rozpocznij mój trening w {app}', hu: 'Indítsd az edzésem a {app} appban', tr: '{app} ile antrenmanımı başlat',
     ru: 'Начни мою тренировку в {app}', uk: 'Почни моє тренування в {app}', ar: 'ابدأ تمريني في {app}',
     hi: '{app} में मेरा वर्कआउट शुरू करो', bn: '{app}-এ আমার ওয়ার্কআউট শুরু করো', th: 'เริ่มการฝึกของฉันใน {app}',
     ko: '{app}에서 운동 시작해 줘', 'zh-Hans': '在 {app} 中开始我的训练', 'zh-Hant': '在 {app} 中開始我的訓練', sv: 'Starta mitt träningspass i {app}',
@@ -38,7 +38,7 @@ export const PHRASES = {
   'Start a workout with {app}': {
     de: 'Training starten mit {app}', fr: 'Commence une séance avec {app}', es: 'Empieza un entreno con {app}',
     it: 'Inizia un allenamento con {app}', 'pt-PT': 'Inicia um treino com o {app}', 'pt-BR': 'Iniciar um treino com o {app}',
-    pl: 'Zacznij trening z {app}', hu: 'Edzés kezdése az {app} appal', tr: '{app} ile antrenman başlat',
+    pl: 'Zacznij trening z {app}', hu: 'Edzés kezdése a {app} appal', tr: '{app} ile antrenman başlat',
     ru: 'Начать тренировку в {app}', uk: 'Почати тренування в {app}', ar: 'ابدأ تمرينًا مع {app}',
     hi: '{app} के साथ वर्कआउट शुरू करो', bn: '{app} দিয়ে ওয়ার্কআউট শুরু করো', th: 'เริ่มฝึกด้วย {app}',
     ko: '{app}로 운동 시작', 'zh-Hans': '用 {app} 开始训练', 'zh-Hant': '用 {app} 開始訓練', sv: 'Börja träna med {app}',
@@ -46,7 +46,7 @@ export const PHRASES = {
   'Log my weight in {app}': {
     de: 'Trag mein Gewicht in {app} ein', fr: 'Note mon poids dans {app}', es: 'Registra mi peso en {app}',
     it: 'Registra il mio peso in {app}', 'pt-PT': 'Regista o meu peso no {app}', 'pt-BR': 'Registrar meu peso no {app}',
-    pl: 'Zapisz moją wagę w {app}', hu: 'Rögzítsd a súlyom az {app} appban', tr: '{app} uygulamasına kilomu kaydet',
+    pl: 'Zapisz moją wagę w {app}', hu: 'Rögzítsd a súlyom a {app} appban', tr: '{app} uygulamasına kilomu kaydet',
     ru: 'Запиши мой вес в {app}', uk: 'Запиши мою вагу в {app}', ar: 'سجّل وزني في {app}',
     hi: '{app} में मेरा वज़न दर्ज करो', bn: '{app}-এ আমার ওজন লিখে রাখো', th: 'บันทึกน้ำหนักของฉันใน {app}',
     ko: '{app}에 내 체중 기록해 줘', 'zh-Hans': '在 {app} 中记录我的体重', 'zh-Hant': '在 {app} 中記錄我的體重', sv: 'Logga min vikt i {app}',
@@ -54,7 +54,7 @@ export const PHRASES = {
   'Log a weigh-in in {app}': {
     de: 'Gewicht eintragen in {app}', fr: 'Ajoute une pesée dans {app}', es: 'Apunta mi peso en {app}',
     it: 'Aggiungi una pesata in {app}', 'pt-PT': 'Adiciona uma pesagem no {app}', 'pt-BR': 'Adicionar uma pesagem no {app}',
-    pl: 'Dodaj ważenie w {app}', hu: 'Új mérés az {app} appban', tr: '{app} uygulamasına tartı ekle',
+    pl: 'Dodaj ważenie w {app}', hu: 'Új mérés a {app} appban', tr: '{app} uygulamasına tartı ekle',
     ru: 'Добавь взвешивание в {app}', uk: 'Додай зважування в {app}', ar: 'أضف وزنًا جديدًا في {app}',
     hi: '{app} में वज़न जोड़ो', bn: '{app}-এ ওজন যোগ করো', th: 'เพิ่มการชั่งน้ำหนักใน {app}',
     ko: '{app}에 체중 추가', 'zh-Hans': '在 {app} 中添加一次称重', 'zh-Hant': '在 {app} 中新增一次量體重', sv: 'Lägg till en vägning i {app}',
@@ -62,7 +62,7 @@ export const PHRASES = {
   "What's my workout today in {app}": {
     de: 'Was ist mein Training heute in {app}', fr: 'Quelle est ma séance du jour dans {app}', es: 'Cuál es mi entreno de hoy en {app}',
     it: 'Qual è il mio allenamento di oggi in {app}', 'pt-PT': 'Qual é o meu treino de hoje no {app}', 'pt-BR': 'Qual é meu treino de hoje no {app}',
-    pl: 'Jaki mam dziś trening w {app}', hu: 'Mi a mai edzésem az {app} appban', tr: '{app} bugünkü antrenmanım ne',
+    pl: 'Jaki mam dziś trening w {app}', hu: 'Mi a mai edzésem a {app} appban', tr: '{app} bugünkü antrenmanım ne',
     ru: 'Какая у меня сегодня тренировка в {app}', uk: 'Яке в мене сьогодні тренування в {app}', ar: 'ما تمريني اليوم في {app}',
     hi: '{app} में आज मेरा वर्कआउट क्या है', bn: '{app}-এ আজ আমার ওয়ার্কআউট কী', th: 'วันนี้ฉันฝึกอะไรใน {app}',
     ko: '{app}에서 오늘 운동 뭐야', 'zh-Hans': '{app} 里我今天练什么', 'zh-Hant': '{app} 裡我今天練什麼', sv: 'Vad är mitt pass i dag i {app}',
@@ -70,7 +70,7 @@ export const PHRASES = {
   "What's planned today in {app}": {
     de: 'Was steht heute an in {app}', fr: 'Quel est le programme du jour dans {app}', es: 'Qué toca hoy en {app}',
     it: 'Che cosa ho in programma oggi in {app}', 'pt-PT': 'O que está planeado para hoje no {app}', 'pt-BR': 'O que está planejado para hoje no {app}',
-    pl: 'Co mam dziś w planie w {app}', hu: 'Mi van ma tervben az {app} appban', tr: '{app} bugün ne planlı',
+    pl: 'Co mam dziś w planie w {app}', hu: 'Mi van ma tervben a {app} appban', tr: '{app} bugün ne planlı',
     ru: 'Что запланировано на сегодня в {app}', uk: 'Що заплановано на сьогодні в {app}', ar: 'ما المخطط لليوم في {app}',
     hi: '{app} में आज क्या प्लान है', bn: '{app}-এ আজ কী প্ল্যান আছে', th: 'วันนี้มีแผนอะไรใน {app}',
     ko: '{app}에서 오늘 계획 알려 줘', 'zh-Hans': '{app} 里今天有什么计划', 'zh-Hant': '{app} 裡今天有什麼計畫', sv: 'Vad är planerat i dag i {app}',
@@ -78,7 +78,7 @@ export const PHRASES = {
   "How's my streak in {app}": {
     de: 'Wie steht meine Serie in {app}', fr: 'Où en est ma série dans {app}', es: 'Cómo va mi racha en {app}',
     it: 'Come va la mia serie in {app}', 'pt-PT': 'Como está a minha sequência no {app}', 'pt-BR': 'Como está minha sequência no {app}',
-    pl: 'Jak idzie moja seria w {app}', hu: 'Hogy áll a sorozatom az {app} appban', tr: '{app} serim nasıl gidiyor',
+    pl: 'Jak idzie moja seria w {app}', hu: 'Hogy áll a sorozatom a {app} appban', tr: '{app} serim nasıl gidiyor',
     ru: 'Как моя серия в {app}', uk: 'Як моя серія в {app}', ar: 'كيف سلسلتي في {app}',
     hi: '{app} में मेरी स्ट्रीक कैसी है', bn: '{app}-এ আমার স্ট্রিক কেমন চলছে', th: 'สถิติต่อเนื่องของฉันใน {app} เป็นอย่างไร',
     ko: '{app}에서 내 연속 기록 어때', 'zh-Hans': '我在 {app} 的连续纪录怎么样', 'zh-Hant': '我在 {app} 的連續紀錄怎麼樣', sv: 'Hur går min svit i {app}',
@@ -86,7 +86,7 @@ export const PHRASES = {
   "What's my {app} streak": {
     de: 'Wie lang ist meine {app} Serie', fr: 'Quelle est ma série {app}', es: 'Cuál es mi racha de {app}',
     it: 'Qual è la mia serie su {app}', 'pt-PT': 'Qual é a minha sequência do {app}', 'pt-BR': 'Qual é minha sequência do {app}',
-    pl: 'Jaka jest moja seria w {app}', hu: 'Mekkora az {app} sorozatom', tr: '{app} serim kaç hafta',
+    pl: 'Jaka jest moja seria w {app}', hu: 'Mekkora a {app} sorozatom', tr: '{app} serim kaç hafta',
     ru: 'Какая у меня серия в {app}', uk: 'Яка в мене серія в {app}', ar: 'ما طول سلسلتي في {app}',
     hi: 'मेरी {app} स्ट्रीक कितनी है', bn: 'আমার {app} স্ট্রিক কত', th: 'สถิติ {app} ของฉันเท่าไร',
     ko: '내 {app} 연속 기록 몇 주야', 'zh-Hans': '我的 {app} 连续纪录是多少', 'zh-Hant': '我的 {app} 連續紀錄是多少', sv: 'Hur lång är min {app}-svit',
@@ -117,14 +117,14 @@ export const STRINGS = {
     pl: 'Zapisz wagę', hu: 'Súly rögzítése', tr: 'Kilo kaydet', ru: 'Записать вес', uk: 'Записати вагу', ar: 'سجّل الوزن',
     hi: 'वज़न दर्ज करें', bn: 'ওজন লিখুন', th: 'บันทึกน้ำหนัก', ko: '체중 기록', 'zh-Hans': '记录体重', 'zh-Hant': '記錄體重', sv: 'Logga vikt',
   },
-  'Logs your body weight without opening openGym.': {
-    de: 'Trägt dein Körpergewicht ein, ohne openGym zu öffnen.', fr: 'Note ton poids sans ouvrir openGym.', es: 'Registra tu peso sin abrir openGym.',
-    it: 'Registra il tuo peso senza aprire openGym.', 'pt-PT': 'Regista o teu peso sem abrir o openGym.', 'pt-BR': 'Registra seu peso sem abrir o openGym.',
-    pl: 'Zapisuje twoją wagę bez otwierania openGym.', hu: 'Rögzíti a testsúlyod az openGym megnyitása nélkül.', tr: 'openGym’i açmadan kilonu kaydeder.',
-    ru: 'Записывает ваш вес, не открывая openGym.', uk: 'Записує твою вагу, не відкриваючи openGym.', ar: 'يسجّل وزنك دون فتح openGym.',
-    hi: 'openGym खोले बिना आपका वज़न दर्ज करता है।', bn: 'openGym না খুলেই আপনার ওজন লিখে রাখে।', th: 'บันทึกน้ำหนักตัวโดยไม่ต้องเปิด openGym',
-    ko: 'openGym을 열지 않고 체중을 기록합니다.', 'zh-Hans': '不打开 openGym 就记录你的体重。', 'zh-Hant': '不打開 openGym 就記錄你的體重。',
-    sv: 'Loggar din kroppsvikt utan att öppna openGym.',
+  'Logs your body weight without opening FitSmarter.': {
+    de: 'Trägt dein Körpergewicht ein, ohne FitSmarter zu öffnen.', fr: 'Note ton poids sans ouvrir FitSmarter.', es: 'Registra tu peso sin abrir FitSmarter.',
+    it: 'Registra il tuo peso senza aprire FitSmarter.', 'pt-PT': 'Regista o teu peso sem abrir o FitSmarter.', 'pt-BR': 'Registra seu peso sem abrir o FitSmarter.',
+    pl: 'Zapisuje twoją wagę bez otwierania FitSmarter.', hu: 'Rögzíti a testsúlyod a FitSmarter megnyitása nélkül.', tr: 'FitSmarter’i açmadan kilonu kaydeder.',
+    ru: 'Записывает ваш вес, не открывая FitSmarter.', uk: 'Записує твою вагу, не відкриваючи FitSmarter.', ar: 'يسجّل وزنك دون فتح FitSmarter.',
+    hi: 'FitSmarter खोले बिना आपका वज़न दर्ज करता है।', bn: 'FitSmarter না খুলেই আপনার ওজন লিখে রাখে।', th: 'บันทึกน้ำหนักตัวโดยไม่ต้องเปิด FitSmarter',
+    ko: 'FitSmarter을 열지 않고 체중을 기록합니다.', 'zh-Hans': '不打开 FitSmarter 就记录你的体重。', 'zh-Hant': '不打開 FitSmarter 就記錄你的體重。',
+    sv: 'Loggar din kroppsvikt utan att öppna FitSmarter.',
   },
   'Weight': {
     de: 'Gewicht', fr: 'Poids', es: 'Peso', it: 'Peso', 'pt-PT': 'Peso', 'pt-BR': 'Peso', pl: 'Waga', hu: 'Súly', tr: 'Kilo', ru: 'Вес', uk: 'Вага',
@@ -161,13 +161,13 @@ export const STRINGS = {
     hi: 'बताता है कि आपने लगातार कितने हफ़्ते ट्रेनिंग की।', bn: 'টানা কত সপ্তাহ ট্রেনিং করেছেন তা জানায়।', th: 'บอกว่าคุณฝึกติดต่อกันมากี่สัปดาห์',
     ko: '몇 주 연속으로 운동했는지 알려 줍니다.', 'zh-Hans': '告诉你连续训练了几周。', 'zh-Hant': '告訴你連續訓練了幾週。', sv: 'Berättar hur många veckor i rad du har tränat.',
   },
-  'Open openGym once, then ask me again.': {
-    de: 'Öffne openGym einmal, dann frag mich noch mal.', fr: 'Ouvre openGym une fois, puis redemande-moi.', es: 'Abre openGym una vez y vuelve a preguntarme.',
-    it: 'Apri openGym una volta, poi chiedimelo di nuovo.', 'pt-PT': 'Abre o openGym uma vez e pergunta-me outra vez.', 'pt-BR': 'Abra o openGym uma vez e me pergunte de novo.',
-    pl: 'Otwórz openGym raz, a potem zapytaj mnie jeszcze raz.', hu: 'Nyisd meg egyszer az openGymet, aztán kérdezz újra.', tr: 'openGym’i bir kez aç, sonra bana yine sor.',
-    ru: 'Откройте openGym один раз, а потом спросите снова.', uk: 'Відкрий openGym один раз, а тоді спитай знову.', ar: 'افتح openGym مرة واحدة، ثم اسألني من جديد.',
-    hi: 'openGym एक बार खोलें, फिर मुझसे दोबारा पूछें।', bn: 'openGym একবার খুলুন, তারপর আবার জিজ্ঞেস করুন।', th: 'เปิด openGym สักครั้ง แล้วถามฉันอีกครั้ง',
-    ko: 'openGym을 한 번 연 다음 다시 물어봐 주세요.', 'zh-Hans': '先打开一次 openGym，再来问我。', 'zh-Hant': '先打開一次 openGym，再來問我。', sv: 'Öppna openGym en gång och fråga mig sedan igen.',
+  'Open FitSmarter once, then ask me again.': {
+    de: 'Öffne FitSmarter einmal, dann frag mich noch mal.', fr: 'Ouvre FitSmarter une fois, puis redemande-moi.', es: 'Abre FitSmarter una vez y vuelve a preguntarme.',
+    it: 'Apri FitSmarter una volta, poi chiedimelo di nuovo.', 'pt-PT': 'Abre o FitSmarter uma vez e pergunta-me outra vez.', 'pt-BR': 'Abra o FitSmarter uma vez e me pergunte de novo.',
+    pl: 'Otwórz FitSmarter raz, a potem zapytaj mnie jeszcze raz.', hu: 'Nyisd meg egyszer a FitSmarteret, aztán kérdezz újra.', tr: 'FitSmarter’i bir kez aç, sonra bana yine sor.',
+    ru: 'Откройте FitSmarter один раз, а потом спросите снова.', uk: 'Відкрий FitSmarter один раз, а тоді спитай знову.', ar: 'افتح FitSmarter مرة واحدة، ثم اسألني من جديد.',
+    hi: 'FitSmarter एक बार खोलें, फिर मुझसे दोबारा पूछें।', bn: 'FitSmarter একবার খুলুন, তারপর আবার জিজ্ঞেস করুন।', th: 'เปิด FitSmarter สักครั้ง แล้วถามฉันอีกครั้ง',
+    ko: 'FitSmarter을 한 번 연 다음 다시 물어봐 주세요.', 'zh-Hans': '先打开一次 FitSmarter，再来问我。', 'zh-Hant': '先打開一次 FitSmarter，再來問我。', sv: 'Öppna FitSmarter en gång och fråga mig sedan igen.',
   },
   'You’re in the middle of %@.': {
     de: 'Du bist mitten in %@.', fr: 'Tu es en plein %@.', es: 'Estás en mitad de %@.', it: 'Sei nel mezzo di %@.', 'pt-PT': 'Estás a meio de %@.', 'pt-BR': 'Você está no meio de %@.',

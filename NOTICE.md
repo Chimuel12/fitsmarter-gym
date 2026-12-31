@@ -1,9 +1,41 @@
-# Third-party notices
+# Copyright and licence notices
 
-openGym — Copyright (C) 2026 Duarte Santos.
-openGym's own code is licensed under the **GNU AGPL v3.0** (see [LICENSE](LICENSE)).
+FitSmarter: changes and additions Copyright (C) 2026 Paolo Bertini.
+Based on [openGym](https://github.com/DuarteSantos8/openGym), Copyright (C) 2026 Duarte Santos.
+
+FitSmarter is a modified version of openGym, changed since November 2026. Both openGym's code and
+FitSmarter's changes are licensed under the **GNU AGPL v3.0 or later** (see [LICENSE](LICENSE)).
+The third-party parts listed below keep their own licences.
+
+## Using FitSmarter's code
+
+Anyone may use, change and share this code under the AGPL. Whoever distributes it, or lets people
+use a modified version over a network, has to follow the AGPL. Among other things that means:
+
+- keeping the copyright lines of Paolo Bertini and Duarte Santos, and this notice;
+- saying clearly that the version was changed, and when;
+- licensing the whole work under the AGPL and offering its complete source code to its users.
+
+As additional terms under section 7 of the AGPL v3.0, for the material added by FitSmarter:
+
+- The author attributions in this file must be preserved (section 7(b)).
+- The origin of the material must not be misrepresented, and modified versions must be marked as
+  different from the original FitSmarter (section 7(c)).
+- No rights are granted to use the FitSmarter name or logo as the name or brand of another app,
+  website or service (section 7(e)). Saying truthfully that a work is based on FitSmarter is fine.
 
 ## App store exception
+
+For the changes and additions made by FitSmarter:
+
+As an additional permission under section 7 of the AGPL v3.0, the copyright holder of FitSmarter's
+changes permits distribution of the FitSmarter mobile application, and works based on it, through
+app store platforms (such as the Apple App Store and Google Play) whose terms of service would
+otherwise be incompatible with the AGPL, provided the corresponding source code remains available
+under the AGPL at the project repository. This permission applies to the distribution channel only
+and does not otherwise limit the license.
+
+For openGym's code, as granted by its copyright holder:
 
 As an additional permission under section 7 of the AGPL v3.0, the copyright holder permits
 distribution of the openGym mobile application through app store platforms (such as the
@@ -11,6 +43,10 @@ Apple App Store and Google Play) whose terms of service would otherwise be incom
 with the AGPL, provided the corresponding source code remains available under the AGPL at
 the project repository. This permission applies to the distribution channel only and does
 not otherwise limit the license.
+
+# Third-party notices
+
+The sections below come from openGym and also apply to FitSmarter, which includes the same material.
 
 ## Body diagram geometry
 
@@ -178,6 +214,10 @@ Google Play build (beside Google Play services' Wearable Data Layer) and the App
 F-Droid build leaves it out (`app/build.gradle`, checked by `scripts/android/check-fdroid.sh`), and
 there the Garmin page says the link is not in that build. openGym's own Garmin code
 (`frontend/garmin`, `GarminLink`, `GarminMessages`) stays AGPL.
+
+The following permission was granted by openGym's copyright holder. The copyright holder of
+FitSmarter's changes grants the same permission for those changes and for the FitSmarter mobile
+application:
 
 As an additional permission under section 7 of the AGPL v3.0, the copyright holder permits
 conveying the openGym mobile application, and works based on it, combined or linked with the

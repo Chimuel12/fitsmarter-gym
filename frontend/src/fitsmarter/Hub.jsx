@@ -6,6 +6,7 @@ import Media, { Thumb } from '../components/Media.jsx'
 import Icon from '../components/Icon.jsx'
 import { loadKindFor, baseWeightFor } from '../lib/plates.js'
 import { aboutYouSheet } from '../components/StrengthLevel.jsx'
+import { HEIGHT_KEY } from '../lib/about-you.js'
 import { bwSheet } from '../sheets.jsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -25,7 +26,6 @@ import { STANDALONE } from '../lib/demo.js'
 import { BADGE, BadgeDefs, TierBadge } from './TierBadge.jsx'
 import './fitsmarter.css'
 
-const HEIGHT_KEY = 'fs_height'
 const readHeight = () => { try { return Number(localStorage.getItem(HEIGHT_KEY)) || 0 } catch { return 0 } }
 const LB = 0.45359237
 
@@ -444,7 +444,9 @@ export default function Hub() {
       </div>
       <button className="fs-nextskin" onClick={() => skinsSheet(level)}>
         <span className="fs-swatch" style={{ background: `linear-gradient(135deg, ${SKINS[upcoming ? upcoming.id : skin].stops.join(', ')})` }} />
-        <span>{upcoming ? <><b>{t('Next skin: {0}', upcoming.n)}</b><small>{t('{0} Reach overall top {1}%.', t(SKINS[upcoming.id].unlock), upcoming.top)}</small></>
+        <span>{upcoming ? <><b>{t('Next skin: {0}', upcoming.n)}</b><small>{upcoming.top >= 100
+          ? t('Log your first set to unlock it.') // "top 100%" is everyone: any first lift reaches it
+          : t('{0} Reach overall top {1}%.', t(SKINS[upcoming.id].unlock), upcoming.top)}</small></>
           : <><b>{t('Every skin unlocked')}</b><small>{t('You are a Greek statue. Keep it.')}</small></>}</span>
         <i>›</i>
       </button>

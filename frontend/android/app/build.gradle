@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+// Tips (docs/TIPS.md): off unless VITE_TIPS=1, the same switch the page is built with. Off, the Play
+// build has no billing library and no com.android.vending.BILLING permission.
+def withTips = providers.environmentVariable('VITE_TIPS').getOrNull() == '1'
+
 android {
     namespace = "ch.duartesantos.opengym"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -48,7 +52,7 @@ android {
     // or ML Kit (see the F-Droid block below the dependencies), no updater (F-Droid updates it),
     // the repository's 180 px animations only. Same applicationId and versionCode as the APK;
     // F-Droid signs it with its own key unless its build matches ours (docs/APP_STORES.md).
-    // "offline" is openGym Offline: the F-Droid build with the INTERNET permission taken out
+    // "offline" is FitSmarter Offline: the F-Droid build with the INTERNET permission taken out
     // (src/offline/AndroidManifest.xml), so the phone itself guarantees it never talks to anyone.
     // Its own applicationId and name, so it sits next to the normal app; the page hides everything
     // that needs a network (lib/build-caps.js: sync, the Coach, YouTube, webhooks, WebDAV...).
@@ -87,8 +91,8 @@ android {
     // WatchBridgePlugin answers "no Garmin" too (docs/GARMIN.md, "Licence and builds").
     sourceSets {
         sideload.java.srcDirs += ['src/gms/java', 'src/ciq/java']
-        play.java.srcDirs += ['src/gms/java', 'src/ciq/java']
-        // openGym Offline answers "no watch, no Garmin, no packs, no updater" like F-Droid.
+        play.java.srcDirs += ['src/gms/java', 'src/ciq/java', withTips ? 'src/playTips/java' : 'src/playNoTips/java']
+        // FitSmarter Offline answers "no watch, no Garmin, no packs, no updater" like F-Droid.
         offline.java.srcDirs += ['src/fdroid/java']
     }
     // Plan B for Google Play's background-location review (docs/APP_STORES.md): with
@@ -122,6 +126,7 @@ dependencies {
     // The sharper animations as Play asset packs (AnimationPacksPlugin in src/play): the Play
     // build only. The sideloaded APK has no Play Store behind it and keeps its built-in ones.
     playImplementation "com.google.android.play:asset-delivery:$assetDeliveryVersion"
+    if (withTips) playImplementation "com.android.billingclient:billing:$playBillingVersion"
     // The Wear OS watch app's link (WatchBridgePlugin, WatchListenerService in src/gms): the
     // Wearable Data Layer of Google Play services. The APK and the Play build have it; on a phone
     // without Play services or without a watch every call just answers "no watch" and nothing

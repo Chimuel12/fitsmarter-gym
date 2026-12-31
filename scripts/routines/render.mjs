@@ -55,7 +55,7 @@ export function page(ctx, { title, description, canonical, body, script, robots,
 <meta name="robots" content="${ctx.noindex ? 'noindex,nofollow' : robots || 'index,follow,max-image-preview:large'}">
 <link rel="canonical" href="${esc(canonical)}">
 <meta property="og:type" content="${ogType}">
-<meta property="og:site_name" content="openGym">
+<meta property="og:site_name" content="FitSmarter">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
@@ -156,18 +156,18 @@ export function listPage(ctx, routines) {
 <header class="wrap rt-hero">
   <div class="rt-hero-text">
     <h1>Routines worth stealing</h1>
-    <p class="lead">Free training plans from openGym and the people who use it. Find one that fits your week and your kit, copy it into the app, or share the plan you swear by.</p>
+    <p class="lead">Free training plans from FitSmarter and the people who use it. Find one that fits your week and your kit, copy it into the app, or share the plan you swear by.</p>
     <div class="actions">
       <a class="btn" href="#browse">Browse ${n} routines</a>
       <a class="btn ghost" href="${ctx.base}submit/">Share yours</a>
     </div>
   </div>
   <aside class="rt-hero-how" aria-labelledby="how-h">
-    <h2 id="how-h">Getting one into openGym</h2>
+    <h2 id="how-h">Getting one into FitSmarter</h2>
     <ul>
-      <li>${ICON.phone}<div><b>On your phone</b><span>Open a routine, tap a day, and openGym adds it beside your own.</span></div></li>
+      <li>${ICON.phone}<div><b>On your phone</b><span>Open a routine, tap a day, and FitSmarter adds it beside your own.</span></div></li>
       <li>${ICON.file}<div><b>The whole week</b><span>Download the plan file and import it under Plan, Import plan.</span></div></li>
-      <li>${ICON.qr}<div><b>On a computer</b><span>Every routine has a QR code. Scan it with your phone camera or in openGym and carry on there.</span></div></li>
+      <li>${ICON.qr}<div><b>On a computer</b><span>Every routine has a QR code. Scan it with your phone camera or in FitSmarter and carry on there.</span></div></li>
     </ul>
   </aside>
 </header>
@@ -229,7 +229,7 @@ ${cards}
       </ul>
       <div class="rt-empty" id="empty" hidden>
         <h3>Nothing fits all of that</h3>
-        <p>Loosen a filter or two, or try fewer words. Still nothing? Then the routine you want doesn't exist yet. Build it in openGym and <a href="${ctx.base}submit/">share it</a>, someone else is looking for it too.</p>
+        <p>Loosen a filter or two, or try fewer words. Still nothing? Then the routine you want doesn't exist yet. Build it in FitSmarter and <a href="${ctx.base}submit/">share it</a>, someone else is looking for it too.</p>
         <button type="button" class="btn ghost" id="eclear">Clear all filters</button>
       </div>
     </section>
@@ -237,22 +237,22 @@ ${cards}
 </div>
 
 <section class="wrap rt-how" aria-labelledby="how2-h">
-  <h2 id="how2-h">Getting one into openGym</h2>
+  <h2 id="how2-h">Getting one into FitSmarter</h2>
   <div class="rt-how-cols">
-    <div><h3>On your phone</h3><p>Open a routine and tap a day. openGym opens and adds it next to your own routines. Nothing you already have is touched.</p></div>
+    <div><h3>On your phone</h3><p>Open a routine and tap a day. FitSmarter opens and adds it next to your own routines. Nothing you already have is touched.</p></div>
     <div><h3>The whole week</h3><p>Grab the plan file instead and import it in the app under Plan, Import plan. It brings every day and, if you want, the weekdays too.</p></div>
-    <div><h3>On a computer</h3><p>Every routine has a QR code. Scan it with your phone camera or in openGym and carry on there.</p></div>
+    <div><h3>On a computer</h3><p>Every routine has a QR code. Scan it with your phone camera or in FitSmarter and carry on there.</p></div>
   </div>
 </section>
 <script type="application/json" id="rt-data">${jsonForScript({ api: ctx.api, base: ctx.base, routines: data })}</script>`
   return page(ctx, {
-    title: 'Workout routines: free plans to copy into openGym',
-    description: 'Free workout routines for the gym, home, a pull-up bar or a hotel room. Filter by goal, days a week, equipment and level, and copy any plan into openGym.',
+    title: 'Workout routines: free plans to copy into FitSmarter',
+    description: 'Free workout routines for the gym, home, a pull-up bar or a hotel room. Filter by goal, days a week, equipment and level, and copy any plan into FitSmarter.',
     canonical: ctx.url(''),
     body, script: 'list.js', current: 'routines', bodyClass: 'rt-list',
     jsonld: [{
-      '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'openGym routines', url: ctx.url(''),
-      description: 'Free workout routines to copy into openGym.',
+      '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'FitSmarter routines', url: ctx.url(''),
+      description: 'Free workout routines to copy into FitSmarter.',
       mainEntity: { '@type': 'ItemList', numberOfItems: routines.length, itemListElement: routines.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: ctx.url(r.slug + '/'), name: r.title })) }
     }]
   })
@@ -317,7 +317,7 @@ export function routinePage(ctx, r, { cat, names, links, related = [] }) {
           </span>
         </li>`).join('')}
       </ol>
-      ${links[i] ? `<a class="rt-addday" href="${esc(links[i])}" data-copy="day">${ICON.phone}<span>Add <span lang="${esc(lang)}">${esc(s.name)}</span> to openGym</span></a>` : ''}
+      ${links[i] ? `<a class="rt-addday" href="${esc(links[i])}" data-copy="day">${ICON.phone}<span>Add <span lang="${esc(lang)}">${esc(s.name)}</span> to FitSmarter</span></a>` : ''}
     </section>`).join('')
   const about = r.about ? r.about.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('') : ''
   const author = r.author.url ? `<a href="${esc(r.author.url)}" rel="noopener nofollow ugc">${esc(r.author.name)}</a>` : esc(r.author.name)
@@ -345,7 +345,7 @@ export function routinePage(ctx, r, { cat, names, links, related = [] }) {
   ${r.cover ? `<figure class="rt-cover"><img src="${ctx.base}covers/${esc(r.coverFile)}" alt="${esc(r.coverAlt)}" width="${r.coverW}" height="${r.coverH}" fetchpriority="high"></figure>` : ''}
 
   <aside class="rt-copy" id="copy" aria-labelledby="copy-h">
-    <h2 id="copy-h">Copy to openGym</h2>
+    <h2 id="copy-h">Copy to FitSmarter</h2>
     <p class="rt-copy-sub">Free, no account. Pick whichever suits you.</p>
     <div class="way">
       <h3>The whole week</h3>
@@ -355,7 +355,7 @@ export function routinePage(ctx, r, { cat, names, links, related = [] }) {
     ${links.some(Boolean) ? `<div class="way">
       <h3>${many ? 'One day at a time' : 'Straight into the app'}</h3>
       <div class="rt-daylinks">${r.sessions.map((s, i) => (links[i] ? `<a class="dl" href="${esc(links[i])}" data-copy="day" lang="${esc(lang)}">${esc(s.name)}</a>` : '')).join('')}</div>
-      <p class="rt-hint">On your phone, openGym opens and adds the day. No app yet? You land on the download.</p>
+      <p class="rt-hint">On your phone, FitSmarter opens and adds the day. No app yet? You land on the download.</p>
     </div>` : ''}
     <div class="way rt-qr" id="qr" hidden>
       <h3>On a computer</h3>
@@ -366,7 +366,7 @@ export function routinePage(ctx, r, { cat, names, links, related = [] }) {
           ${r.sessions.map((s, i) => (links[i] ? `<button type="button" role="tab" aria-selected="false" data-qr="${esc(links[i])}" lang="${esc(lang)}">${esc(s.name)}</button>` : '')).join('')}
         </div>
         <div class="rt-qrcard"><canvas id="qrc" width="200" height="200" role="img" aria-label="QR code"></canvas></div>
-        <p class="rt-hint">Scan with your phone camera or in openGym. Got the app? It opens right there, ready to add.</p>
+        <p class="rt-hint">Scan with your phone camera or in FitSmarter. Got the app? It opens right there, ready to add.</p>
       </div>
     </div>
     <p class="rt-pop" data-pop role="status" hidden></p>
@@ -404,7 +404,7 @@ export function routinePage(ctx, r, { cat, names, links, related = [] }) {
 
   <p class="rt-credit">Routine by ${author}, ${licenceLink(r.license)}. Added ${esc(r.added)}. <a href="https://github.com/DuarteSantos8/openGym/blob/main/${esc(r.file)}" rel="noopener">See the file</a> or <a href="https://github.com/DuarteSantos8/openGym/issues/new?title=${encodeURIComponent('Routine: ' + r.title)}&labels=routines" rel="noopener">report a problem</a>.</p>
 </article>
-<div class="rt-sticky" id="sticky"><a class="btn" href="#copy">Copy to openGym</a></div>`
+<div class="rt-sticky" id="sticky"><a class="btn" href="#copy">Copy to FitSmarter</a></div>`
 
   const ld = {
     '@context': 'https://schema.org', '@type': 'ExercisePlan', name: r.title, description: r.description, url: pageUrl,
@@ -414,16 +414,16 @@ export function routinePage(ctx, r, { cat, names, links, related = [] }) {
     exerciseType: SPLIT_NAMES[r.split], workload: `${f.weekSets} sets per week`,
     ...(r.cover ? { image: ctx.abs(`covers/${r.coverFile}`) } : {}),
     keywords: [GOAL_NAMES[r.goal], LEVEL_NAMES[r.level], ...r.tags].join(', '),
-    isPartOf: { '@type': 'CollectionPage', name: 'openGym routines', url: ctx.url('') }
+    isPartOf: { '@type': 'CollectionPage', name: 'FitSmarter routines', url: ctx.url('') }
   }
   const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'openGym', item: 'https://opengym.ch/' },
+    { '@type': 'ListItem', position: 1, name: 'FitSmarter', item: 'https://opengym.ch/' },
     { '@type': 'ListItem', position: 2, name: 'Routines', item: ctx.url('') },
     { '@type': 'ListItem', position: 3, name: r.title, item: pageUrl }
   ] }
   return page(ctx, {
-    title: `${r.title} by ${r.author.name}: free ${r.days}-day routine | openGym`,
-    description: `${r.description} ${r.days} days a week, ${r.duration} minutes, ${LEVEL_NAMES[r.level].toLowerCase()}. Copy it into openGym for free.`.slice(0, 300),
+    title: `${r.title} by ${r.author.name}: free ${r.days}-day routine | FitSmarter`,
+    description: `${r.description} ${r.days} days a week, ${r.duration} minutes, ${LEVEL_NAMES[r.level].toLowerCase()}. Copy it into FitSmarter for free.`.slice(0, 300),
     canonical: pageUrl, body, script: 'routine.js', jsonld: [ld, crumbs], ogType: 'article',
     ogImage: r.cover ? ctx.abs(`covers/${r.coverFile}`) : undefined, current: 'routines', bodyClass: 'rt-one'
   })
@@ -465,7 +465,7 @@ export function submitPage(ctx, langs) {
   <form id="sub" class="rt-form" novalidate data-api="${esc(ctx.api)}" data-base="${esc(ctx.base)}">
     <section class="rt-step" data-step="0" aria-labelledby="s1">
       <h2 id="s1">Your routine</h2>
-      <p class="rt-hint" id="src-hint">In openGym, open a routine and tap Share, Share with a friend, then Copy link. For a whole week with several days, use Plan, Export plan and pick the file here.</p>
+      <p class="rt-hint" id="src-hint">In FitSmarter, open a routine and tap Share, Share with a friend, then Copy link. For a whole week with several days, use Plan, Export plan and pick the file here.</p>
       <div class="rt-src">
         <div class="rt-field"><label for="link">Paste the link</label>
           <textarea id="link" name="link" rows="2" spellcheck="false" autocomplete="off" placeholder="https://opengym.ch/r#1.d.…" aria-describedby="src-hint"></textarea></div>
@@ -525,8 +525,8 @@ export function submitPage(ctx, langs) {
   </div>
 </div>`
   return page(ctx, {
-    title: 'Share your workout routine | openGym',
-    description: 'Share a training plan you built in openGym. Paste the link or upload the plan file, add a few words, and it goes into the free routines library after a quick review.',
+    title: 'Share your workout routine | FitSmarter',
+    description: 'Share a training plan you built in FitSmarter. Paste the link or upload the plan file, add a few words, and it goes into the free routines library after a quick review.',
     canonical: ctx.url('submit/'), body, script: 'submit.js', current: 'routines', bodyClass: 'rt-sub'
   })
 }

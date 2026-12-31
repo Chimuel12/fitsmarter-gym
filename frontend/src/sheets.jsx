@@ -134,8 +134,8 @@ import { streakWeeks } from './lib/streak-explain.js'
 import { gymNoteText, withGymNote } from './lib/journal.js'
 import { recoveryDays, recoveryOn } from './lib/recovery-sessions.js'
 import { recoverySheet, RecoveryRow } from './components/RecoverySheet.jsx'
-import { activityDays, activitiesOn } from './lib/activities.js'
-import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
+import { activityDays, activitiesOf, activitiesOn, activityName, completeActivity } from './lib/activities.js'
+import { activitySheet, ActivityRow, Totals } from './components/ActivitySheet.jsx'
 import { StreakSummary, StreakLegend, WeekMark, WeekNote } from './components/StreakCalendar.jsx'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining, pinState } from './lib/queue.js'
@@ -683,7 +683,7 @@ function ImportSummary({ parsed: initial, text, close }) {
     </div>}
     {/* A Liftosaur plan's progression is a script; it arrives as a note on each exercise. */}
     {plans?.scripted > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
-      {t('Liftoscript progressions come along as notes on the exercises. openGym doesn’t run them.')}
+      {t('Liftoscript progressions come along as notes on the exercises. FitSmarter doesn’t run them.')}
     </div>}
     {plans && newPlans < plans.routines.length && <div className="small dim" style={{ marginBottom: 10 }}>
       {tn('{0} routine is already here and will be left alone.', '{0} routines are already here and will be left alone.', plans.routines.length - newPlans)}
@@ -729,7 +729,7 @@ export function importFromApp(file, onDone) {
     if (parsed.error === 'empty') { toast(t('That file is empty')); return }
     // It looks like that app's export but does not read as one: say so rather than guess.
     if (parsed.error === 'format') { toast(t('This looks like a {0} export, but we couldn’t read it. Nothing was imported.', parsed.app)); return }
-    if (parsed.error === 'opengym') { toast(t('That’s an openGym backup or plan file. Use Import backup, or import it on the Plan screen.')); return }
+    if (parsed.error === 'opengym') { toast(t('That’s a FitSmarter backup or plan file. Use Import backup, or import it on the Plan screen.')); return }
     if (parsed.error) { toast(t("We don't recognise that file's columns. Check the docs for supported apps.")); return }
     if (parsed.kind === 'bodyweight' ? !parsed.bodyweight.length && !parsed.measurements?.length : !parsed.workouts.length && !parsed.routines?.routines?.length) {
       toast(t('Nothing to import from that file')); return
@@ -1633,7 +1633,7 @@ function ExerciseDetail({ ex, close }) {
     {/* The catalogue is community-edited (catalogue/README.md): a wrong muscle, a clumsy step or a
         missing translation is one tap from an issue that already names the exercise. */}
     {!STANDALONE && !isCustomEx(ex) && !ex.missing && <a className="small dim exfix-link" target="_blank" rel="noopener"
-      href={'https://github.com/DuarteSantos8/openGym/issues/new?template=exercise.yml&exercise=' + encodeURIComponent(ex.id + ', ' + ex.n)}>
+      href={'https://github.com/Chimuel12/fitsmarter-gym/issues/new?template=exercise.yml&exercise=' + encodeURIComponent(ex.id + ', ' + ex.n)}>
       <Icon name="pencil" /> {t('Suggest a fix for this exercise')}</a>}
     {/* The end of the sheet: what makes this exercise go away. Merge into… (#656,
         lib/exercise-merge.js) moves its history and plans onto another and then deletes or hides
@@ -3824,6 +3824,8 @@ function WorkoutDetail({ w, close }) {
     <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...durPart(w.end - w.start), fmtVol(sessionVolume(w, st), st.unit), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : [])].join(' · ')}</div>
     {/* Ended by itself (lib/forgotten-workout.js): said so, with Reopen for 24 hours. */}
     <AutoEndedNote w={w} close={close} />
+    {/* What the other gym app counted, for a session filled in here (completeActivity). */}
+    {w.activity && <Totals a={w.activity} />}
     {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.js). */}
     <CircuitResults w={w} />
     {grouped ? groups.map(g => {
@@ -4216,6 +4218,15 @@ function SameDayChoice({ iso, existing, onReplace, onAdd, close }) {
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </div>
 }
+// A gym session another app saved (Technogym through Apple Health), filled in with its exercises: the
+// same screen, at its own time and length. The session itself stays until this is saved.
+export function logActivityExercises(id) {
+  if (S().active) { toast(t('Finish the current workout first.')); return false }
+  const a = activitiesOf(S()).find(x => x.id === id)
+  if (!a) return false
+  beginBackfill({ iso: a.d, start: a.at, durationMin: a.min, routineIds: [], activityId: id, name: activityName(a, t) })
+  return true
+}
 // History's button hands this its click event; only a day from the plan counts as `initial`.
 export function logPastWorkoutSheet(initial) {
   if (S().active) { toast(t('Finish the current workout first.')); return }
@@ -4227,18 +4238,18 @@ export function logPastWorkoutSheet(initial) {
 // top-level routineId. One routine from the picker, or every routine of a missed combined day.
 // Only from the history before that day (historyAsOf): a session logged later must not hand its
 // progression back to the day it skipped.
-function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
+function beginBackfill({ iso, time, start: at, durationMin, routineIds, replaceId, activityId, name }) {
   const st = S()
-  const start = backfillStart(iso, time)
+  const start = at > 0 ? at : backfillStart(iso, time)
   const past = historyAsOf(st, { d: iso, start, replaceId })
   const { entries, routineIds: rids, routines } = buildCombinedEntries(past, routineIds || [])
   update(s => {
     s.active = {
       id: uid(), d: iso, start,
       routineIds: rids,
-      name: routines.length ? deriveSessionName(routines.map(r => r.name)) : t('Freestyle'),
+      name: routines.length ? deriveSessionName(routines.map(r => r.name)) : name || t('Freestyle'),
       bw: null, cur: 0, entries,
-      backfill: { durationMin, replaceId: replaceId || null },
+      backfill: { durationMin, replaceId: replaceId || null, ...(activityId ? { activityId } : {}) },
       // Same layout snapshot as a live session (see beginWorkout).
       workoutView: st.workoutView || 'cards',
     }
@@ -4774,6 +4785,8 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
   if (!A) return
   const done = setsDoneActive(A)
   const total = setUnitsTotal(A.entries)
+  // Saved without a set it would replace the other app's session with an empty workout.
+  if (A.backfill?.activityId && !done) { toast(t('Check off at least one set first.')); return }
   if (STANDALONE) {   // step one: Save workout (fitsmarter/SaveWorkout.jsx)
     const st = S(), end = A.backfill ? backfillEnd(A) : sessionEnd(A)
     const stats = { duration: fmtDur(Math.max(0, end - A.start)), volume: fmtVol(sessionVolume(A, st), st.unit), sets: fmtNum(done), left: Math.max(0, total - done) }
@@ -4841,6 +4854,7 @@ function doFinishWorkout({ end: endAt, auto, onSaved } = {}) {
       // Its start and end are in the past; the stamp says when it was logged, which is what a
       // merge after a reset elsewhere asks of it (lib/sync-merge.js sinceReset).
       stampWorkout(w)
+      if (A.backfill.activityId) completeActivity(s, A.backfill.activityId, w)
       const replaced = A.backfill.replaceId ? s.workouts.find(x => x.id === A.backfill.replaceId) : null
       const touched = [...new Set([...(replaced?.entries || []), ...w.entries].map(e => e?.id).filter(id => id != null))]
       s.workouts = rebuildPrHistory(completeBackfill(s.workouts, A, w), touched, w)

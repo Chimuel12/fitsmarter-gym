@@ -21,7 +21,7 @@ describe('FitSmarter: a workout is saved 2 hours after it started', () => {
     expect(decideForgotten({ A: busy(now), now, prefs, snoozeAt }).state).toBe('active')
     expect(decideForgotten({ A: busy(now), now, prefs, snoozeAt }).askAt).toBe(snoozeAt + 30 * MIN)
   })
-  it('without the cap (openGym) the busy workout is never asked', () => {
+  it('without the cap (FitSmarter) the busy workout is never asked', () => {
     const now = start + 180 * MIN
     expect(decideForgotten({ A: busy(now), now, prefs: { askMin: 45, graceMin: 5, maxMin: 0 } }).state).toBe('active')
   })

@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 vi.mock('../lib/demo.js', async o => ({ ...(await o()), STANDALONE: true }))
 import { streakStep } from './StreakHero.jsx'
 import LiveFlame from './LiveFlame.jsx'
-import { nextUp } from './NextUp.jsx'
+import { besideActive, nextUp } from './NextUp.jsx'
 import { useHold, HOLD_MS } from './use-hold.js'
 import { ideaMail } from './Feedback.jsx'
 import { postsOf, readFeed, postModel, feedOf, readLikes } from '../lib/live-feed.js'
@@ -41,6 +41,13 @@ describe('Start', () => {
     expect(l.map(x => x.routines.length)).toEqual([0, 1, 1])
     expect(l.slice(0, 2).map(x => x.day)).toEqual(['Today', 'Tomorrow']); expect(l.map(x => x.day).join()).not.toMatch(/\d/)
   })
+  it('leaves today out while it is the workout under way, never while an old one is edited', () => {
+    const S = { routines: [{ id: 'r', name: 'Push', ex: [{ id: '0025', sets: 3 }] }], week: { [today.getDay()]: ['r'], [(today.getDay() + 1) % 7]: ['r'] }, dayPlan: {}, workouts: [] }
+    const l = nextUp(S, today), days = a => besideActive(l, a).map(x => x.day)
+    expect(days({ routineIds: ['r'] })).toEqual(['Tomorrow'])
+    expect(days({ routineIds: ['other'] })).toEqual(['Today', 'Tomorrow'])
+    expect(days({ routineIds: ['r'], editingWorkoutId: 'w' })).toEqual(['Today', 'Tomorrow']); expect(days(null)).toHaveLength(2)
+  })
 })
 describe('the styles', () => {
   // Live's round faces and the flame once took the names of the body's parts: it shrank and wobbled
@@ -70,6 +77,9 @@ describe('Live posts', () => {
   const S = { unit: 'kg', liveName: 'A', workouts: [w('old', 9), w('a', 2), w('b', 0)], activities: { x: { d: isoOf(today), sport: 'gym', min: 50, kcal: 400, src: 'hc' }, y: { d: isoOf(today), sport: 'run', min: 30, src: 'manual' } } }
   it('the last seven days, newest first, without the note', () => {
     const p = postsOf(S, +today)
+    // A session filled in from Apple Health keeps its time and length on the phone.
+    const first = S.workouts.at(-1), [h] = postsOf({ ...S, workouts: [{ ...first, activity: { id: 'x', src: 'ah' } }] }, +today)
+    expect(h.dur).toBe(''); expect(h.at).not.toBe(first.end); expect(h.l.length).toBeGreaterThan(0)
     expect(p.map(x => x.id)).toEqual(['b', 'a']); expect(JSON.stringify(p)).not.toContain('secret')
     expect(p[0]).toMatchObject({ kg: 80, l: [{ s: 1 }] }); expect(postModel(p[0], 'lb').stats[1].value).toBe('176 lb')
   })

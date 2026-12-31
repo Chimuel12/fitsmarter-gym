@@ -132,6 +132,25 @@ export function withActivity(map, id, activity, now = Date.now()) {
   return { ...(isMap(map) ? map : {}), [id]: clean ? { ...clean, _ts: now } : { _ts: now } }
 }
 
+/**
+ * A gym session another app saved, now logged with its exercises as the workout `w` (mutates both):
+ * the activity goes, with the stamp that keeps the health store from bringing it back, and `w` keeps
+ * where it came from and what that app counted. False when the activity is no longer there.
+ */
+export function completeActivity(S, id, w, now = Date.now()) {
+  const a = readActivity(isMap(S?.activities) ? S.activities[id] : null)
+  if (!a) return false
+  w.activity = { id, src: a.src, ...readTotals(a), ...(a.km ? { km: a.km } : {}) }
+  S.activities = withActivity(S.activities, id, null, now)
+  return true
+}
+
+/** Whether a workout was filled in from a session Apple Health or Health Connect already holds. */
+export const isFromHealth = w => w?.activity?.src === 'ah' || w?.activity?.src === 'hc'
+
+/** The gym session another app saved on `iso`, the latest one, or null. */
+export const gymActivityOn = (S, iso) => activitiesOn(S, iso).find(a => a.sport === 'gym') || null
+
 /** What a row calls it: its own title when it came with one, else the sport. */
 export const activityName = (a, tr = s => s) => (a?.title ? a.title : tr(SPORT_LABEL[a?.sport] || SPORT_LABEL.other))
 
@@ -185,23 +204,23 @@ export function activityStimuli(S, now = Date.now(), windowMs = 30 * 86400e3) {
 
 // The names the native readWorkouts answer with (HealthConnectPlugin.java / AppleHealthPlugin.swift
 // sportName): the sports above, plus three that are not activities. 'strength' and 'gym' (an
-// elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where openGym
+// elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where FitSmarter
 // logs them itself; 'walk' would bring every stroll a watch noticed.
 export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk'])
 // FitSmarter: with "Gym sessions from other apps" on, these two come in after all, as a Gym
 // activity: the way a session on Technogym or Mywellness equipment reaches this app.
 export const GYM_KINDS = new Set(['strength', 'gym'])
 
-// openGym's own records in the hub, and the watch app's: never read back as activities.
+// FitSmarter's own records in the hub, and the watch app's: never read back as activities.
 const OWN_ORIGIN = /^(ch\.duartesantos\.opengym|ch\.opengym\.app)(\.|$)/
 
-/** Whether a health-store workout record is one openGym (or its watch) wrote itself. */
+/** Whether a health-store workout record is one FitSmarter (or its watch) wrote itself. */
 export const isOwnRecord = rec => /^opengym-/.test(String(rec?.clientId || '')) || OWN_ORIGIN.test(String(rec?.origin || ''))
 
 /** The id an activity read from the store gets: the same record always the same id. */
 export const healthActivityId = (rec, src) => src + hashId(String(rec?.id || `${rec?.start}|${rec?.sport}`))
 
-// A workout logged in openGym over the same time (a treadmill run the watch also saved as a run).
+// A workout logged in FitSmarter over the same time (a treadmill run the watch also saved as a run).
 function overlapsWorkout(S, start, end) {
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const ws = Number(w?.start), we = Number(w?.end) || ws
@@ -214,7 +233,7 @@ const isoLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${Stri
 
 /**
  * One workout record from the health store (`{ id, sport, start, end, title?, km?, origin?, clientId? }`)
- * as an activity, or null when it is not one: openGym's own, strength or gym cardio, a walk, under
+ * as an activity, or null when it is not one: FitSmarter's own, strength or gym cardio, a walk, under
  * five minutes, in the future, or over a workout logged here.
  */
 export function activityFromHealth(rec, S, src, now = Date.now(), { sports = true, gym = false } = {}) {
@@ -308,7 +327,7 @@ const UNIT_KM = { km: 1, m: 0.001, mi: 1.609344, ft: 0.0003048, yd: 0.0009144 }
 
 /**
  * The workouts of an Apple Health export (`export.xml`) that are sport, as activities to import:
- * [{ id, d, sport, min, km?, at, src: 'import' }]. openGym's own (sourceName openGym), strength,
+ * [{ id, d, sport, min, km?, at, src: 'import' }]. FitSmarter's own (sourceName FitSmarter), strength,
  * gym cardio and walks are left out, like the live read does. A scan, not a DOM: the file can be
  * hundreds of MB (lib/import-csv.js parseBodyweight reads the weigh-ins the same way).
  */
@@ -320,7 +339,7 @@ export function activitiesFromHealthExport(text) {
   let m
   while ((m = re.exec(s))) {
     const tag = m[0]
-    if (/opengym/i.test(attr(tag, 'sourceName') || '')) continue
+    if (/opengym|fitsmarter/i.test(attr(tag, 'sourceName') || '')) continue
     const sport = hkSportName(attr(tag, 'workoutActivityType'))
     if (NOT_ACTIVITY.has(sport)) continue
     const start = Date.parse(String(attr(tag, 'startDate') || '').replace(' ', 'T').replace(/ ([+-]\d{2})(\d{2})$/, '$1:$2'))

@@ -4,10 +4,11 @@
 //
 // Write-only, and only on request: the user turns it on in Settings, on each phone. Every record
 // carries a client id of its own (a workout's id, a weigh-in's day), so writing it again replaces
-// it instead of adding a second one, and anything openGym wrote can be found and removed again.
+// it instead of adding a second one, and anything FitSmarter wrote can be found and removed again.
 import { workoutText } from './workout-text.js'
 import { modeForEntry, hasCompletedWork } from './workout-model.js'
 import { isoOf } from './format.js'
+import { isFromHealth } from './activities.js'
 import { readingsOf, readingAt, cleanTime } from './weigh-ins.js'
 import { EXIDX } from './exercises.js'
 import { activeKcal, bodyKgFor } from './active-energy.js'
@@ -147,7 +148,7 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
     title: clip(String(w.name || '').trim()),
     notes: sessionNotes(w, { unit, nameOf, speedUnit }),
   }
-  // The estimated active energy (lib/active-energy.js), only when the hub lets openGym write it:
+  // The estimated active energy (lib/active-energy.js), only when the hub lets FitSmarter write it:
   // `kg` is then the body weight to work it out with.
   // A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
   const kcal = kg > 0 && !long ? activeKcal(w, kg) : null
@@ -181,7 +182,7 @@ export function weightRecord(b, unit, r = null, now = Date.now()) {
   return { id: weightRecordId(b.d, r?.id), time, kg }
 }
 
-/** The hub's id of one weigh-in openGym wrote: its day, and its reading unless that is '0'. */
+/** The hub's id of one weigh-in FitSmarter wrote: its day, and its reading unless that is '0'. */
 export const weightRecordId = (d, rid) => 'opengym-bw-' + d + (rid != null && String(rid) !== '0' ? '-' + rid : '')
 
 function localMorning(iso) {
@@ -195,7 +196,8 @@ function localMorning(iso) {
 // with 'iw' since 2016). That app was there when it was done, and most of them wrote it to Apple
 // Health or Health Connect already: written again, every past workout was there twice (#881).
 // Treated like an imported weigh-in, then: never written, and a copy written before is taken out.
-export const isImportedWorkout = w => w?.src === 'import' || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
+// A gym session read from the hub and filled in with its exercises is there already as well.
+export const isImportedWorkout = w => w?.src === 'import' || isFromHealth(w) || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
 
 /** Everything the state has to give Health Connect: { sessions, weights }. */
 export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = false, now = Date.now() }) {
@@ -231,7 +233,7 @@ export function recordKey(rec) {
 }
 
 /**
- * The record ids openGym has on record as deleted: a workout or a weigh-in day removed on this
+ * The record ids FitSmarter has on record as deleted: a workout or a weigh-in day removed on this
  * device or on another one whose removal synced in (S.deleted, lib/sync-merge.js stampDeletions;
  * a negative stamp is an add-back), and everything a "Reset everything" wiped (S.resetIds).
  * Only these are taken out of Health: a copy that merely lacks a workout (signed out, a guest
@@ -241,7 +243,7 @@ export function goneIds(S) {
   const out = new Set()
   const del = S?.deleted && typeof S.deleted === 'object' ? S.deleted : {}
   for (const [k, at] of Object.entries(del.workouts || {})) if (Number(at) > 0) out.add('opengym-w-' + k)
-  // The copies of imported workouts written before #881: openGym's own, so they go again (the
+  // The copies of imported workouts written before #881: FitSmarter's own, so they go again (the
   // other app's copy, the original, stays).
   for (const w of S?.workouts || []) if (isImportedWorkout(w)) out.add('opengym-w-' + w.id)
   // A removed day takes all its weigh-ins with it (planSync matches the `*`); one weigh-in
@@ -261,7 +263,7 @@ export function goneIds(S) {
 /**
  * What a sync has to do, given the records now and `written`, what this phone wrote before
  * ({ [id]: { k: 'session' | 'weight', h: recordKey } }). New and changed records are written,
- * records that are gone from openGym (a deleted workout, a removed weigh-in) are removed.
+ * records that are gone from FitSmarter (a deleted workout, a removed weigh-in) are removed.
  * With `gone` (goneIds), only a record on record as deleted is removed; one that is merely
  * missing stays written, and goes once its deletion arrives. Returns { sessions, weights,
  * remove: { sessions: [id], weights: [id] }, written } — `written` being what the phone has
@@ -294,7 +296,7 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
 // day ('opengym-bw-<day>-<reading>' under that day's 'opengym-bw-<day>-*').
 const isGone = (gone, id) => gone.has(id) || (/^opengym-bw-\d{4}-\d{2}-\d{2}-/.test(id) && gone.has(id.slice(0, 21) + '-*'))
 
-/** Every record this phone wrote, by type — what "remove what openGym wrote" takes away. */
+/** Every record this phone wrote, by type — what "remove what FitSmarter wrote" takes away. */
 export function writtenIds(written = {}) {
   const out = { sessions: [], weights: [] }
   for (const [id, was] of Object.entries(written || {})) {

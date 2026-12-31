@@ -2,7 +2,7 @@
 //
 // One file, "FitSmarter data.json", in a folder of your cloud. Every device signed in with the
 // same account reads it, merges it with what it has (lib/sync-merge.js mergeStates: the same
-// field-by-field merge openGym's own server sync uses, so a workout logged on one phone and a plan
+// field-by-field merge FitSmarter's own server sync uses, so a workout logged on one phone and a plan
 // edited on another both survive) and writes the merged copy back. Nothing goes to any server of ours.
 //
 // Next to it, for any AI you use (ai-link.js): "FitSmarter for AI.md", your training in words an

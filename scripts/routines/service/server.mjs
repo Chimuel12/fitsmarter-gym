@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The routines service behind opengym.ch/routines/api/: takes routine submissions, sends each to
 // Telegram for a person to approve or reject, commits approved ones to the routines-inbox branch on
-// GitHub, and counts "Copy to openGym" clicks. Plain node:http, no dependencies; the photo is
+// GitHub, and counts "Copy to FitSmarter" clicks. Plain node:http, no dependencies; the photo is
 // re-encoded by cwebp (libwebp-tools), which also drops every bit of metadata.
 //
 // Privacy: no cookies, nothing about a visitor is written to disk. Rate limits key on a hash of
@@ -244,7 +244,7 @@ export function planFromRequest(body, cat) {
   let data
   if (typeof body.link === 'string' && body.link.trim()) {
     const p = payloadFromLink(body.link)
-    if (!p) throw new Error('That is not an openGym routine link. It starts with https://opengym.ch/r#')
+    if (!p) throw new Error('That is not a FitSmarter routine link. It starts with https://opengym.ch/r#')
     data = decodePayload(p)
   } else if (body.plan && typeof body.plan === 'object') data = body.plan
   else throw new Error('Paste a routine link or pick a plan file first.')

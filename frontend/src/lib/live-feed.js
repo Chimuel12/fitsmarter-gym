@@ -3,6 +3,7 @@
 // (postModel → fitsmarter/share-cards.js). Only workouts logged in FitSmarter: nothing read from
 // Health Connect or Apple Health, no notes, photos or body weight. Part of this AGPL fork.
 import { shareCardModel } from './share-card.js'
+import { isFromHealth } from './activities.js'
 import { MUSCLES } from './muscles.js'
 import { EXIDX } from './exercises.js'
 import { exerciseNameFor, t } from './i18n-core.js'
@@ -21,7 +22,10 @@ export function postsOf(S, now = Date.now()) {
   return (S.workouts || []).filter(w => w?.id && w.d >= from && w.entries?.length).slice(-FEED_MAX).reverse().map(w => {
     const m = shareCardModel(w, { unit: S.unit, warmups: countsWarmups(S), state: S, speedUnit: speedUnitOf(S), nameOf: e => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : (e.n || e.id)) })
     const val = id => { const v = m.stats.find(s => s.id === id)?.value; return v && v !== '–' ? String(v) : '' }
-    return { id: String(w.id), at: Number(w.end) || Date.parse(w.d + 'T12:00') || now, t: m.title, dur: val('duration'), kg: Math.round(sessionVolume(w, S) * kg), sets: val('sets'),
+    // Filled in from Apple Health or Health Connect: its time and length came from there and stay on
+    // the phone. The exercises and sets were typed in here.
+    const health = isFromHealth(w)
+    return { id: String(w.id), at: health ? Date.parse(w.d + 'T00:00') || now : Number(w.end) || Date.parse(w.d + 'T12:00') || now, t: m.title, dur: health ? '' : val('duration'), kg: Math.round(sessionVolume(w, S) * kg), sets: val('sets'),
       l: m.lifts.slice(0, LIFTS_MAX).map(l => ({ n: l.name, s: l.sets, b: l.best || '', ...(l.pr ? { pr: 1 } : {}) })),
       m: m.levels ? Object.fromEntries(Object.entries(m.levels).filter(([, v]) => v > 0)) : {} }
   })

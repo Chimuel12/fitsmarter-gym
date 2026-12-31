@@ -2,7 +2,6 @@
 //   node scripts/site/apply-template.mjs           rewrite website/*.html in place
 //   node scripts/site/apply-template.mjs --check   fail if a page is not up to date (CI)
 // The API page is built by scripts/build-api-docs.mjs, which applies the same template itself.
-// The brand page is built by scripts/brand/page.py; run that first, then this.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +15,6 @@ const PAGES = {
   'docs.html': html => applyRef(html),
   'about.html': html => applyRef(html),
   'privacy.html': html => applyRef(html),
-  'brand.html': html => applyRef(html, { extraClass: 'brand-doc', tocExtra: BRAND_DL }),
 }
 let stale = 0
 for (const [name, fn] of Object.entries(PAGES)) {

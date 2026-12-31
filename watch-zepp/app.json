@@ -2,15 +2,15 @@
   "configVersion": "v3",
   "app": {
     "appId": 9990145,
-    "appName": "openGym",
+    "appName": "FitSmarter",
     "appType": "app",
     "version": {
       "code": 10405,
       "name": "1.4.5"
     },
     "icon": "icon.png",
-    "vender": "openGym",
-    "description": "openGym on your wrist: start a routine, log sets with the crown, rest with a ring. Pairs with your own openGym server."
+    "vender": "FitSmarter",
+    "description": "FitSmarter on your wrist: start a routine, log sets with the crown, rest with a ring. Pairs with your own FitSmarter server."
   },
   "permissions": [
     "data:os.device.info",
@@ -38,7 +38,7 @@
             {
               "path": "app-widget/index",
               "icon": "icon.png",
-              "name": "openGym",
+              "name": "FitSmarter",
               "runtime": {
                 "type": "js"
               }
@@ -66,64 +66,64 @@
   },
   "i18n": {
     "en-US": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "de-DE": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "fr-FR": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "es-ES": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "it-IT": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "pt-PT": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "pt-BR": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "pl-PL": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "hu-HU": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "tr-TR": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "ru-RU": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "uk-UA": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "ar-EG": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "hi-IN": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "bn-BD": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "th-TH": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "ko-KR": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "sv-SE": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "zh-CN": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     },
     "zh-TW": {
-      "appName": "openGym"
+      "appName": "FitSmarter"
     }
   },
   "defaultLanguage": "en-US"

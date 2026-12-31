@@ -8,7 +8,7 @@
 //   assisted machines:                             the assistance (counterweight)
 //   bodyweight:                                    reps, plus any added load (belt, vest)
 //   bands, balls, rollers, suspension trainers:    nothing to weigh
-// openGym keeps storing the total on the bar, so stats, progression and sync are unchanged;
+// FitSmarter keeps storing the total on the bar, so stats, progression and sync are unchanged;
 // only what is typed and shown in the weight column is per side.
 import { loadKindFor, baseWeightFor } from '../lib/plates.js'
 import { exerciseOf } from '../lib/exercises.js'

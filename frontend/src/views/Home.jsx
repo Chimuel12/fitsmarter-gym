@@ -11,7 +11,7 @@ import { StreakRuleWelcome } from '../components/StreakRule.jsx'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, WorkoutRow, workoutDetailSheet } from '../sheets.jsx'
-import { activitiesOf } from '../lib/activities.js'
+import { activitiesOf, activityName, gymActivityOn } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
 import SlideRow from '../fitsmarter/SlideRow.jsx'
 import NextUp from '../fitsmarter/NextUp.jsx'
@@ -66,7 +66,7 @@ function HistoryCard({ S, nav }) {
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 /* FitSmarter splits it in two (App.jsx): `part` 'start' is the main screen, what to do now, and
- * 'streak' the Streak tab, what you did. Without it, openGym's Home, both. */
+ * 'streak' the Streak tab, what you did. Without it, FitSmarter's Home, both. */
 export default function Home({ part = '' } = {}) {
   const now = part !== 'streak', past = part !== 'start'
   const nav = useNavigate()
@@ -107,6 +107,8 @@ export default function Home({ part = '' } = {}) {
   const queueIds = queueOf(S)?.ids || []
   const coveredToday = id => !queueIds.includes(id) && loggedToday.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   const doneToday = (todayRoutines.every(r => coveredToday(r.id)) && loggedToday.at(-1)) || null
+  // Nothing planned and nothing logged here, but another gym app saved a session: today is done too.
+  const otherGym = STANDALONE && !todayRoutines.length && !loggedToday.length ? gymActivityOn(S, todayISO()) : null
   const strip = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
@@ -181,7 +183,7 @@ export default function Home({ part = '' } = {}) {
       {rotating ? (queue ? <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} /> : <div className="empty">
         {t('No rotation yet. Add routines to it in the weekly schedule.')}
         <div style={{ marginTop: 10 }}><Button size="sm" variant="tinted" onClick={() => nav('/plan/schedule')}>{t('Set up the schedule')}</Button></div>
-      </div>) : part ? <NextUp S={S} doneToday={doneToday} /> : <>
+      </div>) : part ? <NextUp S={S} doneToday={doneToday || (otherGym && { name: activityName(otherGym, t), activityId: otherGym.id })} /> : <>
         <div className="row between" style={{ marginBottom: 8 }}>
           <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
           <div className="small muted" style={{ fontWeight: 500 }}>{wkLabel}</div>
@@ -259,7 +261,7 @@ export default function Home({ part = '' } = {}) {
     {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
     {past && <SeasonDeco spot="home-advent" />}
 
-    {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
+    {/* December and January: the year in FitSmarter is ready (lib/wrapped.js homeCardYear). */}
     {past && on('motivation') && <WrappedHomeCard S={S} />}
 
     {/* What has rested and what is still recovering, kindly (lib/recovery-hint.js). */}

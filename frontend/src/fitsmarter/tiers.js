@@ -4,7 +4,7 @@
 // (families.js: Strength Level's community standards for men and women, at the top 90 / 80 / 50 /
 // 20 / 5 %), scaled to the lifter's body weight, age and height. Close variants use a ratio and
 // exercises named after nothing known are estimated from their main muscle. Each muscle takes the
-// tier of its most recent session (openGym's muscle weights: primary fully, assisting at 60 %).
+// tier of its most recent session (FitSmarter's muscle weights: primary fully, assisting at 60 %).
 import { buildPlannedEntry } from '../lib/session-start.js'
 import { POLICY_NAME } from '../lib/progression.js'
 import { isWarmupRow } from '../lib/workout-model.js'
@@ -57,7 +57,7 @@ function bwFactor(bw) {
 }
 const ageFactor = a => !a ? 1 : a < 14 ? 0.7 : a < 23 ? 0.86 + (a - 14) * 0.0156 : a <= 40 ? 1 : Math.max(0.6, 1 - (a - 40) * 0.009)
 
-/* ---------- how an openGym exercise is rated: families.js ---------- */
+/* ---------- how a FitSmarter exercise is rated: families.js ---------- */
 /** { base, k, hand, conf } for an exercise, or null when it cannot be rated (cardio, stretches…). */
 export const rateOf = familyOf
 export const isRepsRated = exOrId => !!BASE[rateOf(exOrId)?.base]?.reps
@@ -125,7 +125,7 @@ export function nextTier(exOrId, pct, prof) {
 
 /* ---------- the hub: best rating per exercise and per muscle ---------- */
 const doneSet = s => s && (s.done === undefined || s.done) && Number(s.r) > 0
-/** Best set per exercise across openGym's workouts: { [exId]: { pct, tier, s, at } } */
+/** Best set per exercise across FitSmarter's workouts: { [exId]: { pct, tier, s, at } } */
 export function bestByExercise(S, prof) {
   const out = {}
   for (const w of S?.workouts || []) for (const e of w.entries || []) {

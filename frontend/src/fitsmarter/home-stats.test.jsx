@@ -49,6 +49,7 @@ describe('another gym app, asked in the first start', () => {
     expect(next).toHaveBeenCalledTimes(1); expect(useStore.getState().S.gymApp).toBeFalsy()
     health.ok = true; await pick()
     expect(next).toHaveBeenCalledTimes(2); expect(useStore.getState().S.gymApp).toBe('technogym')
+    expect(useStore.getState().S.activityStreak).toBe(true)   // or the streak would stay at 0
   })
 })
 

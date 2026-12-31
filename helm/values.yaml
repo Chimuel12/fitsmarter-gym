@@ -1,4 +1,4 @@
-# openGym Helm chart. Mirrors kubernetes/ (the plain manifests); docs/SELF_HOSTING_KUBERNETES.md
+# FitSmarter Helm chart. Mirrors kubernetes/ (the plain manifests); docs/SELF_HOSTING_KUBERNETES.md
 # explains the choices. Always one replica: the API keeps its data in JSON files on one volume,
 # so a second pod would be a second writer.
 
@@ -8,7 +8,7 @@ fullnameOverride: ""
 
 serviceAccount:
   create: true
-  # openGym never talks to the Kubernetes API.
+  # FitSmarter never talks to the Kubernetes API.
   automount: false
   annotations: {}
   name: ""
@@ -110,7 +110,7 @@ api:
     DATA_DIR: /data
     RP_ID: opengym.example.com
     ORIGIN: https://opengym.example.com
-    RP_NAME: openGym
+    RP_NAME: FitSmarter
     INVITE_ONLY: ""          # "1" = signup needs an invite code
     ALLOW_GUEST: ""          # "0" = no "Continue without account"
     DEFAULT_LANG: ""         # en, de, pt-BR, th, ...

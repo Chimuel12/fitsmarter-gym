@@ -530,7 +530,7 @@ jobs:
         working-directory: frontend
       # The Wear OS watch app too (wear/, docs/WEAR_OS.md): its JVM tests (the sync protocol, the
       # codec contract with the phone, the redesign's rules) and a release compile.
-      - name: JVM unit tests, sideload APK, play flavour compiles, F-Droid APK, openGym Offline APK, Wear OS
+      - name: JVM unit tests, sideload APK, play flavour compiles, F-Droid APK, FitSmarter Offline APK, Wear OS
         working-directory: frontend/android
         run: ./gradlew --no-daemon testSideloadDebugUnitTest assembleSideloadDebug compilePlayDebugJavaWithJavac assembleFdroidRelease assembleOfflineDebug :wear:testDebugUnitTest :wear:compileReleaseKotlin
       # The build F-Droid makes from this source (unsigned here, as on F-Droid's server): nothing
@@ -539,8 +539,8 @@ jobs:
         # FitSmarter ships no Garmin app and no F-Droid build: openGym's repository only
         if: github.repository == 'DuarteSantos8/openGym'
         run: scripts/android/check-fdroid.sh
-      # openGym Offline (flavour "offline"): no INTERNET permission, no network SDK, no Google.
-      - name: openGym Offline has no network
+      # FitSmarter Offline (flavour "offline"): no INTERNET permission, no network SDK, no Google.
+      - name: FitSmarter Offline has no network
         # FitSmarter ships no Offline build: openGym's repository only
         if: github.repository == 'DuarteSantos8/openGym'
         run: scripts/android/check-offline.sh
@@ -565,7 +565,7 @@ jobs:
               [ -f "$a" ] && echo "- F-Droid APK (unsigned): $(numfmt --to=iec "$(stat -c %s "$a")") ($(basename "$a"))"
             done
             for a in app/build/outputs/apk/offline/debug/*.apk; do
-              [ -f "$a" ] && echo "- openGym Offline debug APK: $(numfmt --to=iec "$(stat -c %s "$a")") ($(basename "$a"))"
+              [ -f "$a" ] && echo "- FitSmarter Offline debug APK: $(numfmt --to=iec "$(stat -c %s "$a")") ($(basename "$a"))"
             done
             cat app/build/test-results/testSideloadDebugUnitTest/*.xml wear/build/test-results/testDebugUnitTest/*.xml 2>/dev/null \
               | grep -o '<testsuite [^>]*' | sed -E 's/.*name="([^"]*)".*tests="([0-9]+)".*failures="([0-9]+)".*/- JVM: \1: \2 tests, \3 failed/' || true

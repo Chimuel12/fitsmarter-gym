@@ -9,6 +9,7 @@ import { DAYN, isoOf } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { dayOverrideSheet, workoutDetailSheet } from '../sheets.jsx'
+import { activitySheet } from '../components/ActivitySheet.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import MiniBodyMap from '../components/MiniBodyMap.jsx'
 import Icon from '../components/Icon.jsx'
@@ -31,6 +32,14 @@ export function nextUp(S, now = new Date(), doneToday = null) {
     if (routines.length || i === 0) out.push({ iso, day, today: i === 0, ids: effectiveRoutineIds(S, iso), routines, done: i === 0 && !!doneToday })
   }
   return out
+}
+
+/** The cards beside the workout under way: today's own, when that is what is being trained, is left
+ *  out, or it would show twice with a second Start. */
+export function besideActive(list, a) {
+  if (!a || a.editingWorkoutId || a.backfill) return list
+  const on = (Array.isArray(a.routineIds) ? a.routineIds : [a.routineId]).filter(Boolean).map(String)
+  return list.filter(x => !(x.today && !x.done && x.ids?.length && x.ids.every(id => on.includes(String(id)))))
 }
 
 /** The last workouts of the six days before today, the oldest first: { day, w }. */
@@ -62,7 +71,7 @@ function Carousel({ label, start, children }) {
 }
 
 export default function NextUp({ S, doneToday }) {
-  const nav = useNavigate(), list = nextUp(S, new Date(), doneToday), past = justDone(S), a = S.active
+  const nav = useNavigate(), a = S.active, list = besideActive(nextUp(S, new Date(), doneToday), a), past = justDone(S)
   const routinesOf = w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).map(id => S.routines.find(r => r.id === id)).filter(Boolean)
   return <Carousel label={t('Your next workouts')} start={past.length}>
     {past.map(({ day, w }) => <div key={w.id} className="fs-nx past" {...tappable(() => workoutDetailSheet(w))}>
@@ -72,6 +81,7 @@ export default function NextUp({ S, doneToday }) {
     </div>)}
     {a && <div className="fs-nx live" {...tappable(() => nav('/workout'))}>
       <div className="fs-nx-h"><span className="lrow-i" style={{ background: 'var(--orange)' }}><Icon name={a.editingWorkoutId ? 'pencil' : 'play'} /></span><div><small>{t('Now')}</small><b>{a.name}</b></div></div>
+      <div className="fs-nx-m">{a.entries?.length > 0 && <MiniBodyMap routines={routinesOf(a).length ? routinesOf(a) : [{ ex: a.entries }]} body={S.body} />}</div>
       <Button variant="primary" onClick={e => { e.stopPropagation(); nav('/workout') }}>{a.editingWorkoutId ? t('Edit') : t('Resume')}</Button>
     </div>}
     {list.map((x, i) => {
@@ -80,13 +90,14 @@ export default function NextUp({ S, doneToday }) {
       const start = e => { e?.stopPropagation?.(); if (a) nav('/workout'); else startOrPreview(x.ids) }
       const tint = x.done || !plan ? { background: 'var(--surface-3)', color: x.done ? 'var(--green)' : 'var(--label-2)' } : { background: 'var(--acc)' }
       return <div key={x.iso + i} className={'fs-nx' + (x.today ? ' today' : '')} data-tour={i ? undefined : 'today'}
-        {...tappable(() => (x.today && plan && !x.done ? start() : dayOverrideSheet(x.iso)))}>
+        {...tappable(() => (x.done && doneToday?.activityId ? activitySheet({ id: doneToday.activityId }) : x.today && plan && !x.done ? start() : dayOverrideSheet(x.iso)))}>
         <div className="fs-nx-h">
           <span className="lrow-i" style={tint}><Icon name={x.done ? 'checkCircle' : plan ? glyphOf(x.routines[0].emoji) : 'moon'} /></span>
           <div><small>{x.day}</small><b>{name}</b></div>
         </div>
         <div className="fs-nx-m">{plan && <MiniBodyMap routines={x.routines} body={S.body} />}</div>
-        {x.done ? <b className="fs-nx-ok">{t('Done')}</b>
+        {x.done && doneToday?.activityId ? <Button icon="plus" onClick={e => { e.stopPropagation(); activitySheet({ id: doneToday.activityId }) }}>{t('Add the exercises')}</Button>
+          : x.done ? <b className="fs-nx-ok">{t('Done')}</b>
           : x.routines.some(r => r.ex.length) ? <Button variant={x.today ? 'primary' : 'tinted'} icon="play" onClick={start}>{t('Start')}</Button>
           : <Button icon="plus" onClick={e => { e.stopPropagation(); dayOverrideSheet(x.iso) }}>{t('Pick a workout')}</Button>}
       </div>

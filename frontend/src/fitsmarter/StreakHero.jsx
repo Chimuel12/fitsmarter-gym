@@ -9,6 +9,7 @@ import { effectiveRoutineIds } from '../lib/history.js'
 import { reducedMotion } from '../lib/use-swipe-row.js'
 import { vibrate } from '../lib/sound.js'
 import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
+import { activitiesOf, activityCountsStreak } from '../lib/activities.js'
 import { iconChoice } from '../lib/streak-icons.js'
 import Icon from '../components/Icon.jsx'
 import { calendarSheet } from '../sheets.jsx'
@@ -37,8 +38,11 @@ export default function StreakHero({ S, info, tally }) {
   }, [info.current, sandbox])   // eslint-disable-line react-hooks/exhaustive-deps
   const today = new Date(), first = new Date(today), ws = weekStartOf(S)
   first.setDate(today.getDate() - weekDayOffset(today.getDay(), ws))
-  const done = new Set(S.workouts.map(w => w.d))
+  // Sessions from another app count here when they count for the streak above.
+  const other = activityCountsStreak(S) ? activitiesOf(S) : []
+  const done = new Set([...S.workouts, ...other].map(w => w.d))
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(first); d.setDate(first.getDate() + i); const iso = isoOf(d); return { iso, name: t(DAYS[d.getDay()]), done: done.has(iso), plan: effectiveRoutineIds(S, iso).length > 0, today: iso === todayISO() } })
+  const week = tally.done + other.filter(a => a.d >= days[0].iso && a.d <= days[6].iso).length, total = S.workouts.length + other.length
   return <div className="card fs-hero" data-tour="fs-streak">
     <button type="button" className="fs-hero-b" onClick={() => calendarSheet()} aria-haspopup="dialog" aria-label={t('{0} week streak', info.current)}>
       <Flame S={S} lit={info.current > 0} />
@@ -47,7 +51,7 @@ export default function StreakHero({ S, info, tally }) {
     </button>
     <div className="fs-hero-week">{days.map(d => <div key={d.iso} className={(d.done ? 'done' : d.plan ? 'plan' : '') + (d.today ? ' today' : '')}>
       <span>{d.name}</span><i>{d.done ? <Icon name="check" /> : null}</i></div>)}</div>
-    <div className="muted small fs-hero-s">{tally.done}{tally.planned ? ' / ' + tally.planned : ''} {t('this week')} · {tn('{0} workout total', '{0} workouts total', S.workouts.length)}</div>
+    <div className="muted small fs-hero-s">{week}{tally.planned ? ' / ' + tally.planned : ''} {t('this week')} · {tn('{0} workout total', '{0} workouts total', total)}</div>
     {(info.best > 0 || info.freezes > 0) && <div className="muted small fs-hero-s"><StreakMeta info={info} /></div>}
     <StreakParty S={S} info={info} tally={tally} />
     {up && createPortal(<StreakUp S={S} step={up} onClose={() => setUp(null)} />, document.body)}

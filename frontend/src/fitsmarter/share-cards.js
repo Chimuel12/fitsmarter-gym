@@ -46,7 +46,12 @@ export function drawCard(ctx, id, model, { bg = 'clear', photo = null, body = nu
   }
   const measure = (s, weight, size) => { ctx.font = `${weight} ${size}px ${CARD_FONT}`; return ctx.measureText(String(s)).width }
   const blue = bg === 'blue' ? '#D9E8FF' : '#6FA6FF', dim = 'rgba(255,255,255,.78)', shades = bg === 'blue' ? ON_BLUE : SHADES
-  const view = (v, cx, y, w) => { if (body?.[v] && model.levels) drawView(ctx, body[v], { x: cx - w / 2, y, w, h: w * viewAspect(body[v]) }, model.levels, shades) }
+  // The places are measured for the man's figure; a taller one (the woman's) is drawn as high, not as wide.
+  const view = (v, cx, y, max) => {
+    if (!body?.[v] || !model.levels) return
+    const a = viewAspect(body[v]), w = max * Math.min(1, 1.77 / a)
+    drawView(ctx, body[v], { x: cx - w / 2, y, w, h: w * a }, model.levels, shades)
+  }
   const stat = k => model.stats.find(s => s.id === k)?.value
 
   ctx.clearRect(0, 0, W, H)

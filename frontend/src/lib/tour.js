@@ -69,18 +69,24 @@ export const STEPS = [
   { id: 'done', route: null, anchor: null },
 ]
 
-/** FitSmarter's own tour (fitsmarter/TourSteps.jsx has the words): eight stops, only Next to tap.
+/** FitSmarter's own tour (fitsmarter/TourSteps.jsx has the words): only Next to tap. Someone
+ *  with no routine yet makes the first workout on its first stop.
  *  `screen`: the stop is a full screen of its own, with something to connect on it.
  *  `finger`: a finger taps the spotlight, to show where. */
 export const FS_STEPS = [
-  { id: 'fs-week', route: '/start', anchor: 'fs-week', finger: true },
+  { id: 'fs-about', route: null, anchor: null, screen: true, when: c => c.askAbout },
+  { id: 'fs-first', route: null, anchor: null, screen: true, when: c => c.makeFirst },
+  { id: 'fs-week', route: '/start', anchor: 'fs-week', finger: true, when: c => !c.elsewhere },
   { id: 'fs-streak', route: '/home', anchor: 'fs-streak', finger: true },
-  { id: 'fs-routines', route: '/plan', anchor: 'fs-routines', finger: true },
-  { id: 'fs-body', route: '/body', anchor: 'fs-body', finger: true },
+  { id: 'fs-share', route: null, anchor: null, screen: true, when: c => !c.elsewhere },
+  { id: 'fs-routines', route: '/plan', anchor: 'fs-routines', finger: true, when: c => !c.makeFirst && !c.elsewhere },
+  { id: 'fs-body', route: '/body', anchor: 'fs-body', finger: true, when: c => !c.elsewhere },
   { id: 'fs-compete', route: '/compete', anchor: 'fs-compete', finger: true },
   { id: 'fs-health', route: null, anchor: null, screen: true, when: c => c.health },
   { id: 'fs-ai', route: null, anchor: null, screen: true },
   { id: 'fs-settings', route: '/settings', anchor: 'settings-cloud', finger: true },
+  // Tips (lib/tips.js): only in a build that has them, once the store has answered with prices.
+  { id: 'fs-support', route: null, anchor: null, screen: true, when: c => c.tips },
 ]
 
 const routineOf = c => c.S?.routines?.find(r => r.id === c.made)

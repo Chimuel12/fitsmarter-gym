@@ -32,7 +32,7 @@ export default {
     }
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return new Response('openGym is offline right now, try again in a few minutes.', {
+      return new Response('FitSmarter is offline right now, try again in a few minutes.', {
         status: 503,
         headers: { 'retry-after': '120' },
       })

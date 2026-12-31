@@ -1,5 +1,5 @@
 // FitSmarter: "Did you really do 80 reps?" Asked before a set is ticked when a number does not fit
-// (jump-check.js unusualValue), in place of openGym's own typo question. The set lights up amber
+// (jump-check.js unusualValue), in place of FitSmarter's own typo question. The set lights up amber
 // behind the sheet. "Edit set" leaves it unticked with the number selected; "Dismiss" ticks it.
 import { useEffect } from 'react'
 import { useStore } from '../store/useStore.js'

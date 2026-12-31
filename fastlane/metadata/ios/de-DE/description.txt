@@ -1,0 +1,38 @@
+FitSmarter ist ein Trainingstagebuch, das nicht im Weg steht. Plane deine Woche, notiere jeden Satz und sieh, was du wirklich geschafft hast. Ohne Konto, ohne Werbung, ohne Abo.
+
+PLANEN
+• Über 5.600 Übungen mit Animationen
+• Fertige Pläne für den Einstieg oder deine eigenen Routinen
+• Eine Routine pro Wochentag oder eine Rotation ohne feste Tage
+• Supersätze, Aufwärmsätze, Dropsätze und Übungen auf Zeit
+
+TRAINIEREN
+• Deine Gewichte vom letzten Mal sind schon eingetragen
+• Pausentimer mit Mitteilung für den nächsten Satz
+• Scheibenrechner für die Scheiben, die du hast
+• Regeln, die dir sagen, wann du mehr Gewicht nimmst
+
+FORTSCHRITT SEHEN
+• Eine Wochenserie, die dein Feuer am Brennen hält
+• Eine Körperkarte mit trainierten Muskeln und ihrer Erholung
+• Geschätztes 1RM, Volumen und Rekorde
+• Körpergewicht, Maße und Fortschrittsfotos
+
+DU NUTZT SCHON EINE ANDERE GYM-APP?
+• Speichert sie Trainings in Apple Health, können sie für deine Serie zählen
+• Trage die Übungen einer Einheit nach, und sie wird ein vollständiges Training
+• Übernimm deinen Verlauf aus einer CSV-Datei
+
+GEMEINSAM
+• Live: zwei iPhones aneinanderhalten, auf beiden Ja sagen und einen Tag lang das Training des anderen sehen
+• Mach aus einem Training ein Bild zum Teilen
+
+APPLE HEALTH
+Mit deiner Erlaubnis speichert FitSmarter Trainings und Wiegungen in Apple Health. Es kann auch Herzfrequenz, Gewicht, Körperzusammensetzung, Schlaf, Schritte und Trainings anderer Apps lesen. Jeder Teil hat einen eigenen Schalter.
+
+DEINE DATEN
+Dein Tagebuch liegt auf deinem iPhone. Du entscheidest, ob es in dein eigenes OneDrive kopiert wird oder ob eine KI, die du verbindest, es lesen darf.
+
+FitSmarter gibt allgemeine Trainingsinformationen, keinen medizinischen Rat. Frag vor einem neuen Trainingsplan ärztlich nach.
+
+FitSmarter ist freie Software (AGPL-3.0). Übungsmedien © Gym visual, gymvisual.com.

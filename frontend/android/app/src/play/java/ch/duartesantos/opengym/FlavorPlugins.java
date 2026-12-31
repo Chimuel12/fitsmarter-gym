@@ -4,5 +4,7 @@ package ch.duartesantos.opengym;
 final class FlavorPlugins {
     private FlavorPlugins() {}
 
-    static void register(MainActivity activity) {}
+    static void register(MainActivity activity) {
+        TipsBuild.register(activity);  // nothing unless built with VITE_TIPS=1
+    }
 }

@@ -46,7 +46,7 @@ buildNpmPackage rec {
   '';
 
   meta = with lib; {
-    description = "openGym frontend — self-hosted gym & body-weight tracker PWA";
+    description = "FitSmarter frontend — self-hosted gym & body-weight tracker PWA";
     homepage = "https://gitlab.com/DuarteSantos8/opengym";
     license = licenses.agpl3Plus;
     platforms = nodejs.meta.platforms;
