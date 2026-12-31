@@ -51,6 +51,12 @@ test('refuses other sites, junk, big bodies and too many', async () => {
   assert.equal((await call(env, '/w/nope')).status, 404)
   assert.deepEqual(Object.keys(cleanCard({ ...card, note: 'private', p: 'javascript:1' })).sort(), ['by', 'd', 'dur', 'l', 'sets', 't', 'vol'])
 })
+test('on iPhone the links belong to the app once the team id is set', async () => {
+  const at = '/.well-known/apple-app-site-association'
+  assert.equal((await call(fakeEnv(), at)).status, 404)
+  const r = await call({ ...fakeEnv(), APPLE_TEAM_ID: 'ABCDE12345' }, at)
+  assert.deepEqual((await r.json()).applinks.details, [{ appIDs: ['ABCDE12345.com.fitsmarter.app'], components: [{ '/': '/w/*' }] }])
+})
 test('links older than a year go, and the app is named for Android', async () => {
   const env = fakeEnv(); await put(env)
   const b = env.boxes.get('w:' + ID); await b.alarm()

@@ -82,7 +82,7 @@ describe('a routine is never lost over its details', () => {
       { exercise: 'Towel doorway something', sets: 99, reps: 500, seconds: 30 }, { exercise: 'Curls', reps: 'AMRAP' }] })
     expect(rt.ex).toHaveLength(5)
     expect(rt.ex[0]).toMatchObject({ sets: 4, reps: 15 }); expect(nameIn(S, rt.ex[0].id)).toMatch(/push-up/i)
-    expect(rt.ex[1]).toMatchObject({ sets: 4, reps: 12, restSec: 90, weight: 20, note: '8-12' })
+    expect(rt.ex[1]).toMatchObject({ sets: 4, reps: 12, restSec: 90, weight: 20, repsMin: 8, prog: 'double' }); expect(rt.ex[1].note).toBeUndefined()
     expect(rt.ex[2]).toMatchObject({ mode: 'time', sec: 45 })
     expect(rt.ex[3]).toMatchObject({ sets: 20, reps: 100 }); expect(nameIn(S, rt.ex[3].id)).toBe('Towel doorway something')
     expect(S.week).toEqual({ 1: [rt.id], 3: [rt.id] })

@@ -7,7 +7,14 @@
 // asks for is the same change as one made by hand, synced and stamped the same way.
 // Pure helpers, no network.
 import { EXIDX } from '../lib/exercises.js'
-import { setLabel } from '../lib/history.js'
+import { setLabel, modeOf, effectiveRoutineIds } from '../lib/history.js'
+import { cleanCircuit } from '../lib/circuit.js'
+import { programmesOf, programmeStatus } from '../lib/programmes.js'
+import { deloadCycleOf, nextDeloadWeek } from '../lib/deload-cycle.js'
+import { activitiesOf } from '../lib/activities.js'
+import { formDays } from '../lib/daily-form.js'
+import { isOn } from '../lib/modules.js'
+import { profileRule } from '../lib/progression.js'
 import { bestSetOf, formulaOf } from '../lib/onerm.js'
 import { routineWeekdays, removeRoutine } from '../lib/routine-write.js'
 import { readingsOf, removeWeighIn } from '../lib/weigh-ins.js'
@@ -27,6 +34,53 @@ export const nameOf = (S, id) => {
 const done = s => s && s.done !== false && s.phase !== 'warmup'
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const MAX_WORKOUTS = 1500, MAX_WEIGHINS = 2000, MAX_MEASUREMENTS = 500
+
+/** A planned exercise in the words the tools take (ai-shape.js shapeSlot), reps per side when it is. */
+function slotsData(S, ex) {
+  const letters = new Map()
+  return (ex || []).filter(s => s && s.id).map(s => {
+    const half = v => (typeof v === 'number' && s.side ? Math.round(v / 2) : v), mode = modeOf(s)
+    if (s.sg && !s.sgCircuit && !letters.has(s.sg)) letters.set(s.sg, String.fromCharCode(65 + (letters.size % 26)))
+    return {
+      exercise: nameOf(S, s.id), sets: s.sets || 3,
+      ...(mode === 'cardio' ? { minutes: s.min || 20 } : s.sec && mode !== 'reps' ? { seconds: s.sec } : { reps: half(s.reps) || null, ...(s.repsMin > 0 && s.repsMin < s.reps ? { reps_min: half(s.repsMin) } : {}) }),
+      ...(s.side ? { per_side: true } : {}),
+      ...(s.pyramid?.length ? { set_reps: s.pyramid.map(half), ...(s.pyramidWeight?.length ? { set_weights: s.pyramidWeight } : {}) } : {}),
+      ...((s.weight ?? s.w) > 0 ? { weight: s.weight ?? s.w } : {}),
+      ...(s.restSec ? { rest_sec: s.restSec } : {}),
+      ...(s.warmupSets ? { warmup_sets: s.warmupSets } : {}), ...(s.prog ? { progression: s.prog } : {}), ...(s.inc ? { increment: s.inc } : {}),
+      ...(s.lastToFailure ? { to_failure: true } : {}), ...(s.tempo ? { tempo: s.tempo } : {}), ...(s.intensifier ? { technique: s.intensifier } : {}),
+      ...(letters.has(s.sg) ? { superset: letters.get(s.sg) } : {}),
+      ...(s.note ? { note: s.note } : {}),
+    }
+  })
+}
+const clockOf = ex => { const c = cleanCircuit((ex || []).find(s => s?.sgCircuit)?.sgCircuit); return c ? { routine_type: c } : {} }
+
+/** The workout open now, for "what is left?" and changes to it; null without one. Sent on its own:
+ *  a ticked set must not send the whole history again. */
+export function activeData(S) {
+  const A = S?.active
+  if (!A || A.editingWorkoutId || A.backfill || !Array.isArray(A.entries)) return null
+  return {
+    name: A.name || 'Workout', started: new Date(A.start || Date.now()).toISOString(),
+    exercises: A.entries.filter(e => e && e.id).map(e => {
+      const text = s => strip(setLabel(e.id, s, e.target || null)) + (s.phase === 'warmup' ? ' (warm-up)' : '')
+      return { exercise: nameOf(S, e.id), done: (e.sets || []).filter(s => s?.done).map(text), to_do: (e.sets || []).filter(s => s && !s.done).map(text), ...(e.note ? { note: e.note } : {}) }
+    }),
+  }
+}
+/** What each of the next 14 days holds, with the days changed by hand. */
+function aheadData(S, now) {
+  const out = []
+  for (let i = 0; i < 14; i++) {
+    const d = iso(new Date(now).setDate(new Date(now).getDate() + i))
+    let ids = []
+    try { ids = effectiveRoutineIds({ ...S, dayPlan: S.dayPlan || {}, week: S.week || {}, routines: S.routines || [] }, d, iso(now)) } catch { /* */ }
+    out.push({ date: d, routines: ids.map(id => (S.routines || []).find(r => r.id === id)?.name).filter(Boolean), ...(S.dayPlan?.[d] !== undefined ? { changed: true } : {}) })
+  }
+  return out
+}
 
 /** The JSON the connector keeps. Newest first everywhere. */
 export function aiData(S, { now = Date.now(), maxWorkouts = MAX_WORKOUTS } = {}) {
@@ -73,13 +127,8 @@ export function aiData(S, { now = Date.now(), maxWorkouts = MAX_WORKOUTS } = {})
   const routines = (S.routines || []).filter(r => r && r.name).map(r => ({
     name: r.name,
     weekdays: routineWeekdays(S, r.id),
-    exercises: (r.ex || []).filter(s => s && s.id).map(s => ({
-      exercise: nameOf(S, s.id), sets: s.sets || 3,
-      ...(s.sec ? { seconds: s.sec } : { reps: s.reps || null }),
-      ...((s.weight ?? s.w) > 0 ? { weight: s.weight ?? s.w } : {}),
-      ...(s.restSec ? { rest_sec: s.restSec } : {}),
-      ...(s.note ? { note: s.note } : {}),
-    })),
+    ...(r.prog ? { progression: r.prog } : {}), ...clockOf(r.ex),
+    exercises: slotsData(S, r.ex),
   }))
 
   const bodyweight = (S.bodyweight || []).filter(b => b && ISO.test(b.d) && b.w > 0).slice()
@@ -108,16 +157,26 @@ export function aiData(S, { now = Date.now(), maxWorkouts = MAX_WORKOUTS } = {})
   let streak = null
   try { const s = streakInfo(S, iso(now)); streak = { current_weeks: s.current, best_weeks: s.best } } catch { /* */ }
 
+  const activities = activitiesOf(S).slice(0, 400)
+    .map(a => ({ date: a.d, sport: a.sport, minutes: a.min, ...(a.km ? { distance_km: a.km } : {}), ...(a.title ? { title: a.title } : {}), ...(a.note ? { note: a.note } : {}) }))
+  const checkins = isOn(S, 'health') ? formDays(S).slice(-120).reverse().map(f => ({ date: f.d, ...(f.sleep ? { sleep: f.sleep } : {}), ...(f.energy ? { energy: f.energy } : {}), ...(f.sore ? { soreness: f.sore } : {}), ...(f.stress ? { stress: f.stress } : {}) })) : []
+  const status = programmeStatus(S, iso(now)), every = deloadCycleOf(S).every, off = nextDeloadWeek(S, iso(now))
+  const programmes = programmesOf(S).map(p => ({ name: p.name, weeks: p.weeks.map(w => ({ ...(w.deload ? { deload: true } : {}), ...(w.rpe ? { rpe: w.rpe } : {}), ...(w.t ? { targets: Object.entries(w.t).map(([k, x]) => ({ exercise: nameOf(S, k.split(':').pop()), ...(x.pct ? { percent_1rm: x.pct } : {}), ...(x.rpe ? { rpe: x.rpe } : {}) })) } : {}) })), ...(status?.programme.id === p.id ? { running: true, week: status.week, ...(status.done ? { finished: true } : {}) } : {}) }))
+  const exNotes = Object.entries(S.exNotes || {}).filter(([, v]) => typeof v === 'string' && v.trim()).slice(0, 200).map(([id, v]) => ({ exercise: nameOf(S, id), note: v.slice(0, 300) }))
   const prog = S.programme && S.programmes?.[S.programme.id]
   return {
     // flex: this app takes any exercise name and any shape of a request (ai-shape.js), so the
-    // connector can count on what it queues. tz: minutes east of UTC, for "today" while it is closed.
-    v: 1, flex: 1, tz: -new Date(now).getTimezoneOffset(), updated: new Date(now).toISOString(), today: iso(now),
+    // connector can count on what it queues; 2: also the wider changes (ai-changes.js). tz: minutes east of UTC, for "today" while it is closed.
+    v: 1, flex: 2, tz: -new Date(now).getTimezoneOffset(), updated: new Date(now).toISOString(), today: iso(now),
     units: { weight: unit, length, note: `Weights are in ${unit}, body measurements in ${length} (body fat in %, blood pressure in mmHg, pulse in bpm).` },
     profile: {
       ...(S.birthYear ? { born: S.birthYear } : {}), ...(S.sex === 'm' || S.sex === 'f' ? { sex: S.sex === 'm' ? 'male' : 'female' } : {}),
       ...(S.goal ? { goal: S.goal } : {}), ...(S.targetW ? { goal_weight: S.targetW } : {}), rest_sec: S.restSec || 90,
+      ...(S.weekTarget ? { workouts_per_week: S.weekTarget } : {}), progression: profileRule(S),
     },
+    next_days: aheadData(S, now),
+    ...(programmes.length ? { programmes } : {}), ...(every || off ? { deload: { ...(every ? { every_weeks: every } : {}), ...(off ? { next_week_of: off } : {}) } } : {}),
+    ...(activities.length ? { activities } : {}), ...(checkins.length ? { checkins } : {}), ...(exNotes.length ? { exercise_notes: exNotes } : {}),
     routines,
     ...(prog ? { programme: { name: prog.name || prog.title || 'Programme', started: S.programme.startedOn || null, ...(S.programme.pausedOn ? { paused: S.programme.pausedOn } : {}) } } : {}),
     workouts, records: [...rec.values()].sort((a, b) => b.sessions - a.sessions),

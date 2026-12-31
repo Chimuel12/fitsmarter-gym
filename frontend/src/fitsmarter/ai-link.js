@@ -16,6 +16,7 @@ import { applyAdapt } from '../lib/coach-adapt.js'
 import { createRoutine, updateRoutine, routineWeekdays } from '../lib/routine-write.js'
 import { addWeighIn } from '../lib/weigh-ins.js'
 import { applyMoreRequest, routineNamed, MORE_TYPES } from './ai-data.js'
+import { applyWideRequest, changeSlot, copyOf, finishRoutine, WIDE_TYPES } from './ai-changes.js'
 import { formDays, formScore } from '../lib/daily-form.js'
 import { isOn } from '../lib/modules.js'
 
@@ -53,6 +54,15 @@ export function aiInstructions(unit = 'kg') {
     '- `log_workout`: a session that was done. `date` (YYYY-MM-DD), optional `start` (HH:MM), `durationMin`, `name`, `note`, `unit` (kg|lb), and `exercises`: [{ `exercise` (name), `sets`: [{ `reps` or `seconds`, `weight`, optional `warmup`, `failure`, `rir`, `rpe`; cardio: `minutes` plus `speed` or `distance`, `incline` }] }].',
     '- `create_routine`: `name`, `exercises`: [{ `exercise`, `sets`, `reps` or `seconds`, `weight`, `rest_sec`, `note` }], optional `weekdays` (["monday", ...]) and `unit`. Any exercise name works: one the library does not know becomes the user\'s own exercise.',
     '- `update_routine`: `routine` (its name), and any of `name` (new name), `exercises` (the whole new list), `add_exercises`, `remove_exercises` (names), `weekdays`.',
+    '- Routine exercises also take `reps` as a range ("8-12"), `set_reps` ([12, 10, 8, "max"]) with `set_weights`, `warmup_sets`, `progression` (off, linear, greyskull, double, triple, steady, undulating, density, ladder), `increment`, `per_side`, `to_failure`, `tempo` ("3-1-1-0"), `technique` (dropset, restpause, cluster), `superset` (the same letter groups them), `minutes` for cardio. Both routine types take `routine_type` ({ "mode": "circuit" | "amrap" | "emom" | "tabata" | "intervals" | "regular", ... }), `create_routine` also `copy_of`, `update_routine` also `change_exercises` ([{ `exercise`, `to` (swap), ...what changes }]), `order` (names) and `supersets` ([[names]]).',
+    '- `start_workout`: `routine`, or `exercises` for a one-off, or `repeat_date`; nothing for today\'s plan.',
+    '- `adapt_workout`: the workout in progress. `changes`: [{ `exercise`, any of `to`, `sets`, `reps`, `seconds`, `weight`, `weight_percent`, `rest_sec`, `note`, `skip`, `move` (next|last), `add`, `done_sets` }].',
+    '- `edit_workout`: one already logged. `date`, `name`, any of `new_name`, `note`, `new_date`, `start`, `duration_min`, `change_exercises` ([{ `exercise`, `to`, `sets` (the whole new list) }]), `add_exercises`, `remove_exercises`.',
+    '- `plan_day`: `date` and `routine`, `rest`, `move_from` or `back_to_weekly_plan`. `set_weekly_plan`: `days`: { "monday": ["Push"], "tuesday": [] }.',
+    '- `create_programme`: `name`, `weeks` (a number, or [{ `deload`, `rpe`, `targets`: [{ `exercise`, `percent_1rm`, `rpe` }] }]). `manage_programme`: `name`, `action` (start, pause, resume, end, repeat, delete). `plan_deload`: `week_of` with `action` (add, skip, postpone), or `every_weeks`.',
+    '- `log_activity`: `sport`, `minutes`, optional `date`, `start`, `distance_km`, `title`, `note`; `delete_activity`: `date`, `sport`. `log_checkin`: `sleep`, `energy`, `soreness`, `stress` (1 to 5), `date`.',
+    '- `save_exercise`: `name`, optional `new_name`, `body_part`, `equipment`, `description`, `note`; `delete_exercise`: `name` (the user\'s own only). `set_preferences`: `workouts_per_week`, `progression`, `rest_sec`, `warmup_rest_sec`, `new_exercise_sets`, `new_exercise_reps`.',
+    '- `delete_routine`, `delete_workout`, `delete_weigh_in`, `log_measurements`, `delete_measurements`, `set_goal_weight`, `set_rest_time`, `day_note`.',
     '- `add_exercise_today`: `exercise`, optional `sets`, `reps` or `seconds`, `weight`, `unit`. Goes into the workout in progress, or into today\'s workout when it starts.',
     '- `weigh_in`: `date`, `weight` (in ' + unit + ' unless `unit` says otherwise), optional `time` (HH:MM).',
     '',
@@ -117,7 +127,7 @@ export function aiBrief(S, { now = Date.now(), workouts = 40, weighIns = 30, vit
     out.push(`### ${r.name}${days.length ? ' (' + days.join(', ') + ')' : ''}`)
     for (const s of r.ex || []) {
       if (!s || !s.id) continue
-      const what = s.sec ? `${s.sets || 3} × ${s.sec} s` : `${s.sets || 3} × ${s.reps || '?'}`
+      const what = slotText(s)
       out.push(`- ${nameOf(S, s.id)}: ${what}${(s.weight ?? s.w) > 0 ? ' @ ' + (s.weight ?? s.w) + ' ' + unit : ''}`)
     }
     out.push('')
@@ -189,9 +199,10 @@ const logInput = r => ({
 
 /**
  * Applies the requests to S (mutated, inside the store's update). → one result per request:
+ * `now` is when the AI asked, `at` the clock now (a change can wait for the app to open).
  * { type, ok, said } where `said` is what happened in a line an AI (or a person) reads.
  */
-export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
+export function applyAiRequests(S, requests, { now = Date.now(), at = now } = {}) {
   const results = []
   for (const raw of (requests || []).slice(0, MAX_REQUESTS)) {
     const type = String(raw?.type || '')
@@ -208,6 +219,12 @@ export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
         results.push({ type, ok: added.added !== false, said: added.added === false ? 'already logged' : `logged ${built.workout.d}: ${(built.resolved || []).map(x => x.name).filter(Boolean).join(', ')}${fitNotes(hits)}` })
       } else if (type === 'create_routine') {
         const ex = fitList(S, r.exercises, hits)
+        if (r.copy_of) {
+          const from = routineNamed(S, r.copy_of)
+          if (from.problem) { results.push({ type, ok: false, said: from.problem }); continue }
+          const rt = copyOf(S, from, freeName(S, r.name === 'New routine' ? from.name : r.name))
+          results.push(changeRoutine(S, type, rt, { ...r, name: undefined, exercises: ex.length ? ex : undefined }, hits, 'created')); continue
+        }
         // an empty routine of that name (the app's "New routine") is the one to fill
         const same = (S.routines || []).find(x => x && String(x.name || '').toLowerCase() === r.name.toLowerCase())
         if (same && !(same.ex || []).length && ex.length) { results.push(changeRoutine(S, type, same, { ...r, name: undefined, exercises: ex }, hits, 'created')); continue }
@@ -219,11 +236,14 @@ export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
           results.push({ type, ok: true, said: `routine "${rt.name}" created, still without exercises` }); continue
         }
         const out = createRoutine(S, input)
-        results.push(out.problems ? { type, ok: false, said: problemText(out.problems) } : { type, ok: true, said: `routine "${out.routine.name}" created: ${routineText(S, out.routine)}${fitNotes(hits)}` })
+        if (out.problems) { results.push({ type, ok: false, said: problemText(out.problems) }); continue }
+        const missing = finishRoutine(S, out.routine, r, out.routine.ex.map((slot, i) => ({ slot, e: ex[i] })))
+        results.push({ type, ok: true, said: `routine "${out.routine.name}" created: ${routineText(S, out.routine)}${notIn(missing)}${fitNotes(hits)}` })
       } else if (type === 'update_routine') {
         const rt = routineNamed(S, r.routine ?? r.routine_id ?? r.name)
         if (rt?.problem) { results.push({ type, ok: false, said: rt.problem }); continue }
         const patch = { ...r }
+        if (!['name', 'exercises', 'add_exercises', 'remove_exercises', 'change_exercises', 'weekdays', 'order', 'supersets', 'routine_type', 'progression'].some(k => r[k] != null)) { results.push({ type, ok: false, said: 'nothing to change was given' }); continue }
         if (r.exercises) patch.exercises = fitList(S, r.exercises, hits)
         if (r.add_exercises) patch.add_exercises = fitList(S, r.add_exercises, hits)
         results.push(changeRoutine(S, type, rt, patch, hits, 'changed'))
@@ -252,8 +272,8 @@ export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
           results.push({ type, ok: true, said: `${hit.name} will be in today's workout as soon as it starts${fitNotes(hits)}` })
         }
       } else {
-        const more = MORE_TYPES.includes(type) ? applyMoreRequest(S, r, { now }) : null
-        results.push(more || { type, ok: false, said: 'unknown request type (log_workout, create_routine, update_routine, weigh_in, add_exercise_today, ' + MORE_TYPES.join(', ') + ')' })
+        const more = MORE_TYPES.includes(type) ? applyMoreRequest(S, r, { now }) : WIDE_TYPES.includes(type) ? applyWideRequest(S, r, { now, at }) : null
+        results.push(more || { type, ok: false, said: 'unknown request type (log_workout, create_routine, update_routine, weigh_in, add_exercise_today, ' + [...MORE_TYPES, ...WIDE_TYPES].join(', ') + ')' })
       }
     } catch (e) { results.push({ type, ok: false, said: 'could not apply: ' + (e?.message || e) }) }
   }
@@ -262,10 +282,25 @@ export function applyAiRequests(S, requests, { now = Date.now() } = {}) {
 
 const clampInt = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? Math.max(lo, Math.min(hi, n)) : def }
 
-const routineText = (S, rt) => (rt.ex || []).map(s => `${nameOf(S, s.id)} ${s.sets || 3} × ${s.sec ? s.sec + ' s' : s.reps || '?'}`).join(', ')
+const notIn = names => (names?.length ? `. Not in it: ${names.join(', ')}` : '')
+// "3 × 8-12 per side", "4 × 45 s", "12, 10, 8": what a slot asks for, as an AI (or a person) says it.
+const slotText = s => {
+  if (isCardio(s.id)) return `${s.sets || 1} × ${s.min || 20} min`
+  if (s.mode === 'time' || (s.sec && !s.reps)) return `${s.sets || 3} × ${s.sec} s`
+  const half = v => (s.side ? Math.round(v / 2) : v)
+  if (Array.isArray(s.pyramid) && s.pyramid.length) return s.pyramid.map(v => (v === 'max' ? 'max' : half(v))).join(', ') + ' reps' + (s.side ? ' per side' : '')
+  return `${s.sets || 3} × ${s.repsMin > 0 && s.repsMin < s.reps ? half(s.repsMin) + '-' : ''}${s.reps ? half(s.reps) : '?'}${s.side ? ' per side' : ''}`
+}
+const routineText = (S, rt) => (rt.ex || []).map((s, i, all) => `${nameOf(S, s.id)} ${slotText(s)}${s.sg && all[i + 1]?.sg === s.sg ? ' +' : ''}`).join(', ').replaceAll(' +,', ' +')
 /** A routine changed by a shaped patch, exercises already resolved. → the result line. */
 function changeRoutine(S, type, rt, patch, hits, did) {
-  const p = { ...patch }, missing = []
+  const p = { ...patch }, missing = [], notes = []
+  for (const c of p.change_exercises || []) {   // one exercise at a time, the rest left as it is
+    const out = changeSlot(S, rt, c, p.unit, hits)
+    if (out.problem) return { type, ok: false, said: notes.length ? `${out.problem}. Done before that: ${notes.join(', ')}` : out.problem }
+    notes.push(out.said)
+    rt = S.routines.find(x => x && x.id === rt.id) || rt
+  }
   if (p.name != null) p.name = freeName(S, String(p.name).trim(), rt.id)
   if (p.remove_exercises?.length) {
     let left = p.exercises || (rt.ex || []).slice()
@@ -285,7 +320,10 @@ function changeRoutine(S, type, rt, patch, hits, did) {
   for (const k of ['exercises', 'add_exercises']) if (p[k] && !p[k].length) delete p[k]
   const out = updateRoutine(S, rt.id, p)
   if (out.problems) return { type, ok: false, said: problemText(out.problems) }
-  return { type, ok: true, said: `routine "${out.routine.name}" ${did}: ${routineText(S, out.routine) || 'no exercises'}${missing.length ? `. Not in it: ${missing.join(', ')}` : ''}${fitNotes(hits)}` }
+  const slots = out.routine.ex || [], tail = slots.length - (p.add_exercises?.length || 0)
+  const pairs = [...(p.exercises || []).map((e, i) => ({ slot: slots[i], e })), ...(p.add_exercises || []).map((e, i) => ({ slot: slots[tail + i], e }))].filter(x => x.slot)
+  missing.push(...finishRoutine(S, out.routine, p, pairs))
+  return { type, ok: true, said: `routine "${out.routine.name}" ${did}: ${routineText(S, out.routine) || 'no exercises'}${notIn(missing)}${fitNotes(hits)}` }
 }
 
 /** One exercise into the workout running in S (mutated), the way the Coach adds one mid-session. */

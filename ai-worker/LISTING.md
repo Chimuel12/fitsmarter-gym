@@ -27,7 +27,10 @@ registration (src/oauth.js), tool titles and annotations (src/mcp.js).
   - Read your training plan, recent workouts and body weight
   - Add an exercise to today's workout, live while the app is open
   - Log a finished workout with every set
-  - Create or change a routine and its weekdays
+  - Create or change a routine, exercise by exercise, with supersets, circuits and progression
+  - Change the workout in progress: swap an exercise, make it lighter, tick sets
+  - Correct a workout already logged
+  - Move a day, set the week, run a programme of several weeks with deloads
   - Log a body-weight reading
 - **Example prompts:**
   - @FitSmarter add sled hack squat to today's workout, 3 sets of 10
@@ -38,7 +41,7 @@ registration (src/oauth.js), tool titles and annotations (src/mcp.js).
 - **Privacy policy URL:** https://chimuel12.github.io/fitsmarter-gym/privacy.html
 - **Website:** https://chimuel12.github.io/fitsmarter-gym/ai.html
 - **Countries:** all where Gemini apps are available (at least Germany, EU, US). **Languages:** English (the tools understand any language the AI speaks).
-- **User confirmation:** not needed: no tool is destructive (every change can be edited or undone in the app).
+- **User confirmation:** needed for every tool that changes data (all are marked destructive); the read tools are marked read-only.
 
 ## Reviewer test account and instructions
 

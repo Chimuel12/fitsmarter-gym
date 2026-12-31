@@ -18,13 +18,15 @@ vi.mock('../store/useUI.js', () => {
   return { useUI }
 })
 vi.mock('../sheets.jsx', () => ({ planImportSheet: b => m.imports.push(b), confirmSheet: o => m.confirms.push(o) }))
-vi.mock('./RoutineShare.jsx', () => ({ openRoutinePayload: async p => { m.routine.push(p); return true } }))
+vi.mock('./RoutineShare.jsx', () => ({ openRoutinePayload: async p => { m.routine.push(p); return true }, openWorkout: async id => { m.routine.push('workout ' + id) } }))
+vi.mock('../fitsmarter/workout-link.js', () => ({ workoutIdFromUrl: u => /\/w\/(\w{10})$/.exec(u)?.[1] || null }))
 vi.mock('./Nfc.jsx', () => ({ handleTagLink: u => { m.tags.push(u); return true } }))
 vi.mock('../lib/scan.js', () => ({ MODULE_MISSING: 'module-missing', webScanner: async () => m.web, scanCode: async () => { if (m.scanned instanceof Error) throw m.scanned; return m.scanned } }))
 vi.mock('../lib/routine-library.js', () => ({ indexUrl: () => 'https://opengym.ch/routines/index.json', communityEntries: async () => [{ url: 'https://opengym.ch/routines/bar-and-floor/', author: 'Ana' }] }))
 
 import { handleScannedText, scanQrCode } from './ScanCode.jsx'
 import { openLibraryLink, _resetLibraryLinksForTests } from './LibraryLink.jsx'
+import { qrText, takeScanned } from '../lib/compete-live.js'
 import { libraryLinkFromUrl } from '../lib/library-link.js'
 
 const plan = { opengym_plan: 1, name: 'Bar and floor', unit: 'kg', week: { 1: ['r0'] }, routines: [{ id: 'r0', name: 'Day A', ex: [{ id: '0025', sets: 3, reps: 8 }] }], customEx: [] }
@@ -46,6 +48,13 @@ describe('a scanned code goes to its handler', () => {
   it('a sticker link does what the sticker does', async () => {
     await handleScannedText('https://opengym.ch/nfc?do=start', { indexAddress: null })
     expect(m.tags).toEqual(['https://opengym.ch/nfc?do=start'])
+  })
+
+  it('a shared workout opens as a routine, and a Live code opens Live with it', async () => {
+    await handleScannedText('https://ai.example/w/ABCDEFGH23', { indexAddress: null })
+    expect(m.routine).toEqual(['workout ABCDEFGH23'])
+    await handleScannedText(qrText('a1'.repeat(16)), { indexAddress: null })
+    expect(location.hash).toBe('#/compete'); expect(takeScanned()).toBe('a1'.repeat(16)); expect(takeScanned()).toBe(null)
   })
 
   it('anything else is shown back, not acted on', async () => {

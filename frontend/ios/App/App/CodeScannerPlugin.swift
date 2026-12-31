@@ -179,6 +179,7 @@ final class CodeCameraViewController: UIViewController, AVCaptureMetadataOutputO
             output.metadataObjectTypes = output.availableMetadataObjectTypes.filter { CodeScannerPlugin.cameraNames[$0] != nil }
             output.setMetadataObjectsDelegate(self, queue: .main)
             self.session.commitConfiguration()
+            CodeCameraViewController.aim(device)
             self.session.startRunning()
             DispatchQueue.main.async {
                 self.camera = device
@@ -186,6 +187,15 @@ final class CodeCameraViewController: UIViewController, AVCaptureMetadataOutputO
                 self.turnPreview()
             }
         }
+    }
+
+    /// Newer iPhones can't focus closer than about 20 cm, and a small code is too small from there:
+    /// zoomed in, it fills enough of the picture from a distance the camera can focus at.
+    private static func aim(_ device: AVCaptureDevice) {
+        guard (try? device.lockForConfiguration()) != nil else { return }
+        defer { device.unlockForConfiguration() }
+        if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
+        if device.minimumFocusDistance >= 150 { device.videoZoomFactor = min(2, device.activeFormat.videoMaxZoomFactor) }
     }
 
     override func viewDidLayoutSubviews() {

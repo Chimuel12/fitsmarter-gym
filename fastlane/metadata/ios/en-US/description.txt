@@ -31,7 +31,7 @@ APPLE HEALTH
 With your permission, FitSmarter saves workouts and weigh-ins to Apple Health. It can also read heart rate, weight, body composition, sleep, steps and workouts from other apps. Each part has its own switch.
 
 YOUR DATA
-Your log is stored on your iPhone. You decide whether it is copied to your own OneDrive, or whether an AI you connect can read it.
+Your log is stored on your iPhone. You decide whether it is copied to your own iCloud, Google Drive or OneDrive, or whether an AI you connect can read it.
 
 FitSmarter gives general training information, not medical advice. Ask a doctor before you start a new training plan.
 

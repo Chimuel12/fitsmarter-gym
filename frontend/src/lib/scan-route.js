@@ -3,18 +3,25 @@
 //   { kind: 'routine-link', payload }  a friend's routine, https://opengym.ch/r#... (lib/routine-link.js)
 //   { kind: 'library', link }          a library routine's page, or another library page (lib/library-link.js)
 //   { kind: 'tag', url }               an NFC sticker link, opengym.ch/nfc?... (lib/nfc-tags.js)
+//   { kind: 'workout', id }            FitSmarter: a workout someone shared (fitsmarter/workout-link.js)
+//   { kind: 'live', secret }           FitSmarter: the code another phone shows in Live (lib/compete-live.js)
 //   { kind: 'unknown', text }          anything else, shown back as it was read
 import { routinePayloadFromUrl } from './routine-link.js'
 import { libraryLinkFromUrl } from './library-link.js'
 import { parseTagUrl } from './nfc-tags.js'
+import { secretOfQr } from './compete-live.js'
 
 // A QR is often printed without the scheme ("opengym.ch/r#..."): read those as https.
 const withScheme = s => (/^(www\.)?opengym\.ch\//i.test(s) ? 'https://' + s : s)
 
-export function routeScannedText(raw, { indexAddress = null } = {}) {
+export function routeScannedText(raw, { indexAddress = null, workoutId = () => null } = {}) {
   const text = typeof raw === 'string' ? raw.trim() : ''
   if (!text) return { kind: 'unknown', text: '' }
+  const secret = secretOfQr(text)
+  if (secret) return { kind: 'live', secret }
   const url = withScheme(text)
+  const id = workoutId(url)
+  if (id) return { kind: 'workout', id }
   const payload = routinePayloadFromUrl(url)
   if (payload) return { kind: 'routine-link', payload }
   if (parseTagUrl(url)) return { kind: 'tag', url }

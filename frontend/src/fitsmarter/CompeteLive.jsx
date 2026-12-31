@@ -7,7 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { Button, TextField } from '../components/ui.jsx'
-import { newToken, tokenToUuid, uuidToToken, closestPeer, pairSecret, doorbellOf, sessionOf, newQrSecret, qrText, secretOfQr, cleanName } from '../lib/compete-live.js'
+import { newToken, tokenToUuid, uuidToToken, closestPeer, pairSecret, doorbellOf, sessionOf, newQrSecret, qrText, secretOfQr, takeScanned, cleanName } from '../lib/compete-live.js'
 import { bluetoothStatus, listen, newSide, post, other, ring, rang } from '../lib/live-session.js'
 import { renderQrToCanvas } from '../lib/qr.js'
 import { webScanner, scanCode } from '../lib/scan.js'
@@ -117,6 +117,9 @@ export default function CompeteLive() {
     if (await webScanner()) { useUI.getState().openSheet(close => <CameraScan onCancel={close} onFound={c => { close(); got(c) }} />); return }
     try { const c = await scanCode(); if (c) got(c) } catch { useUI.getState().openSheet(close => <CameraScan onCancel={close} onFound={c => { close(); got(c) }} />) }
   }
+
+  // A Live code read by Plan's scanner lands here.
+  useEffect(() => { const s = takeScanned(); if (s) { begin(); enter(s) } }, [])
 
   // Yes: now my numbers and workouts go to the other phone; theirs show once they said yes too.
   const accept = async () => {

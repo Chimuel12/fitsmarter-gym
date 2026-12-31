@@ -16,6 +16,9 @@ CHATGPT_URL = ""
 # shared workout opens the browser version for people without the app.
 STORE_URL = ""
 
+# The Apple Developer team id (10 characters). With it a shared workout opens the iPhone app.
+APPLE_TEAM_ID = "G56B252LXH"
+
 # Shared workout links: at most 20 made per minute from one address
 [[ratelimits]]
 name = "SHARE_LIMIT"
