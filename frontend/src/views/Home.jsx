@@ -66,7 +66,8 @@ function HistoryCard({ S, nav }) {
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 /* FitSmarter splits it in two (App.jsx): `part` 'start' is the main screen, what to do now, and
- * 'streak' the Streak tab, what you did. Without it, FitSmarter's Home, both. */
+ * 'streak' the Streak tab: the flame and the history, one screen that never scrolls (StreakHero.jsx);
+ * every other card is on Start. Without it, FitSmarter's Home, both. */
 export default function Home({ part = '' } = {}) {
   const now = part !== 'streak', past = part !== 'start'
   const nav = useNavigate()
@@ -165,7 +166,7 @@ export default function Home({ part = '' } = {}) {
   const apartSessions = S.active ? [] : daySessionsStatus(S, todayISO()).filter(x => x.routines.length)
   const splitDay = apartSessions.length > 1
 
-  return <div className="narrow">
+  return <div className={part === 'streak' ? 'narrow fs-fit' : 'narrow'}>
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
       <div><h1>{part === 'streak' ? t('Streak') : user ? t('Hi {0}', user.name) : 'FitSmarter'}</h1><div className="sub">{part === 'streak' ? t('Weeks in a row you trained') : part ? t('Your next workouts') : today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
@@ -256,13 +257,13 @@ export default function Home({ part = '' } = {}) {
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
     {now && <ReminderCard />}
-    {past && <RecapHomeCard S={S} />}
+    {now && <RecapHomeCard S={S} />}
 
     {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
-    {past && <SeasonDeco spot="home-advent" />}
+    {now && <SeasonDeco spot="home-advent" />}
 
     {/* December and January: the year in FitSmarter is ready (lib/wrapped.js homeCardYear). */}
-    {past && on('motivation') && <WrappedHomeCard S={S} />}
+    {now && on('motivation') && <WrappedHomeCard S={S} />}
 
     {/* What has rested and what is still recovering, kindly (lib/recovery-hint.js). */}
     {now && on('health') && <RecoveryHint S={S} />}
@@ -271,7 +272,7 @@ export default function Home({ part = '' } = {}) {
     {now && <DeloadCard S={S} />}
 
     {/* This month's three challenges and how far you are (lib/challenges.js). */}
-    {past && <ChallengesCard S={S} />}
+    {now && <ChallengesCard S={S} />}
 
     {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
         arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}
@@ -292,9 +293,9 @@ export default function Home({ part = '' } = {}) {
 
     {/* A new profile picks how forgiving its streak is, once, right under the plan it starts with
         (components/StreakRule.jsx). */}
-    {past && on('motivation') && S.streakRuleAsk === true && !S.streakRule && <StreakRuleWelcome />}
+    {now && on('motivation') && S.streakRuleAsk === true && !S.streakRule && <StreakRuleWelcome />}
 
-    {past && on('body') && S.showWeightCard !== false && <div className="card">
+    {now && on('body') && S.showWeightCard !== false && <div className="card">
       {/* one trailing action, Log; the goal lives with the goal line and the weigh-ins below (P2) */}
       <CardHead icon="scale" tint="var(--teal)" title={t('Body weight')} className="bw-head"
         action={<Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>} />
@@ -334,7 +335,7 @@ export default function Home({ part = '' } = {}) {
 
     {/* The streak opens its calendar from its text (CardHead open); the weekly-sets line and the
         party banner are buttons of their own beside it, not inside a card that is a button. */}
-    {part ? past && S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div>
+    {part ? now && S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div>
       : on('motivation') ? <div className="card tap-host streak-card">
       <SeasonDeco spot="home-streak" />
       {/* in season, a Santa hat on the flame (components/Seasonal.jsx) */}

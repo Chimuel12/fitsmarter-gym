@@ -10,6 +10,7 @@
 import { useSyncExternalStore } from 'react'
 import { t } from './i18n.js'
 import { STANDALONE } from './demo.js'
+import { HOME } from './home-route.js'
 
 const KEY = 'gym_tour_v1'
 
@@ -138,7 +139,7 @@ const CUSTOM = [
 const EDIT = [
   { id: 'e-intro', route: null, anchor: null, sandbox: 'edit' },
   { id: 'e-go-home', route: null, anchor: 'tab-home', go: '/home', sandbox: 'edit' },
-  { id: 'e-weighins', route: '/home', anchor: 'home-weighins', open: true, sandbox: 'edit', optional: true, until: c => c.sheets > 0 },
+  { id: 'e-weighins', route: HOME, anchor: 'home-weighins', open: true, sandbox: 'edit', optional: true, until: c => c.sheets > 0 },
   { id: 'e-weighin', route: '/home', anchor: 'weighin-del', sheet: true, sandbox: 'edit', optional: true },
   { id: 'e-go-stats', route: '/home', anchor: 'tab-stats', go: '/stats', sandbox: 'edit' },
   { id: 'e-history', route: '/stats', anchor: 'stats-history', go: '/history', sandbox: 'edit' },

@@ -298,6 +298,12 @@
 .fs-live-name{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text-2,#9AA6C0)}
 .fs-live-or{text-align:center;font-size:13px;color:var(--text-2,#9AA6C0);margin-top:4px}
 .fs-live-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+/* Live's picture (CompeteLive.jsx Hero): drawn for a dark page, so the light theme gives it one */
+.fs-live-hero{margin:0 0 16px;text-align:center;will-change:opacity}
+.fs-live-hero h1{margin:0;line-height:0}
+.fs-live-hero img{width:100%;height:auto;max-height:58vh;max-height:58svh;object-fit:contain;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.fs-live-hero p{margin:6px 16px 0;color:var(--label-2);font-size:var(--fs-subhead)}
+:root[data-theme="light"] .fs-live-hero h1{background:#050A16;border-radius:24px;padding-top:14px}
 .fs-live-art{position:relative;height:120px;display:flex;justify-content:center;align-items:center}
 .fs-live-art .ph,.fs-live-radar .ph{width:46px;height:84px;border-radius:12px;border:2px solid var(--accent,#5B8CFF);background:rgba(91,140,255,.15);background:linear-gradient(160deg,color-mix(in srgb,var(--accent,#5B8CFF) 30%,transparent),transparent)}
 .fs-live-art .ph.a{animation:fs-live-a 2.6s ease-in-out infinite}
@@ -600,6 +606,31 @@
 .fs-hero-week .done svg{width:18px;height:18px}
 .fs-hero-week .today span{color:var(--label);font-weight:750}
 .fs-hero-s{margin-top:4px}
+/* The tab is exactly one screen: as tall as what the bars leave (index.css #app), the flame taking
+   whatever the rest does not need. Only when even the smallest flame does not fit (a phone on its
+   side, very large text) does the page scroll, so nothing is ever cut off. */
+.fs-fit{--fs-below:calc(88px + var(--sab));display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(100vh - var(--sat) - var(--conn) - 8px - var(--fs-below));min-height:calc(100dvh - var(--sat) - var(--conn) - 8px - var(--fs-below))}
+body.resting .fs-fit{--fs-below:calc(166px + var(--sab))}
+.fs-fit>*{flex:none}
+.fs-fit>.hdr{margin-top:0}
+.fs-fit>.card{margin-bottom:0}
+.fs-fit>.fs-hero{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;margin-bottom:12px}
+.fs-fit .fs-hero-b{flex:1 1 auto}
+.fs-fit .fs-hero-f{flex:1 1 0;min-height:56px;width:100%;display:grid;place-items:center}
+.fs-fit .fs-hero-f>*{font-size:var(--flame);grid-area:1/1;margin:-50% 0}
+.fs-fit .fs-slide-row>.item{flex-direction:row;align-items:center;flex-basis:min(270px,84%)}
+.fs-fit .fs-slide-row>.item .ss{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.fs-fit .fs-slide-row>.item .pr{white-space:nowrap;flex:none}
+.fs-fit .fs-slide-row>.item .grow{flex:1 1 auto;width:auto}
+.fs-fit .fs-slide-bar{padding:10px 0 0}
+@media (max-height:740px){
+  .fs-fit>.hdr{margin-bottom:10px}.fs-fit>.hdr .sub{display:none}
+  .fs-fit>.fs-hero{padding:12px 14px 10px}
+  .fs-fit .fs-hero-n{font-size:46px}.fs-fit .fs-hero-t{font-size:16px}
+  .fs-fit .fs-hero-week{margin:10px 0 8px}.fs-fit .fs-hero-week i{width:28px;height:28px}
+  .fs-fit .fs-history{padding:12px 16px}.fs-fit .fs-slide-row>.item{padding:10px 12px}
+  .fs-fit .fs-slide-row>.item .ss{-webkit-line-clamp:1}.fs-fit .fs-slide-bar{padding-top:8px}
+}
 
 /* The streak goes up: the whole screen for a moment */
 .fs-up{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;width:100%;border:0;padding:0;font:inherit;color:#fff;cursor:pointer;overflow:hidden;background:radial-gradient(90% 60% at 50% 42%,#5a1a05 0%,#24090a 46%,#07060d 100%);animation:fs-up-bg .3s ease-out}
