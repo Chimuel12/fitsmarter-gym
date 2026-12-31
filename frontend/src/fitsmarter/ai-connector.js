@@ -15,7 +15,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { aiBrief, applyAiRequests, takeTodayAdds } from './ai-link.js'
-import { aiData } from './ai-data.js'
+import { aiData, activeData } from './ai-data.js'
 import { MOBILE } from '../lib/mobile.js'
 
 export const AI_URL = String(import.meta.env.VITE_AI_URL || 'https://fitsmarter-ai.fitsmarter-push.workers.dev').replace(/\/+$/, '')
@@ -72,7 +72,7 @@ function syncLink(S = useStore.getState().S) {
     moved = r.cfg.key !== linkCfg().key
     if (moved) close()
     saveCfg(r.cfg.key ? r.cfg : null)
-    lastBrief = ''; lastData = ''   // the links it serves changed: send to them all again
+    lastBrief = ''; lastData = ''; lastActive = ''   // the links it serves changed: send to them all again
     if (r.cfg.key) { if (moved) open(); briefSoon(1500) }
   }
   if (r.share) useStore.getState().update(s => { s.aiLink = r.share })
@@ -84,7 +84,7 @@ function apply(requests, at) {
   let results = []
   // `at`: when the AI asked. A change that waited is made for that day, not for the day the app opens.
   const now = Number(at) > 0 ? Math.min(Number(at), Date.now()) : Date.now()
-  useStore.getState().update(S => { results = applyAiRequests(S, requests, { now }) })
+  useStore.getState().update(S => { results = applyAiRequests(S, requests, { now, at: Date.now() }) })
   const ok = results.filter(r => r.ok)
   if (ok.length) try { useUI.getState().toast?.(t('Your AI: {0}', ok.map(r => r.said).join(' · ')), { ms: 6000 }) } catch { /* */ }
   saveCfg({ ...linkCfg(), last: Date.now() })
@@ -121,17 +121,27 @@ function briefSoon(ms = 8000) {
 /* ---------- live while the app is open ---------- */
 let ws = null, retry = 0, retryTm = null, pingTm = null
 /** The whole training as JSON for the connector's read tools; sent with the brief, only when it changed. */
-let lastData = ''
+let lastData = '', lastActive = ''
 function sendData() {
   let body
   try {   // the connector keeps up to ~1.9 MB: a very long history sends its newest workouts only
     for (const maxWorkouts of [1500, 800, 400, 150]) { body = JSON.stringify(aiData(useStore.getState().S, { maxWorkouts })); if (body.length < 1800000) break }
   } catch { return }
+  sendActive()
   const cmp = body.replace(/"updated":"[^"]*",/, '')
   if (cmp === lastData) return
   const put = { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }
   app('/data', put).then(r => { if (r.ok) lastData = cmp }).catch(() => {})
   toOld('/data', put)
+}
+
+/** The workout in progress, small enough to send after every set; `null` once there is none. */
+function sendActive() {
+  const body = JSON.stringify(activeData(useStore.getState().S))
+  if (body === lastActive) return
+  const put = { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }
+  app('/active', put).then(r => { if (r.ok) lastActive = body }).catch(() => {})
+  toOld('/active', put)
 }
 
 async function takePendingAt(key) {
@@ -181,7 +191,7 @@ export async function turnOn() {
   const key = b64u(crypto.getRandomValues(new Uint8Array(32))), { ok } = linkCfg()
   saveCfg({ key, ...(ok ? { ok } : {}) })
   useStore.getState().update(s => { s.aiLink = { key } })
-  lastBrief = ''; lastData = ''
+  lastBrief = ''; lastData = ''; lastActive = ''
   const text = aiBrief(useStore.getState().S, { vitals: vitalsStore })
   const r = await app('/brief', { method: 'PUT', headers: { 'Content-Type': 'text/markdown' }, body: text }).catch(() => null)
   if (!r?.ok) { saveCfg(null); throw new Error(t('The AI connector could not be reached. Check the internet connection and tap again.')) }
@@ -245,7 +255,7 @@ export async function turnOff() {
   const keys = [linkCfg().key, ...oldKeys()].filter(Boolean)
   const gone = await Promise.all(keys.map(k => appAt(k, '', { method: 'DELETE' }).then(r => r.ok, () => false)))
   if (gone.includes(false)) throw new Error(t('The AI connector could not be reached. Check the internet connection and tap again.'))
-  lastData = ''
+  lastData = ''; lastActive = ''
   saveCfg(null)
   close()
   useStore.getState().update(s => { s.aiLink = null })   // off on every device

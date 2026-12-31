@@ -2,7 +2,8 @@
 
 A remote MCP server (Cloudflare Worker, free plan) that lets Gemini, Claude, ChatGPT or any MCP client read
 a user's FitSmarter training and send changes to the app: "add sled hack squat to today's workout",
-"log my weight, 80 kg", "make a Legs routine on Mondays".
+"log my weight, 80 kg", "make a Legs routine on Mondays", "the leg press is taken, swap it",
+"make today 10% lighter", "plan me 5 weeks with a deload".
 
 The app makes a private link in Settings → Cloud & AI → Connect Claude or ChatGPT:
 `https://fitsmarter-ai.<subdomain>.workers.dev/mcp/<secret>`. The user adds it once as a custom

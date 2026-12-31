@@ -9,6 +9,12 @@
 	<true/>
 	<key>com.apple.developer.healthkit.access</key>
 	<array/>
+	<!-- A workout someone shared (src/fitsmarter/workout-link.js) opens here instead of in Safari.
+	     The other half is the server's APPLE_TEAM_ID (ai-worker/wrangler.toml). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:fitsmarter-ai.fitsmarter-push.workers.dev</string>
+	</array>
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.com.fitsmarter.app</string>

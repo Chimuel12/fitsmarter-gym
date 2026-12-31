@@ -136,6 +136,12 @@ describe('iCloud', () => {
     await expect(syncNow()).rejects.toThrow()
     expect(phone.writes).toEqual([])
   })
+  it('a damaged copy is kept under another name, not lost', async () => {
+    phone.files['FitSmarter data.json'] = '{"workouts":[{"id":"ip'; here('iphone')
+    await syncNow()
+    expect(phone.files['FitSmarter data (damaged).json']).toBe('{"workouts":[{"id":"ip')
+    expect(ids(phone.files['FitSmarter data.json'])).toEqual(['iphone'])
+  })
   it('says so when the phone is not signed in to iCloud', async () => {
     phone.fail = 'no-account'
     await expect(syncNow()).rejects.toThrow('not signed in to iCloud')

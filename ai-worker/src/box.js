@@ -12,6 +12,7 @@ import { handle } from './mcp.js'
 import { workoutBox, LINK_MS } from './workout.js'
 import { demoData, demoBrief, applyDemo, applyTo, findIn } from './demo.js'
 
+const MAX_ACTIVE = 60000
 const OFF_MS = 400 * 86400e3, WAIT_MS = 20000, MAX_BRIEF = 400000, MAX_DATA = 1900000, MAX_QUEUE = 50, IDLE_MS = 120 * 86400e3
 const json = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -99,13 +100,15 @@ export class Box {
     const d = await this.state.storage.get('data')
     let D
     try { D = JSON.parse(d.text) } catch { return null }
+    const a = await this.state.storage.get('active')
+    if (a) D.active = a
     for (const x of await this.queue()) if (x.id !== but) for (const q of x.requests) safely(() => applyTo(D, q, dayIn(D, x.at), findIn(D)))
     return D
   }
   /** For the read tools: the same, as text, only when something waits. */
   async readData() {
     const d = await this.state.storage.get('data')
-    if (!d || !(await this.queue()).length) return d
+    if (!d || (!(await this.queue()).length && !(await this.state.storage.get('active')))) return d
     const D = await this.latest()
     return D ? { text: JSON.stringify(D), at: d.at } : d
   }
@@ -203,6 +206,15 @@ export class Box {
       const text = await req.text()
       if (text.length > MAX_BRIEF) return json({ error: 'too big' }, 413)
       await this.state.storage.put('brief', { text, at: Date.now() })
+      await this.touch()
+      return json({ ok: true })
+    }
+    if (path === '/app/active' && req.method === 'PUT') {   // the workout in progress, or null
+      const text = await req.text()
+      if (text.length > MAX_ACTIVE) return json({ error: 'too big' }, 413)
+      let a
+      try { a = JSON.parse(text) } catch { return json({ error: 'not JSON' }, 400) }
+      await this.state.storage.put('active', a && typeof a === 'object' ? a : null)
       await this.touch()
       return json({ ok: true })
     }

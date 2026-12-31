@@ -84,6 +84,7 @@ const gone = () => html('This workout is not here anymore', `<h1>This workout is
 /** `fromApp`: the request comes from one of the app's own origins (index.js). */
 export async function workoutRoute(req, env, url, fromApp) {
   if (url.pathname === '/.well-known/assetlinks.json') return json([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: PACKAGE, sha256_cert_fingerprints: CERTS } }], 200, { 'Cache-Control': 'max-age=3600' })
+  if (url.pathname === '/.well-known/apple-app-site-association' && /^[A-Z0-9]{10}$/.test(env.APPLE_TEAM_ID || '')) return json({ applinks: { details: [{ appIDs: [`${env.APPLE_TEAM_ID}.${PACKAGE}`], components: [{ '/': '/w/*' }] }] } }, 200, { 'Cache-Control': 'max-age=3600' })
   const m = PATH.exec(url.pathname)
   if (!m) return url.pathname.startsWith('/w/') ? gone() : null
   const box = (method, body) => env.BOX.get(env.BOX.idFromName('w:' + m[1])).fetch(new Request('https://box/internal/w', { method, body: body && JSON.stringify(body) }))

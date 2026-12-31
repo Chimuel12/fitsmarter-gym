@@ -193,7 +193,7 @@ export function incomingLink(url, indexAddress = null) {
   return link ? { link } : null
 }
 // FitSmarter: a workout someone shared (fitsmarter/workout-link.js), opened as the routine to do it.
-async function openWorkout(id) {
+export async function openWorkout(id) {
   try {
     const p = await fetchWorkout(id)
     if (p) await openRoutinePayload(p); else toast('This workout has no exercises to add.')

@@ -17,7 +17,7 @@ const TOKEN_KEY = 'fs_drive_token'
 const PICKER_KEY = 'AIzaSyBBuc37VHJW_-lMzeszrKm9vSiIiQWWhzg'   // Picker API only, this site only
 const APP_ID = '935670655430'
 // Each file the app keeps, by name: its tag in Drive (appProperties.fitsmarter) and where its id is kept.
-const ROLE = { 'FitSmarter data.json': ['data', 'fileId'], 'FitSmarter for AI.md': ['ai', 'aiId'], 'FitSmarter inbox.json': ['inbox', 'inboxId'] }
+const ROLE = { 'FitSmarter data.json': ['data', 'fileId'], 'FitSmarter for AI.md': ['ai', 'aiId'], 'FitSmarter inbox.json': ['inbox', 'inboxId'], 'FitSmarter data (damaged).json': ['damaged', 'damagedId'] }
 
 /* ---------- the key to Drive ---------- */
 // One key per permission: Drive's, and the calendar's (calendar-sync.js), each kept on its own.

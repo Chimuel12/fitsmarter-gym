@@ -1,6 +1,7 @@
 // Plan > Scan a QR code: what a scanned text is, and so which handler it goes to.
 import { describe, it, expect } from 'vitest'
 import { routeScannedText, shownText } from './scan-route.js'
+import { qrText } from './compete-live.js'
 
 describe('routing a scanned code', () => {
   it('sends a friend’s routine link to its preview', () => {
@@ -20,6 +21,13 @@ describe('routing a scanned code', () => {
     expect(routeScannedText('https://opengym.ch/nfc?do=checkin&card=c1')).toEqual({ kind: 'tag', url: 'https://opengym.ch/nfc?do=checkin&card=c1' })
     expect(routeScannedText('opengym.ch/nfc?ex=0025')).toEqual({ kind: 'tag', url: 'https://opengym.ch/nfc?ex=0025' })
     expect(routeScannedText('opengym://start')).toEqual({ kind: 'tag', url: 'opengym://start' })
+  })
+
+  it('sends a shared workout and a Live code to theirs', () => {
+    expect(routeScannedText('https://fitsmarter-ai.fitsmarter-push.workers.dev/w/ABCDEFGH23', { workoutId: u => /\/w\/(\w+)$/.exec(u)?.[1] })).toEqual({ kind: 'workout', id: 'ABCDEFGH23' })
+    const secret = 'a1'.repeat(16)
+    expect(routeScannedText(qrText(secret))).toEqual({ kind: 'live', secret })
+    expect(routeScannedText('https://chimuel12.github.io/fitsmarter-gym/#/r/1.j.e30')).toEqual({ kind: 'routine-link', payload: '1.j.e30' })
   })
 
   it('shows anything else back as it was read', () => {

@@ -32,7 +32,7 @@ turns on. Nothing is used for tracking.
 - "Linked: yes" is the careful answer. The connector keeps no name or email, but one person's training
   under one private link is personal data under the GDPR.
 - Not declared: Live (end-to-end encrypted, our server cannot read it and deletes it after a day), the
-  user's own OneDrive or iCloud, and tips (Apple takes the payment). Apple's page does not mention encrypted data
+  user's own iCloud, Google Drive or OneDrive, and tips (Apple takes the payment). Apple's page does not mention encrypted data
   explicitly; this follows its definition, data the developer can access.
 - `frontend/ios/App/App/PrivacyInfo.xcprivacy` says the same. Change both together.
 
@@ -52,8 +52,9 @@ Leave out the tips line if the build has no tips.
 
 ## Screenshots
 
-In `fastlane/screenshots/en-US/`, four for the iPhone (1206 x 2622) and four for the 13-inch iPad
-(2064 x 2752), the two sizes Apple asks for. The app supports both. They show sample data
+In `fastlane/screenshots/en-US/`, five for the medium iPhone (`iphone63_*`, 1206 x 2622) and five for the
+13-inch iPad (2064 x 2752), the two sizes App Store Connect asks for, plus five for the large iPhone
+(`iphone_*`, 1320 x 2868), which is optional. The app supports both. They show sample data
 (`frontend/src/lib/demoSeed.js`) and none of Gym visual's pictures, so the exercises in the workout are
 custom ones. The iPad was checked in the simulator, upright and on its side, not on a real one.
 
@@ -64,6 +65,8 @@ The App Store build is the only one with iCloud, because a free Apple ID cannot 
 
 1. In Apple's developer account: turn on iCloud with CloudKit for `com.fitsmarter.app` and make the container
    `iCloud.com.fitsmarter.app`. Xcode does both when it signs the app with that account.
+   The same file also asks for Associated Domains, so that a workout someone shared opens in the app. Put the
+   10-character team id in `APPLE_TEAM_ID` (`ai-worker/wrangler.toml`) and deploy that server for it to work.
 2. Connect iCloud once in a build run from Xcode. That creates the record type `File` in the development database.
 3. CloudKit Console → `iCloud.com.fitsmarter.app` → Deploy Schema Changes to production. TestFlight and the App
    Store use the production database, and without this step saving to iCloud fails there.

@@ -65,6 +65,11 @@ export function secretOfQr(text) {
   return s.startsWith(QR_PREFIX) && /^[0-9a-f]{32}$/.test(s.slice(QR_PREFIX.length)) ? s.slice(QR_PREFIX.length) : null
 }
 
+/** A Live code read by another scanner in the app (Plan > Scan a QR code), for the Live screen that opens next. */
+let scanned = null
+export const keepScanned = secret => { scanned = secret }
+export const takeScanned = () => { const s = scanned; scanned = null; return s }
+
 /** The secret of the room a phone listens at while it searches: whoever hears its token can ring. */
 export const doorbellOf = token => '0d00' + String(token)
 

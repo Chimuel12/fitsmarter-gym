@@ -22,6 +22,7 @@ import { aiBrief, parseInbox, applyAiRequests, inboxAfter, AI_FILE, INBOX_FILE }
 
 export const PROVIDERS = { google, microsoft: onedrive, icloud }
 export const DATA_FILE = 'FitSmarter data.json'
+export const DAMAGED_FILE = 'FitSmarter data (damaged).json'
 const CFG_KEY = 'fs_drive'   // the name from when Google Drive was the only cloud: kept, so a connection stays
 
 /* ---------- state everyone can watch ---------- */
@@ -109,7 +110,7 @@ export async function chooseFolder() {
 const strip = S => { const { _ts, ...rest } = S || {}; return JSON.stringify(rest) }
 const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return String(h >>> 0) }
 const parse = text => { try { return text ? JSON.parse(text) : null } catch { return null } }
-let running = null
+let running = null, sent = null   // sent: the state the last sync wrote
 /** Read the cloud copy, merge, apply what an AI asked for, write both ways. Resolves to the time it finished. */
 export function syncNow(opts = {}) {
   if (connecting) return Promise.resolve(null)   // the account is being changed: the first sync comes right after
@@ -125,7 +126,10 @@ async function doSync({ interactive = false } = {}) {
   try {
     const tok = await P.token({ interactive, trace, hint: cfg.email })
     const ctx = { ...cfg }
-    const remote = parse(await P.read(tok, DATA_FILE, ctx))
+    const remoteText = await P.read(tok, DATA_FILE, ctx)
+    const remote = parse(remoteText)
+    // there, but not readable: kept under another name before this device's copy takes its place
+    if (!remote && remoteText?.trim()) { trace('the cloud copy is damaged, keeping it aside'); await P.write(tok, DAMAGED_FILE, remoteText, 'application/json', ctx) }
     // what the app holds now, after the read: a change made while Drive answered (a workout the
     // AI connector sent as the app opened) is in it, and the merge keeps it
     const local = useStore.getState().S
@@ -138,7 +142,7 @@ async function doSync({ interactive = false } = {}) {
     const inbox = parseInbox(inboxText)
     if (inbox.error) results = [{ type: 'inbox', ok: false, said: inbox.error }]
     else if (inbox.requests.length) results = applyRequests(inbox.requests)
-    const S = useStore.getState().S
+    const S = sent = useStore.getState().S
     if (!remote || strip(remote) !== strip(S)) await P.write(tok, DATA_FILE, JSON.stringify(S), 'application/json', ctx)
     if (ai) try {
       if (inboxText == null || results.length) await P.write(tok, INBOX_FILE, inboxAfter(results), 'application/json', ctx)
@@ -210,11 +214,13 @@ export function startCloudSync() {
   if (providerOf().loadGis) providerOf().loadGis().catch(() => {})
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && readCfg().on) quiet() })
   let tm = null, last = useStore.getState().S
+  const later = () => { clearTimeout(tm); tm = setTimeout(quiet, 6000) }
   useStore.subscribe(st => {
     if (st.S === last) return
     last = st.S
-    if (!readCfg().on || running) return
-    clearTimeout(tm)
-    tm = setTimeout(quiet, 6000)
+    if (!readCfg().on) return
+    // During a sync most changes are the sync's own. One the user made after it was written goes next.
+    if (running) { running.catch(() => {}).then(() => { if (useStore.getState().S !== sent) later() }); return }
+    later()
   })
 }
