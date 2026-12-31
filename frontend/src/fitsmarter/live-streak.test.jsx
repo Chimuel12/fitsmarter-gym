@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 vi.mock('../lib/demo.js', async o => ({ ...(await o()), STANDALONE: true }))
-import { streakStep } from './StreakHero.jsx'
+import { streakStep, flameSize } from './StreakHero.jsx'
+import { heroFade } from './CompeteLive.jsx'
 import LiveFlame from './LiveFlame.jsx'
 import { besideActive, nextUp } from './NextUp.jsx'
 import { useHold, HOLD_MS } from './use-hold.js'
@@ -24,6 +25,10 @@ describe('the streak', () => {
     expect(streakStep(4, 3, 20)).toEqual({ from: 3, to: 4 })
     expect(streakStep(4, 4, 20)).toBeNull(); expect(streakStep(1, 5, 20)).toBeNull(); expect(streakStep(9, null, 90)).toBeNull()
     expect(streakStep(1, null, 1)).toEqual({ from: 0, to: 1 })
+  })
+  it('the flame takes the room there is, never less than it needs to be seen', () => {
+    expect(flameSize(360, 150)).toBe(150); expect(flameSize(300, 900)).toBe(210)
+    expect(flameSize(360, 20)).toBe(56); expect(flameSize(640, 900)).toBe(420)
   })
   it('the flame keeps moving, and is still when it is out', async () => {
     const h = await mount(<LiveFlame />), off = await mount(<LiveFlame lit={false} />)
@@ -71,6 +76,12 @@ describe('press and hold', () => {
     await ev('pointerdown'); await ev('pointermove', { clientY: 60 }); await act(async () => { vi.advanceTimersByTime(HOLD_MS + 5) })
     expect(held).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
+  })
+})
+describe('Live’s picture', () => {
+  it('fades as the page scrolls, also on a page with little to scroll, and stays on one with none', () => {
+    expect(heroFade(0, 500, 400)).toBe(1); expect(heroFade(125, 500, 400)).toBe(0.5); expect(heroFade(300, 500, 400)).toBe(0)
+    expect(heroFade(120, 500, 120)).toBe(0); expect(heroFade(10, 500, 20)).toBe(1); expect(heroFade(-40, 500, 400)).toBe(1)
   })
 })
 describe('Live posts', () => {

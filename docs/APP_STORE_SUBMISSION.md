@@ -32,7 +32,7 @@ turns on. Nothing is used for tracking.
 - "Linked: yes" is the careful answer. The connector keeps no name or email, but one person's training
   under one private link is personal data under the GDPR.
 - Not declared: Live (end-to-end encrypted, our server cannot read it and deletes it after a day), the
-  user's own OneDrive, and tips (Apple takes the payment). Apple's page does not mention encrypted data
+  user's own OneDrive or iCloud, and tips (Apple takes the payment). Apple's page does not mention encrypted data
   explicitly; this follows its definition, data the developer can access.
 - `frontend/ios/App/App/PrivacyInfo.xcprivacy` says the same. Change both together.
 
@@ -57,11 +57,24 @@ In `fastlane/screenshots/en-US/`, four for the iPhone (1206 x 2622) and four for
 (`frontend/src/lib/demoSeed.js`) and none of Gym visual's pictures, so the exercises in the workout are
 custom ones. The iPad was checked in the simulator, upright and on its side, not on a real one.
 
+## iCloud
+
+The App Store build is the only one with iCloud, because a free Apple ID cannot sign for it. Build it with
+`FS_ENTITLEMENTS=App/AppStore.entitlements FS_ICLOUD=YES`, always both; the default build has no iCloud button.
+
+1. In Apple's developer account: turn on iCloud with CloudKit for `com.fitsmarter.app` and make the container
+   `iCloud.com.fitsmarter.app`. Xcode does both when it signs the app with that account.
+2. Connect iCloud once in a build run from Xcode. That creates the record type `File` in the development database.
+3. CloudKit Console → `iCloud.com.fitsmarter.app` → Deploy Schema Changes to production. TestFlight and the App
+   Store use the production database, and without this step saving to iCloud fails there.
+
 ## Before submitting
 
+- [ ] **iCloud** set up as above and tried with two devices on the same Apple account.
+- [ ] **QR scanning with the camera** on a real iPhone. The simulator only covers reading a code from a photo.
 - [ ] **Licences.** Written permission from Gym visual that covers FitSmarter and tips, and from openGym's
       copyright holder. The app and `NOTICE.md` still say the media is licensed for openGym only.
-- [ ] **Report on Live.** Build with `VITE_IDEAS_TO` set, or Live has no "Report".
+- [x] **Report on Live.** Its address is `VITE_IDEAS_TO` in `frontend/.env.production`, so every build has it.
 - [ ] **Trader status (EU).** App Store Connect asks. In-app purchases are a sign of being a trader, and a trader's
       address, phone number and email are shown publicly in the EU.
 - [ ] **Agreements, bank and tax** in App Store Connect, and the tip products (TIPS.md).

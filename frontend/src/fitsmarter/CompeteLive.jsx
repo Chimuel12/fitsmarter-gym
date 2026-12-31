@@ -14,6 +14,7 @@ import { webScanner, scanCode } from '../lib/scan.js'
 import CameraScan from '../components/CameraScan.jsx'
 import { addFriend, share, useLive } from '../lib/live-friends.js'
 import LiveFeed, { Face } from './LiveFeed.jsx'
+import heroImg from './compete-live.webp'
 import './fitsmarter.css'
 
 const FIND_MS = 60 * 1000     // how long to wait for the other phone before giving up
@@ -134,17 +135,45 @@ export default function CompeteLive() {
     reset()
   }
 
-  const known = friends.length > 0 || met.length > 0
+  const known = friends.length > 0 || met.length > 0, start = step === 'add' || (step === 'start' && !known)
   return <>
-    <div className="hdr"><div style={{ flex: 1 }}><h1>{t('Live')}</h1><div className="sub">{friends.length ? (friends.length === 1 ? t('1 person connected') : t('{0} people connected', friends.length)) : t('Hold two phones together and see each other’s workouts')}</div></div></div>
+    {start && <Hero />}
+    {!start && <div className="hdr"><div style={{ flex: 1 }}><h1>{t('Live')}</h1><div className="sub">{friends.length ? (friends.length === 1 ? t('1 person connected') : t('{0} people connected', friends.length)) : t('Hold two phones together and see each other’s workouts')}</div></div></div>}
     {step === 'start' && known && <LiveFeed S={S} onAdd={() => setStep('add')} />}
-    {(step === 'add' || (step === 'start' && !known)) && <Start onBack={known ? () => setStep('start') : null} name={name} setName={v => update(s => { s.liveName = cleanName(v) })} onHold={holdTogether} onShowQr={showQr} onScanQr={scanQr} />}
+    {start && <Start onBack={known ? () => setStep('start') : null} name={name} setName={v => update(s => { s.liveName = cleanName(v) })} onHold={holdTogether} onShowQr={showQr} onScanQr={scanQr} />}
     {step === 'search' && <Searching onCancel={() => reset()} />}
     {step === 'qr' && <ShowQr text={qr} onCancel={() => reset()} />}
     {step === 'wait' && <Waiting text={t('Connecting…')} onCancel={() => reset()} />}
     {step === 'ask' && peer && <Ask me={name} name={peer.name} onYes={accept} onNo={() => reset()} />}
     {step === 'sent' && <Waiting text={t('Waiting for {0} to say yes…', peer?.name || t('the other person'))} onCancel={() => reset()} />}
   </>
+}
+
+/** How much of the picture is left after scrolling `y` of the page's `room` to scroll: gone halfway
+ *  up the picture, or at the end of a page too short for that; a page that barely moves keeps it. */
+export function heroFade(y, height, room) {
+  const over = Math.min(height * 0.5, room)
+  return over < 60 ? 1 : Math.round(Math.max(0, Math.min(1, 1 - y / over)) * 100) / 100
+}
+/** The picture over the first card; it fades as the page scrolls and the card comes up. */
+function Hero() {
+  const ref = useRef(null)
+  useEffect(() => {
+    let frame = 0
+    const paint = () => {
+      frame = 0
+      const el = ref.current
+      if (el) el.style.opacity = heroFade(window.scrollY, el.offsetHeight, document.documentElement.scrollHeight - window.innerHeight)
+    }
+    const on = () => { frame ||= requestAnimationFrame(paint) }
+    window.addEventListener('scroll', on, { passive: true })
+    window.addEventListener('resize', on)
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
+  }, [])
+  return <div className="fs-live-hero" ref={ref}>
+    <h1 aria-label={t('Live')}><img src={heroImg} alt="" width="1000" height="1271" /></h1>
+    <p>{t('Hold two phones together and see each other’s workouts')}</p>
+  </div>
 }
 
 function Start({ name, setName, onHold, onShowQr, onScanQr, onBack }) {

@@ -3,21 +3,21 @@
 // stayed disabled. Now they have a deadline and scanCode() says MODULE_MISSING for the camera sheet.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const bs = vi.hoisted(() => ({ available: true, hang: false, installs: 0, scans: 0 }))
+const bs = vi.hoisted(() => ({ available: true, hang: false, installs: 0, scans: 0, fails: null }))
 vi.mock('./mobile.js', () => ({ MOBILE: true }))
-vi.mock('./channel.js', () => ({ nativeScanner: async () => true }))
+vi.mock('./channel.js', () => ({ nativeScanner: async () => true, getChannel: async () => 'play' }))
 vi.mock('@capacitor-mlkit/barcode-scanning', () => ({ BarcodeScanner: {
   isSupported: async () => ({ supported: true }),
   checkPermissions: async () => ({ camera: 'granted' }),
   requestPermissions: async () => ({ camera: 'granted' }),
   isGoogleBarcodeScannerModuleAvailable: () => bs.hang ? new Promise(() => {}) : Promise.resolve({ available: bs.available }),
   installGoogleBarcodeScannerModule: () => { bs.installs++; return new Promise(() => {}) },
-  scan: async () => { bs.scans++; return { barcodes: [{ rawValue: 'https://opengym.ch/r#x', format: 'QR_CODE' }] } },
+  scan: async () => { bs.scans++; if (bs.fails) throw new Error(bs.fails); return { barcodes: [{ rawValue: 'https://opengym.ch/r#x', format: 'QR_CODE' }] } },
 } }))
 
 import { scanCode, MODULE_MISSING } from './scan.js'
 
-beforeEach(() => { bs.available = true; bs.hang = false; bs.installs = 0; bs.scans = 0 })
+beforeEach(() => { bs.available = true; bs.hang = false; bs.installs = 0; bs.scans = 0; bs.fails = null })
 
 describe('scanCode and the Google scanner module', () => {
   it('scans right away when the module is there', async () => {
@@ -30,6 +30,16 @@ describe('scanCode and the Google scanner module', () => {
     await expect(scanCode({ moduleWaitMs: 50 })).rejects.toThrow(MODULE_MISSING)
     expect(bs.installs).toBe(1)
     expect(bs.scans).toBe(0)
+  })
+  it('closing the scanner is no code, not an error', async () => {
+    bs.fails = 'scan canceled.'
+    expect(await scanCode({ moduleWaitMs: 50 })).toBeNull()
+  })
+  it('a phone where Google’s scanner fails uses the app’s own camera', async () => {
+    bs.fails = 'The scan failed.'
+    await expect(scanCode({ moduleWaitMs: 50 })).rejects.toThrow(MODULE_MISSING)
+    bs.fails = 'User denied access to camera.'
+    await expect(scanCode({ moduleWaitMs: 50 })).rejects.toThrow('permission-denied')
   })
   it('a check that never answers counts as there: scan() decides', async () => {
     bs.hang = true

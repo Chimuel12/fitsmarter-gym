@@ -1,6 +1,6 @@
 // FitSmarter: the top of the Streak tab: the big flame with the weeks in a row, the seven days of
 // this week, and the moment the streak goes up. Part of this AGPL fork.
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../store/useStore.js'
 import { t, tn } from '../lib/i18n.js'
@@ -27,6 +27,24 @@ const readSeen = () => { try { const v = localStorage.getItem(KEY); return v ===
 
 const Flame = ({ S, lit }) => (iconChoice({ flameIcon: S.flameIcon }, 'flame') ? <span className={'fs-bigflame own' + (lit ? ' lit' : '')}><StreakFlame lit={lit} /></span> : <LiveFlame big lit={lit} />)
 
+/** The flame in the room the rest of the screen leaves it, so the tab fits any phone without
+ *  scrolling: .fs-hero-f is what is left over (fitsmarter.css .fs-fit), and this fills it. */
+export const flameSize = (w, h) => Math.round(Math.max(56, Math.min(w * 0.7, h, 420)))
+function FitFlame(props) {
+  const box = useRef(null)
+  const [size, setSize] = useState(120)
+  useLayoutEffect(() => {
+    const el = box.current
+    const fit = () => { if (el.clientHeight) setSize(flameSize(el.clientWidth, el.clientHeight)) }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return <span className="fs-hero-f" ref={box} style={{ '--flame': size + 'px' }}><Flame {...props} /></span>
+}
+
 export default function StreakHero({ S, info, tally }) {
   const sandbox = useStore(s => s.tourSandbox)
   const [up, setUp] = useState(null)
@@ -45,7 +63,7 @@ export default function StreakHero({ S, info, tally }) {
   const week = tally.done + other.filter(a => a.d >= days[0].iso && a.d <= days[6].iso).length, total = S.workouts.length + other.length
   return <div className="card fs-hero" data-tour="fs-streak">
     <button type="button" className="fs-hero-b" onClick={() => calendarSheet()} aria-haspopup="dialog" aria-label={t('{0} week streak', info.current)}>
-      <Flame S={S} lit={info.current > 0} />
+      <FitFlame S={S} lit={info.current > 0} />
       <b className="fs-hero-n">{info.current}</b>
       <span className="fs-hero-t">{t('week streak')}</span>
     </button>

@@ -50,7 +50,7 @@ export async function selfUpdates() {
   return (await getChannel()) === 'sideload'
 }
 
-/** Whether the native (ML Kit) barcode scanner is in this build. The F-Droid build and FitSmarter
+/** Whether a native barcode scanner is in this build: ML Kit on Android, Apple's on the iPhone. The F-Droid build and FitSmarter
  *  Offline leave it out (closed source) and scan with the WebView's camera, like the browser
  *  (lib/scan.js). */
 export async function nativeScanner() {

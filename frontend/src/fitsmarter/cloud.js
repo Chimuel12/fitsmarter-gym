@@ -1,4 +1,4 @@
-// FitSmarter: your data in your own cloud (Google Drive or Microsoft OneDrive). Part of this AGPL fork.
+// FitSmarter: your data in your own cloud (Google Drive, Microsoft OneDrive or iCloud). Part of this AGPL fork.
 //
 // One file, "FitSmarter data.json", in a folder of your cloud. Every device signed in with the
 // same account reads it, merges it with what it has (lib/sync-merge.js mergeStates: the same
@@ -8,7 +8,7 @@
 // Next to it, for any AI you use (ai-link.js): "FitSmarter for AI.md", your training in words an
 // AI reads, and "FitSmarter inbox.json", where an AI leaves changes the next sync applies.
 //
-// The providers (cloud-google.js, cloud-onedrive.js) each give: label, available(), token(),
+// The providers (cloud-google.js, cloud-onedrive.js, cloud-icloud.js) each give: label, available(), token(),
 // forget(), account(), read(name) and write(name, body). Adding another cloud is one more file.
 import { useStore } from '../store/useStore.js'
 import { mergeStates } from '../lib/sync-merge.js'
@@ -17,9 +17,10 @@ import { t } from '../lib/i18n.js'
 import { within } from './compete.js'
 import * as google from './cloud-google.js'
 import * as onedrive from './cloud-onedrive.js'
+import * as icloud from './cloud-icloud.js'
 import { aiBrief, parseInbox, applyAiRequests, inboxAfter, AI_FILE, INBOX_FILE } from './ai-link.js'
 
-export const PROVIDERS = { google, microsoft: onedrive }
+export const PROVIDERS = { google, microsoft: onedrive, icloud }
 export const DATA_FILE = 'FitSmarter data.json'
 const CFG_KEY = 'fs_drive'   // the name from when Google Drive was the only cloud: kept, so a connection stays
 
@@ -53,7 +54,7 @@ export function cancelConnect() {
   trace('stopped by you')
   setStatus({ busy: false })
 }
-/** From a tap: choose an account of `id` ('google' | 'microsoft'), sign in and do the first sync.
+/** From a tap: choose an account of `id` ('google' | 'microsoft' | 'icloud'), sign in and do the first sync.
  *  Also how the account is changed: the old connection stays until the new one has answered. */
 export async function connectCloud(id = 'google') {
   if (connecting) return null
@@ -112,7 +113,8 @@ let running = null
 /** Read the cloud copy, merge, apply what an AI asked for, write both ways. Resolves to the time it finished. */
 export function syncNow(opts = {}) {
   if (connecting) return Promise.resolve(null)   // the account is being changed: the first sync comes right after
-  if (!running) running = doSync(opts).finally(() => { running = null })
+  // "changed": another device wrote between our read and our write. Once more, with its copy merged in.
+  if (!running) running = doSync(opts).catch(e => { if (e?.code !== 'changed') throw e; return doSync(opts) }).finally(() => { running = null })
   return running
 }
 async function doSync({ interactive = false } = {}) {
@@ -131,13 +133,14 @@ async function doSync({ interactive = false } = {}) {
     if (strip(merged) !== strip(local)) useStore.getState().replaceState(merged, false)
     // what an AI left in the inbox
     let inboxText = null, results = []
-    try { inboxText = await P.read(tok, INBOX_FILE, ctx) } catch (e) { trace('AI inbox: ' + (e?.message || e)) }
+    const ai = P.aiFiles !== false
+    if (ai) try { inboxText = await P.read(tok, INBOX_FILE, ctx) } catch (e) { trace('AI inbox: ' + (e?.message || e)) }
     const inbox = parseInbox(inboxText)
     if (inbox.error) results = [{ type: 'inbox', ok: false, said: inbox.error }]
     else if (inbox.requests.length) results = applyRequests(inbox.requests)
     const S = useStore.getState().S
     if (!remote || strip(remote) !== strip(S)) await P.write(tok, DATA_FILE, JSON.stringify(S), 'application/json', ctx)
-    try {
+    if (ai) try {
       if (inboxText == null || results.length) await P.write(tok, INBOX_FILE, inboxAfter(results), 'application/json', ctx)
       const brief = aiBrief(S), h = hash(brief)
       if (h !== cfg.aiHash) { await P.write(tok, AI_FILE, brief, 'text/markdown', ctx); ctx.aiHash = h }
