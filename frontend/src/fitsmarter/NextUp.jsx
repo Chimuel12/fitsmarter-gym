@@ -34,6 +34,14 @@ export function nextUp(S, now = new Date(), doneToday = null) {
   return out
 }
 
+/** The cards beside the workout under way: today's own, when that is what is being trained, is left
+ *  out, or it would show twice with a second Start. */
+export function besideActive(list, a) {
+  if (!a || a.editingWorkoutId || a.backfill) return list
+  const on = (Array.isArray(a.routineIds) ? a.routineIds : [a.routineId]).filter(Boolean).map(String)
+  return list.filter(x => !(x.today && !x.done && x.ids?.length && x.ids.every(id => on.includes(String(id)))))
+}
+
 /** The last workouts of the six days before today, the oldest first: { day, w }. */
 export function justDone(S, now = new Date(), max = 3) {
   const days = new Map()
@@ -63,7 +71,7 @@ function Carousel({ label, start, children }) {
 }
 
 export default function NextUp({ S, doneToday }) {
-  const nav = useNavigate(), list = nextUp(S, new Date(), doneToday), past = justDone(S), a = S.active
+  const nav = useNavigate(), a = S.active, list = besideActive(nextUp(S, new Date(), doneToday), a), past = justDone(S)
   const routinesOf = w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).map(id => S.routines.find(r => r.id === id)).filter(Boolean)
   return <Carousel label={t('Your next workouts')} start={past.length}>
     {past.map(({ day, w }) => <div key={w.id} className="fs-nx past" {...tappable(() => workoutDetailSheet(w))}>
@@ -73,6 +81,7 @@ export default function NextUp({ S, doneToday }) {
     </div>)}
     {a && <div className="fs-nx live" {...tappable(() => nav('/workout'))}>
       <div className="fs-nx-h"><span className="lrow-i" style={{ background: 'var(--orange)' }}><Icon name={a.editingWorkoutId ? 'pencil' : 'play'} /></span><div><small>{t('Now')}</small><b>{a.name}</b></div></div>
+      <div className="fs-nx-m">{a.entries?.length > 0 && <MiniBodyMap routines={routinesOf(a).length ? routinesOf(a) : [{ ex: a.entries }]} body={S.body} />}</div>
       <Button variant="primary" onClick={e => { e.stopPropagation(); nav('/workout') }}>{a.editingWorkoutId ? t('Edit') : t('Resume')}</Button>
     </div>}
     {list.map((x, i) => {

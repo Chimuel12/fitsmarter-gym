@@ -50,17 +50,21 @@ turns on. Nothing is used for tracking.
 
 Leave out the tips line if the build has no tips.
 
+## Screenshots
+
+In `fastlane/screenshots/en-US/`, four for the iPhone (1206 x 2622) and four for the 13-inch iPad
+(2064 x 2752), the two sizes Apple asks for. The app supports both. They show sample data
+(`frontend/src/lib/demoSeed.js`) and none of Gym visual's pictures, so the exercises in the workout are
+custom ones. The iPad was checked in the simulator, upright and on its side, not on a real one.
+
 ## Before submitting
 
 - [ ] **Licences.** Written permission from Gym visual that covers FitSmarter and tips, and from openGym's
       copyright holder. The app and `NOTICE.md` still say the media is licensed for openGym only.
 - [ ] **Report on Live.** Build with `VITE_IDEAS_TO` set, or Live has no "Report".
-- [ ] **iPad.** The project also builds for iPad, which then needs 13-inch screenshots and testing. Or make it
-      iPhone only.
 - [ ] **Trader status (EU).** App Store Connect asks. In-app purchases are a sign of being a trader, and a trader's
       address, phone number and email are shown publicly in the EU.
 - [ ] **Agreements, bank and tax** in App Store Connect, and the tip products (TIPS.md).
-- [ ] **Screenshots** for the 6.9-inch iPhone. Check the sizes in App Store Connect.
 - [ ] **Two real iPhones** for Live, and a sandbox purchase.
 
 The app package has no Apple Watch app or widgets, so the texts do not mention them.

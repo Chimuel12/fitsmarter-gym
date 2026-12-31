@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 vi.mock('../lib/demo.js', async o => ({ ...(await o()), STANDALONE: true }))
 import { streakStep } from './StreakHero.jsx'
 import LiveFlame from './LiveFlame.jsx'
-import { nextUp } from './NextUp.jsx'
+import { besideActive, nextUp } from './NextUp.jsx'
 import { useHold, HOLD_MS } from './use-hold.js'
 import { ideaMail } from './Feedback.jsx'
 import { postsOf, readFeed, postModel, feedOf, readLikes } from '../lib/live-feed.js'
@@ -40,6 +40,13 @@ describe('Start', () => {
     const l = nextUp(S, today)
     expect(l.map(x => x.routines.length)).toEqual([0, 1, 1])
     expect(l.slice(0, 2).map(x => x.day)).toEqual(['Today', 'Tomorrow']); expect(l.map(x => x.day).join()).not.toMatch(/\d/)
+  })
+  it('leaves today out while it is the workout under way, never while an old one is edited', () => {
+    const S = { routines: [{ id: 'r', name: 'Push', ex: [{ id: '0025', sets: 3 }] }], week: { [today.getDay()]: ['r'], [(today.getDay() + 1) % 7]: ['r'] }, dayPlan: {}, workouts: [] }
+    const l = nextUp(S, today), days = a => besideActive(l, a).map(x => x.day)
+    expect(days({ routineIds: ['r'] })).toEqual(['Tomorrow'])
+    expect(days({ routineIds: ['other'] })).toEqual(['Today', 'Tomorrow'])
+    expect(days({ routineIds: ['r'], editingWorkoutId: 'w' })).toEqual(['Today', 'Tomorrow']); expect(days(null)).toHaveLength(2)
   })
 })
 describe('the styles', () => {
