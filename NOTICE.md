@@ -146,7 +146,7 @@ The gym check-in feature (a saved membership code shown as a QR code or barcode 
 added by importing a photo or scanning with the camera) uses three third-party packages. All are
 permissively licensed and compatible with openGym's AGPL, and all load on demand: the QR renderer
 and the browser decoder only when a card is shown or scanned, the ML Kit plugin only in the
-Android/iOS app. Barcodes (Code 128, Code 39, EAN-13, EAN-8, UPC-A) are drawn, and read in
+Android app (the iPhone app reads codes with Apple's own frameworks). Barcodes (Code 128, Code 39, EAN-13, EAN-8, UPC-A) are drawn, and read in
 browsers without a native `BarcodeDetector`, by openGym's own code (`frontend/src/lib/barcode.js`),
 under openGym's license.
 
@@ -192,7 +192,7 @@ Video frames are decoded in memory and never uploaded or stored.
 
 ### Camera scan & photo decode in the app — `@capacitor-mlkit/barcode-scanning`
 
-In the Android/iOS app, reading a code — from the camera or from an imported photo — uses the
+In the Android app, reading a code — from the camera or from an imported photo — uses the
 [**@capacitor-mlkit/barcode-scanning**](https://github.com/capawesome-team/capacitor-mlkit) plugin
 by the Capawesome Team (Robin Genz), a Capacitor wrapper around Google's ML Kit, used under the
 **Apache License 2.0**. openGym pins the `7.x` line to stay on Capacitor 7. The full license text is

@@ -15,10 +15,6 @@ class MainViewController: CAPBridgeViewController {
     override open func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let config = super.webViewConfiguration(for: instanceConfiguration)
         config.setURLSchemeHandler(packFiles, forURLScheme: AnimationPackSchemeHandler.scheme)
-        // Text size "Like the phone" (lib/display-prefs.js): Dynamic Type's size, there before the
-        // page's first line runs, so nothing jumps. A WKWebView never scales our own font with it.
-        config.userContentController.addUserScript(WKUserScript(source: MainViewController.textScaleScript(event: false),
-                                                                injectionTime: .atDocumentStart, forMainFrameOnly: true))
         return config
     }
 
@@ -40,11 +36,27 @@ class MainViewController: CAPBridgeViewController {
         webView?.evaluateJavaScript(MainViewController.textScaleScript(event: true), completionHandler: nil)
     }
 
+    /// What the page must know before its first line runs. Added here and not in
+    /// webViewConfiguration(for:): Capacitor puts its own content controller in place after that call,
+    /// and scripts added there are lost. The page only loads after capacitorDidLoad.
+    private func addStartScripts() {
+        // Text size "Like the phone" (lib/display-prefs.js): Dynamic Type's size, so nothing jumps.
+        // A WKWebView never scales our own font with it.
+        var source = MainViewController.textScaleScript(event: false)
+        // Whether this build can use iCloud (cloud-icloud.js available).
+        if ICloudPlugin.built { source += "window.__fsICloud=true;" }
+        webView?.configuration.userContentController.addUserScript(
+            WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
     override open func capacitorDidLoad() {
+        addStartScripts()
         bridge?.registerPluginInstance(PrintPlugin())
         bridge?.registerPluginInstance(TipsPlugin())
         bridge?.registerPluginInstance(LivePeerPlugin())
         bridge?.registerPluginInstance(SaveImagePlugin())
+        bridge?.registerPluginInstance(CodeScannerPlugin())
+        bridge?.registerPluginInstance(ICloudPlugin())
         bridge?.registerPluginInstance(RestAlertPlugin())
         bridge?.registerPluginInstance(DeviceAuthPlugin())
         bridge?.registerPluginInstance(OidcBrowserPlugin())

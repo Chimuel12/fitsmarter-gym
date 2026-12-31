@@ -1,4 +1,4 @@
-// FitSmarter: Settings → Cloud & AI. Your data in your own cloud (Google Drive or OneDrive), and
+// FitSmarter: Settings → Cloud & AI. Your data in your own cloud (Google Drive, OneDrive or iCloud), and
 // any AI you use reading and changing it. Part of this AGPL fork.
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -41,18 +41,18 @@ function Linked({ title, name, s, again, sheet: Sheet }) {
   </div>
 }
 function CloudSheet({ close }) {
-  const s = useCloud()
+  const s = useCloud(), own = !PROVIDERS[s.provider]?.phoneAccount   // iCloud: the phone's account, no folder to open
   return <div className="fs-sheet fs-drive">
     <h2>{s.label}</h2>
-    <div className="fs-kv"><span>{t('Account')}</span><b>{s.email || '–'}</b></div>
-    <div className="fs-kv"><span>{t('Folder')}</span>{s.folderUrl
+    {own && <div className="fs-kv"><span>{t('Account')}</span><b>{s.email || '–'}</b></div>}
+    {own && <div className="fs-kv"><span>{t('Folder')}</span>{s.folderUrl
       ? <a href={s.folderUrl} target="_blank" rel="noopener noreferrer"><b>{s.folderName || 'FitSmarter'}</b></a>
-      : <b>{s.folderName || 'FitSmarter'}</b>}</div>
+      : <b>{s.folderName || 'FitSmarter'}</b>}</div>}
     <div className="fs-kv"><span>{t('Sync')}</span><SyncState s={s} /></div>
     {s.error && s.error !== 'tap' && <p className="fs-small fs-warn">{s.error}</p>}
     <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => syncNow({ interactive: true }).then(() => toast(t('Synced'))).catch(fail)}>{t('Sync now')}</button>
     <div className="fs-two">
-      <button className="btn" disabled={s.busy} onClick={() => connectCloud(s.provider).then(at => at && toast(t('Synced'))).catch(fail)}>{t('Change account')}</button>
+      {own && <button className="btn" disabled={s.busy} onClick={() => connectCloud(s.provider).then(at => at && toast(t('Synced'))).catch(fail)}>{t('Change account')}</button>}
       <button className="btn fs-danger" onClick={() => { close(); disconnectCloud() }}>{t('Disconnect')}</button>
     </div>
     {!MOBILE && s.provider === 'google' && <button className="fs-textlink" disabled={s.busy} onClick={() => chooseFolder().catch(fail)}>{t('Change folder')}</button>}
@@ -78,12 +78,13 @@ function CalendarSheet({ close }) {
   </div>
 }
 function CloudCard({ s }) {
-  const google = !IOS_APP, microsoft = PROVIDERS.microsoft.available()
+  const google = !IOS_APP, microsoft = PROVIDERS.microsoft.available(), icloud = PROVIDERS.icloud.available()
   if (!s.on) return <div className="card fs-drive">
     <p className="fs-muted">{t('Connect your cloud and FitSmarter keeps a copy of all your data in a folder there, and keeps every phone and browser with your account in sync. It sees only its own folder, never the rest of your files.')}</p>
+    {icloud && <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCloud('icloud').catch(fail)}>{s.busy ? t('Connecting…') : t('Continue with iCloud')}</button>}
     {google && <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCloud('google').catch(fail)}>{s.busy ? t('Connecting…') : t('Continue with Google')}</button>}
     {microsoft && <button className="btn fs-full fs-primary" disabled={s.busy} onClick={() => connectCloud('microsoft').catch(fail)}>{s.busy ? t('Connecting…') : t('Continue with Microsoft')}</button>}
-    {!google && !microsoft && <p className="fs-muted">{t('On iPhone, open FitSmarter in Safari to use Google Drive sync: chimuel12.github.io/fitsmarter-gym')}</p>}
+    {!google && !microsoft && !icloud && <p className="fs-muted">{t('On iPhone, open FitSmarter in Safari to use Google Drive sync: chimuel12.github.io/fitsmarter-gym')}</p>}
     {s.busy && <button className="btn fs-full" onClick={cancelConnect}>{t('Cancel')}</button>}
   </div>
   return <Linked name={s.label} s={s} sheet={CloudSheet} again={() => syncNow({ interactive: true }).catch(fail)} />

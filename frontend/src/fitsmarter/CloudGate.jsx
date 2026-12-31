@@ -1,5 +1,5 @@
 // FitSmarter: your first workout is saved in your own cloud. A new user (nothing logged yet, no
-// cloud connected) who starts a workout is asked to connect Google Drive or OneDrive first, so a cleared
+// cloud connected) who starts a workout is asked to connect Google Drive, OneDrive or iCloud first, so a cleared
 // browser, a lost phone or a second device never costs the progress. Connecting also brings back
 // what an earlier install already saved there. The only other way out is to cancel the workout.
 import { HOME } from '../lib/home-route.js'
@@ -24,6 +24,7 @@ function CloudSheet({ close, cancel }) {
     <p>{t('Before your first workout, connect your cloud. Every workout is saved there, so clearing the browser, losing your phone or switching devices never loses your progress, and your phone and computer show the same history.')}</p>
     <p className="fs-small fs-muted">{t('FitSmarter only sees its own folder in your cloud, nothing else. If you used FitSmarter before, your history comes back.')}</p>
     {err && <p className="fs-cloud-err" role="alert">{err}</p>}
+    {PROVIDERS.icloud.available() && <button className="btn fs-primary fs-full" disabled={busy} onClick={() => connect('icloud')}>{busy ? t('Connecting…') : t('Continue with iCloud')}</button>}
     {!IOS_APP && <button className="btn fs-primary fs-full" disabled={busy} onClick={() => connect('google')}>{busy ? t('Connecting…') : t('Continue with Google')}</button>}
     {PROVIDERS.microsoft.available() && <button className="btn fs-primary fs-full" disabled={busy} onClick={() => connect('microsoft')}>{busy ? t('Connecting…') : t('Continue with Microsoft')}</button>}
     <button className="btn fs-full" disabled={busy} onClick={cancel}>{t('Cancel this workout')}</button>

@@ -587,8 +587,10 @@ claims, so it cannot bounce back into the app (`src/lib/library-link.js`,
 | iPhone | `website/.well-known/apple-app-site-association` | `/routines/*`, after excludes for `/routines/`, `index.html`, `submit/*`, `api/*`, `media/*`, `plans/*`, `assets/*`, `covers/*`, `*.json`, `*.xml` and `*/index.html` (first match wins). Must be served as `application/json` at `https://opengym.ch/.well-known/apple-app-site-association`; Apple's CDN caches it, so a change can take a day to reach phones |
 | Android | `pathPattern="/routines/.*/"`, `autoVerify` | the glob's `.*` stops at the next `/`, so one segment plus the slash. An intent filter has no "except": `/routines/submit/` arrives in the app, which opens `/routines/submit/index.html` in the browser |
 
-**Plan → Scan a QR code** (`components/ScanCode.jsx`) reuses the gym check-in scanner: ML Kit in
-the Play/sideload and iPhone apps, `CameraScan.jsx` with jsQR (or the browser's
+**Plan → Scan a QR code** (`components/ScanCode.jsx`) reuses the gym check-in scanner: Apple's reader on the iPhone
+(`CodeScannerPlugin.swift`; Google's ML Kit is left out there, `ios.includePlugins` in
+`capacitor.config.json`, so a new native plugin has to be added to that list), ML Kit in the
+Play/sideload apps, `CameraScan.jsx` with jsQR (or the browser's
 `BarcodeDetector`) on the web and in the F-Droid build, which has no ML Kit (`webScanner()`).
 What it read goes where a tap would (`src/lib/scan-route.js`): `opengym.ch/r#…` to the routine
 preview, a library page to the import sheet, a sticker link (`opengym.ch/nfc?…`, `opengym://…`)

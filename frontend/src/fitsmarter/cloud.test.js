@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-vi.mock('./compete.js', () => ({ signInGoogle: vi.fn(), sdk: vi.fn(), GOOGLE_WEB_CLIENT: 'client-id' }))
+vi.mock('./compete.js', () => ({ within: p => p, signInGoogle: vi.fn(), sdk: vi.fn(), GOOGLE_WEB_CLIENT: 'client-id' }))
 vi.mock('../lib/mobile.js', async o => ({ ...(await o()), isAndroid: async () => false }))
 import { useStore } from '../store/useStore.js'
-import { syncNow, readCfg, syncOnOpen, disconnectCloud } from './cloud.js'
+import { syncNow, readCfg, syncOnOpen, disconnectCloud, cloudState, PROVIDERS } from './cloud.js'
 import { token as driveToken, friendly } from './cloud-google.js'
 
 // A tiny Google Drive: files by id, with the calls drive.js makes.
@@ -88,6 +88,57 @@ describe('OneDrive', () => {
     await syncNow()
     expect(JSON.parse(files['FitSmarter data.json']).workouts.map(w => w.id).sort()).toEqual(['here', 'other'])
     expect(Object.keys(files).sort()).toEqual(['FitSmarter data.json', 'FitSmarter for AI.md', 'FitSmarter inbox.json'])
+  })
+})
+
+describe('iCloud', () => {
+  // the phone's side (ICloudPlugin.swift): what is stored, and what the next calls answer
+  const phone = { files: {}, writes: [], fail: null }
+  beforeEach(async () => {
+    Object.assign(phone, { files: {}, writes: [], fail: null })
+    const no = code => Promise.reject(Object.assign(new Error(code), { code }))
+    vi.doMock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'ios' }, registerPlugin: () => ({
+      ready: async () => (phone.fail === 'no-account' ? no('no-account') : {}),
+      read: async ({ name }) => (phone.fail === 'network' ? no('network') : name in phone.files ? { text: phone.files[name] } : {}),
+      write: async ({ name, text }) => {
+        if (phone.fail === 'changed') { phone.fail = null; phone.files[name] = phone.newer; return no('changed') }
+        phone.writes.push(name); phone.files[name] = text
+      },
+    }) }))
+    localStorage.setItem('fs_drive', JSON.stringify({ on: true, provider: 'icloud' }))
+    globalThis.fetch = vi.fn()
+  })
+  const log = id => JSON.stringify({ ...useStore.getState().S, workouts: [{ id, date: '2026-12-20', entries: [] }] })
+  const here = id => useStore.getState().replaceState({ ...useStore.getState().S, workouts: [{ id, date: '2026-12-21', entries: [] }] })
+  const ids = text => JSON.parse(text).workouts.map(w => w.id).sort()
+
+  it('is offered only in an iPhone build signed for it', () => {
+    expect(PROVIDERS.icloud.available()).toBe(false)
+    window.__fsICloud = true
+    expect(PROVIDERS.icloud.available()).toBe(true)
+    delete window.__fsICloud
+  })
+  it('keeps the workouts of both devices, in one file and with no web request', async () => {
+    phone.files['FitSmarter data.json'] = log('ipad'); here('iphone')
+    await syncNow()
+    expect(ids(phone.files['FitSmarter data.json'])).toEqual(['ipad', 'iphone'])
+    expect(phone.writes).toEqual(['FitSmarter data.json'])
+    expect(fetch).not.toHaveBeenCalled()
+  })
+  it('another device saved in between: reads again and loses neither', async () => {
+    phone.newer = log('ipad'); phone.fail = 'changed'; here('iphone')
+    await syncNow()
+    expect(ids(phone.files['FitSmarter data.json'])).toEqual(['ipad', 'iphone'])
+    expect(cloudState().error).toBe(null)
+  })
+  it('a read that fails never writes over what is there', async () => {
+    phone.files['FitSmarter data.json'] = log('ipad'); phone.fail = 'network'; here('iphone')
+    await expect(syncNow()).rejects.toThrow()
+    expect(phone.writes).toEqual([])
+  })
+  it('says so when the phone is not signed in to iCloud', async () => {
+    phone.fail = 'no-account'
+    await expect(syncNow()).rejects.toThrow('not signed in to iCloud')
   })
 })
 

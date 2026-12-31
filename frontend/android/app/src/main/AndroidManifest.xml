@@ -379,6 +379,13 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Gym check-in: scanning a membership QR/barcode with the camera. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Optional, all of them. Google Play reads the permissions as "needs this hardware" and hides
+         the app from phones without it, and CAMERA counts as needing autofocus too, which many
+         low-cost phones don't have. A code can always be typed in or read from a photo. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <!-- Settings → Timer alerts → Voice (v1.4.5): recording a voice clip of your own for the
          spoken cues, in the page (getUserMedia; Capacitor's WebChromeClient asks for these when
          the record button is tapped, never before). The clip stays on the phone and, signed in,

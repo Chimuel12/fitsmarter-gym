@@ -1,10 +1,14 @@
 // Capturing a gym check-in code (see views/CheckIn.jsx). Three ways in:
 //   1. type it            — no plugin, handled entirely in the view
 //   2. import a photo      — importCodeFromImage(file): decode a picture the user already has
-//   3. scan with camera    — scanCode(): live camera via ML Kit's own scanner UI (app build);
+//   3. scan with camera    — scanCode(): live camera, ML Kit's own scanner UI on Android and
+//                            Apple's (ios/App/App/CodeScannerPlugin.swift) on the iPhone;
 //                            in a browser the view opens components/CameraScan.jsx instead
 //
-// The app build (MOBILE) decodes with @capacitor-mlkit/barcode-scanning (Apache-2.0, see
+// The iPhone app has no ML Kit: Google's library sends Google usage figures, Apple's own reader
+// sends nothing (capacitor.config.json leaves the plugin out, ios.includePlugins).
+//
+// The Android app (MOBILE) decodes with @capacitor-mlkit/barcode-scanning (Apache-2.0, see
 // NOTICE.md), dynamic-imported so it never lands in the web bundle. In a browser — the PWA on a
 // phone is the common case — photo import goes through lib/scan-web.js (BarcodeDetector where the
 // browser has one, jsQR and lib/barcode.js otherwise). scanCode() itself is app-only: ML Kit brings its own camera
@@ -19,7 +23,7 @@
 // refused there, not silently stored.
 import { MOBILE } from './mobile.js'
 import { normalizeFmt } from './qr.js'
-import { nativeScanner } from './channel.js'
+import { nativeScanner, getChannel } from './channel.js'
 
 /** True where scanning goes the browser's way (CameraScan + lib/scan-web.js): the web, and the
  *  F-Droid build, which has no ML Kit. */
@@ -37,12 +41,30 @@ function toCode(barcode) {
   return { value, fmt: normalizeFmt(barcode.format) }
 }
 
+// The iPhone's reader, or null on any other phone.
+async function appleScanner() {
+  if ((await getChannel()) !== 'appstore') return null
+  const { registerPlugin } = await import('@capacitor/core')
+  return { plugin: registerPlugin('CodeScanner') }   // wrapped: a plugin proxy looks like a promise to await
+}
+
+/** Apple's answer ({ value, format }, or {}) → our stored shape. Apple has no UPC-A of its own: it
+ *  reads one as an EAN-13 with a 0 in front. The same bars, but the card says 12 digits. */
+export function fromApple(r) {
+  if (!r || !r.value) return null
+  const fmt = normalizeFmt(r.format)
+  if (fmt === 'ean13' && /^0\d{12}$/.test(r.value)) return { value: r.value.slice(1), fmt: 'upca' }
+  return { value: r.value, fmt }
+}
+
 // Live camera scan. On Android this opens Google's own full-screen scanner UI (no camera view we
-// have to host); on iOS the plugin's native scanner. Returns the first barcode found, or null if
+// have to host); on iOS Apple's. Returns the first barcode found, or null if
 // the user backed out without scanning. Throws if scanning isn't supported or permission is hard-
 // denied so the caller can explain why.
 export async function scanCode(opts = {}) {
   if (!MOBILE) throw new Error('Scanning is only available in the app')
+  const apple = await appleScanner()
+  if (apple) return fromApple(await apple.plugin.scan())
   const { BarcodeScanner } = await import('@capacitor-mlkit/barcode-scanning')
 
   const { supported } = await BarcodeScanner.isSupported()
@@ -51,7 +73,15 @@ export async function scanCode(opts = {}) {
   await ensureCameraPermission(BarcodeScanner)
   await ensureScannerModule(BarcodeScanner, opts.moduleWaitMs)
 
-  const { barcodes } = await BarcodeScanner.scan()
+  let barcodes
+  try { ({ barcodes } = await BarcodeScanner.scan()) } catch (e) {
+    const m = String(e?.message || '')
+    if (/cancel/i.test(m)) return null                              // the plugin says so when the user backs out
+    if (/denied/i.test(m)) throw new Error('permission-denied')
+    // Google's scanner failed: no or old Play services (some Xiaomi and Huawei phones), or its
+    // module is gone. The app's own camera reads the code instead.
+    throw new Error(MODULE_MISSING)
+  }
   return barcodes && barcodes.length ? toCode(barcodes[0]) : null
 }
 
@@ -62,6 +92,8 @@ export async function scanCode(opts = {}) {
 export async function importCodeFromImage(file) {
   if (!file) return null
   if (await webScanner()) return (await import('./scan-web.js')).importCodeFromImageWeb(file)
+  const apple = await appleScanner()
+  if (apple) return fromApple(await apple.plugin.read({ data: await fileToBase64(file) }))
   const { BarcodeScanner } = await import('@capacitor-mlkit/barcode-scanning')
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
 
@@ -91,8 +123,7 @@ async function ensureCameraPermission(BarcodeScanner) {
 }
 
 // On Android the ML Kit scanner ships as an on-demand Google Play module, absent on first use.
-// Install it (once) before scanning; a no-op / not-applicable on iOS, where the check simply
-// reports available. Failures to ask are non-fatal — scan() will surface a clearer error if it
+// Install it (once) before scanning. Failures to ask are non-fatal — scan() will surface a clearer error if it
 // truly can't proceed.
 async function ensureScannerModule(BarcodeScanner, ms = MODULE_WAIT_MS) {
   if (!BarcodeScanner.isGoogleBarcodeScannerModuleAvailable) return
