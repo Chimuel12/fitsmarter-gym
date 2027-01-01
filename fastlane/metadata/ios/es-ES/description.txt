@@ -31,7 +31,7 @@ APPLE SALUD
 Con tu permiso, FitSmarter guarda entrenos y pesajes en Apple Salud. También puede leer la frecuencia cardíaca, el peso, la composición corporal, el sueño, los pasos y los entrenos de otras apps. Cada parte tiene su propio interruptor.
 
 TUS DATOS
-Tu diario se guarda en tu iPhone. Tú decides si se copia a tu propio iCloud, Google Drive u OneDrive o si puede leerlo una IA que conectes.
+Tu diario se guarda en tu iPhone. Tú decides si se copia a tu propio iCloud u OneDrive o si puede leerlo una IA que conectes.
 
 FitSmarter da información general de entrenamiento, no consejo médico. Consulta a un médico antes de empezar un plan nuevo.
 

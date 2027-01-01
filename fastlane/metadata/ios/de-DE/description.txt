@@ -31,7 +31,7 @@ APPLE HEALTH
 Mit deiner Erlaubnis speichert FitSmarter Trainings und Wiegungen in Apple Health. Es kann auch Herzfrequenz, Gewicht, Körperzusammensetzung, Schlaf, Schritte und Trainings anderer Apps lesen. Jeder Teil hat einen eigenen Schalter.
 
 DEINE DATEN
-Dein Tagebuch liegt auf deinem iPhone. Du entscheidest, ob es in deine eigene iCloud, dein Google Drive oder OneDrive kopiert wird oder ob eine KI, die du verbindest, es lesen darf.
+Dein Tagebuch liegt auf deinem iPhone. Du entscheidest, ob es in deine eigene iCloud oder dein OneDrive kopiert wird oder ob eine KI, die du verbindest, es lesen darf.
 
 FitSmarter gibt allgemeine Trainingsinformationen, keinen medizinischen Rat. Frag vor einem neuen Trainingsplan ärztlich nach.
 

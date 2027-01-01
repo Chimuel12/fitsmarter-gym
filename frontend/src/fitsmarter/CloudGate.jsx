@@ -2,17 +2,22 @@
 // cloud connected) who starts a workout is asked to connect Google Drive, OneDrive or iCloud first, so a cleared
 // browser, a lost phone or a second device never costs the progress. Connecting also brings back
 // what an earlier install already saved there. The only other way out is to cancel the workout.
+// On the iPhone there is also "Not now": Apple wants an app to work without signing in to anything
+// (App Review Guideline 5.1.1(v)), and the store page says no account is needed.
 import { HOME } from '../lib/home-route.js'
 import { useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { readCfg, connectCloud, PROVIDERS } from './cloud.js'
 import { IOS_APP } from './Compete.jsx'
 
-/** True when this state starts a first workout with no cloud behind it. */
-export const needsCloud = (S, cfg = readCfg()) =>
-  !!S?.active && !S.active.backfill && !S.active.editingWorkoutId && !(S.workouts || []).length && !cfg.on
+const SKIP = 'fs_cloud_later'
+const readSkip = () => { try { return localStorage.getItem(SKIP) === '1' } catch { return false } }
 
-function CloudSheet({ close, cancel }) {
+/** True when this state starts a first workout with no cloud behind it, and "Not now" was never said. */
+export const needsCloud = (S, cfg = readCfg(), skipped = readSkip()) =>
+  !skipped && !!S?.active && !S.active.backfill && !S.active.editingWorkoutId && !(S.workouts || []).length && !cfg.on
+
+export function CloudSheet({ close, cancel, later }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const connect = id => {
     setBusy(true); setErr('')
@@ -27,6 +32,7 @@ function CloudSheet({ close, cancel }) {
     {PROVIDERS.icloud.available() && <button className="btn fs-primary fs-full" disabled={busy} onClick={() => connect('icloud')}>{busy ? t('Connecting…') : t('Continue with iCloud')}</button>}
     {!IOS_APP && <button className="btn fs-primary fs-full" disabled={busy} onClick={() => connect('google')}>{busy ? t('Connecting…') : t('Continue with Google')}</button>}
     {PROVIDERS.microsoft.available() && <button className="btn fs-primary fs-full" disabled={busy} onClick={() => connect('microsoft')}>{busy ? t('Connecting…') : t('Continue with Microsoft')}</button>}
+    {later && <button className="btn fs-full" disabled={busy} onClick={later}>{t('Not now')}</button>}
     <button className="btn fs-full" disabled={busy} onClick={cancel}>{t('Cancel this workout')}</button>
   </div>
 }
@@ -43,6 +49,7 @@ export function watchFirstWorkout({ useStore, useUI, navigate }) {
     const done = () => { open = false }
     useUI.getState().openSheet(close => <CloudSheet
       close={() => { done(); close() }}
+      later={IOS_APP ? () => { try { localStorage.setItem(SKIP, '1') } catch { /* asked again next time */ } done(); close() } : null}
       cancel={() => { done(); close(); useStore.getState().update(s => { s.active = null }); useUI.getState().stopRest?.(); navigate(HOME) }} />,
     { kind: 'center', locked: true })
   }
