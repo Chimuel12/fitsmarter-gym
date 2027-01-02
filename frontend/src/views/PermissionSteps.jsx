@@ -5,6 +5,7 @@
 // that already allowed everything goes straight on without a flash of this screen.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
+import { STANDALONE } from '../lib/demo.js'
 import { t } from '../lib/i18n.js'
 import { pendingSteps, markStepSeen } from '../lib/onboarding-perms.js'
 import Icon from '../components/Icon.jsx'
@@ -23,8 +24,14 @@ const COPY = {
   appleHealth: () => ({
     icon: 'heart',
     title: t('Your workouts in Apple Health'),
-    body: t('FitSmarter can save every workout and weigh-in to Apple Health, and your Apple Watch can show your heart rate while you lift.'),
-    lines: [t('Workouts and weigh-ins saved to Apple Health'), t('Heart rate per set on your Apple Watch'), t('Switch it off anytime in Settings')],
+    // FitSmarter's App Store build has no watch app, so it promises nothing on the watch.
+    ...(STANDALONE ? {
+      body: t('Workouts and weigh-ins go to Apple Health when you finish or change them.'),
+      lines: [t('Workouts and weigh-ins saved to Apple Health'), t('Switch it off anytime in Settings')],
+    } : {
+      body: t('FitSmarter can save every workout and weigh-in to Apple Health, and your Apple Watch can show your heart rate while you lift.'),
+      lines: [t('Workouts and weigh-ins saved to Apple Health'), t('Heart rate per set on your Apple Watch'), t('Switch it off anytime in Settings')],
+    }),
     foot: t('You can change it anytime in Settings.'),
   }),
 }

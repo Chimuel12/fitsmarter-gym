@@ -50,6 +50,9 @@ turns on. Nothing is used for tracking.
 
 Leave out the tips line if the build has no tips.
 
+On 1 January 2027 Apple asked for more (Guideline 2.1). [APP_REVIEW_REPLY.md](APP_REVIEW_REPLY.md) has the
+full answer, which also replaces these notes.
+
 ## Screenshots
 
 In `fastlane/screenshots/en-US/`, five for the medium iPhone (`iphone63_*`, 1206 x 2622) and five for the
